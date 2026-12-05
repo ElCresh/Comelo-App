@@ -12,7 +12,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get useSoonTitle => 'Da usare presto';
 
   @override
-  String get restOfPantry => 'Il resto della dispensa';
+  String get wholePantry => 'Tutta la dispensa';
 
   @override
   String get showcaseEmpty => 'Niente da consumare a breve';

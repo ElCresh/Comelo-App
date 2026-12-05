@@ -40,7 +40,7 @@ dependencies:
   entro_design:
     git:
       url: https://github.com/ElCresh/Entro-Shared.git
-      ref: 9baee84073cade6bee55a3ed239f76bafbc1d0b2
+      ref: 17f3825baca3d5fbe67f4af80d120c8ed0badef7
   flutter_svg: ^2.3.4
 
 dev_dependencies:

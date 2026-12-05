@@ -1,3 +1,4 @@
+import 'package:entro_design/entro_design.dart';
 import 'package:entro/domain/pantry_item.dart';
 import 'package:entro/domain/place.dart';
 import 'package:entro/domain/urgency.dart';
@@ -282,6 +283,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(TextField), findsOneWidget);
+    });
+  }
+
+  for (final scale in [1.0, 1.3, 1.5, 2.0]) {
+    testWidgets('pad rows span whole ruled lines at text $scale', (
+      tester,
+    ) async {
+      setSurface(tester, const Size(360, 3000));
+      final items = mockItems(now);
+      await tester.pumpWidget(app(mockPlaces, items, scale: scale));
+      await tester.pumpAndSettle();
+
+      final pad = find.byType(NotePad);
+      final rows = find.descendant(
+        of: pad,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('pad-row-'),
+        ),
+      );
+      expect(rows, findsWidgets);
+      for (final element in rows.evaluate()) {
+        final height = tester.getSize(find.byWidget(element.widget)).height;
+        expect(height % EntroSizes.padLine, 0, reason: 'row $height');
+        expect(height, greaterThanOrEqualTo(EntroSizes.padLine));
+      }
+      final dividers = find.descendant(
+        of: pad,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('pad-place-'),
+        ),
+      );
+      expect(dividers, findsWidgets);
+      for (final element in dividers.evaluate()) {
+        final height = tester.getSize(find.byWidget(element.widget)).height;
+        expect(height % EntroSizes.padLine, 0, reason: 'divider $height');
+      }
+      expect(tester.takeException(), isNull);
     });
   }
 

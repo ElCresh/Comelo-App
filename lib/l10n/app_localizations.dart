@@ -104,11 +104,11 @@ abstract class AppLocalizations {
   /// **'Use soon'**
   String get useSoonTitle;
 
-  /// No description provided for @restOfPantry.
+  /// No description provided for @wholePantry.
   ///
   /// In en, this message translates to:
-  /// **'The rest of the pantry'**
-  String get restOfPantry;
+  /// **'The whole pantry'**
+  String get wholePantry;
 
   /// No description provided for @showcaseEmpty.
   ///

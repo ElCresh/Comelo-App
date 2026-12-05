@@ -69,8 +69,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "9baee84073cade6bee55a3ed239f76bafbc1d0b2"
-      resolved-ref: "9baee84073cade6bee55a3ed239f76bafbc1d0b2"
+      ref: "17f3825baca3d5fbe67f4af80d120c8ed0badef7"
+      resolved-ref: "17f3825baca3d5fbe67f4af80d120c8ed0badef7"
       url: "https://github.com/ElCresh/Entro-Shared.git"
     source: git
     version: "0.1.0"

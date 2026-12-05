@@ -11,7 +11,7 @@ import '../widgets/showcase_shelf.dart';
 import '../widgets/wood_bar.dart';
 
 /// Main phone screen: the shelf of products to use soon above the pad with
-/// the rest of the pantry.
+/// the whole pantry.
 class UseSoonScreen extends StatelessWidget {
   const UseSoonScreen({
     super.key,

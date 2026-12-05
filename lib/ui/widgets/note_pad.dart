@@ -58,6 +58,9 @@ class NotePad extends StatefulWidget {
 }
 
 const double _titleSize = 17;
+
+/// Line height of the text written on pad rows.
+const double _rowTextHeight = 1.2;
 const double _titleMaxScale = 1.5;
 
 /// Smallest height of the search field, so it and its clear button are
@@ -107,24 +110,55 @@ class _NotePadState extends State<NotePad> {
     final l10n = AppLocalizations.of(context)!;
     final entries = _entries();
     final scaler = MediaQuery.textScalerOf(context);
-    // Every entry spans whole ruled lines, so the rules stay aligned.
-    int linesFor(double textSize, double chrome, {int min = 1}) {
-      final needed = scaler.scale(textSize) * 1.25 + chrome;
+    // Every entry spans whole ruled lines, so the rules stay aligned. Line
+    // heights are measured with the real fonts at the current text scale.
+    // Text widgets inherit the ambient style (e.g. its line height), so the
+    // measurement does too.
+    final ambient = DefaultTextStyle.of(context).style;
+    double lineHeight(TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: 'Ág', style: ambient.merge(style)),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    int linesFor(double needed, {int min = 1}) {
       final lines = (needed / EntroSizes.padLine).ceil();
       return lines < min ? min : lines;
     }
 
+    final nameHeight = lineHeight(
+      bodyStyle(size: EntroSizes.padText).copyWith(height: _rowTextHeight),
+    );
+    final detailsHeight = lineHeight(
+      bodyStyle(
+        size: 13,
+        weight: FontWeight.w600,
+      ).copyWith(height: _rowTextHeight),
+    );
     final stacked = scaler.scale(1) > 1.3;
+    // Rows keep 4 px under the text (the baseline sits on the rule) and a
+    // little air above.
     final rowLines = stacked
-        ? linesFor(EntroSizes.padText + 13, 8)
-        : linesFor(EntroSizes.padText, 4);
-    final dividerLines = linesFor(EntroSizes.padText + 1, 22, min: 2);
+        ? linesFor(nameHeight + detailsHeight + 8)
+        : linesFor(math.max(nameHeight, detailsHeight) + 6);
+    final dividerLines = linesFor(
+      lineHeight(
+            titleStyle(color: EntroColors.ink, size: EntroSizes.padText + 1),
+          ) +
+          28, // padding 22, border 2, a little air
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _PadHeader(
-          title: widget.compact ? null : l10n.restOfPantry,
+          title: widget.compact ? null : l10n.wholePantry,
           search: _SearchField(
             controller: _search,
             hint: l10n.searchHint,
@@ -150,6 +184,7 @@ class _NotePadState extends State<NotePad> {
                         final place = entry.place;
                         if (place != null) {
                           return _PlaceDivider(
+                            key: ValueKey('pad-place-${place.id}'),
                             place: place,
                             count: entry.count,
                             height: dividerLines * EntroSizes.padLine,
@@ -416,6 +451,7 @@ class _SearchFieldState extends State<_SearchField> {
 /// A divider glued across the pad; its material depends on the place type.
 class _PlaceDivider extends StatelessWidget {
   const _PlaceDivider({
+    super.key,
     required this.place,
     required this.count,
     required this.height,
@@ -481,7 +517,7 @@ class _PlaceDivider extends StatelessWidget {
     return SizedBox(
       height: height,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
         child: Semantics(
           header: true,
           child: DecoratedBox(
@@ -562,7 +598,9 @@ class _PadRow extends StatelessWidget {
       item.name,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: bodyStyle(size: EntroSizes.padText),
+      style: bodyStyle(
+        size: EntroSizes.padText,
+      ).copyWith(height: _rowTextHeight),
     );
     final details = Text.rich(
       TextSpan(
@@ -587,6 +625,7 @@ class _PadRow extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.right,
+      style: const TextStyle(height: _rowTextHeight),
     );
 
     return GestureDetector(
