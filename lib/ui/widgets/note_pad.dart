@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:entro_design/entro_design.dart';
 import 'package:flutter/material.dart';
 
@@ -20,6 +22,7 @@ class NotePad extends StatefulWidget {
     required this.now,
     required this.thresholdDays,
     required this.onItemTap,
+    this.compact = false,
   });
 
   final List<Place> places;
@@ -28,9 +31,38 @@ class NotePad extends StatefulWidget {
   final int thresholdDays;
   final ValueChanged<PantryItem> onItemTap;
 
+  /// Leaves out the header title (e.g. while the keyboard is up), keeping
+  /// only the search field above the list.
+  final bool compact;
+
+  /// A generous estimate of the smallest height that still shows the whole
+  /// header and two ruled lines; below it the screen lets the pad scroll.
+  static double minExtent(TextScaler scaler, {bool compact = false}) {
+    final title = compact
+        ? 0.0
+        : 2 *
+                  scaler
+                      .clamp(maxScaleFactor: _titleMaxScale)
+                      .scale(_titleSize) *
+                  1.4 +
+              8;
+    final search = math.max(
+      _searchMinHeight,
+      scaler.scale(EntroSizes.body) * 1.4,
+    );
+    return 8 + title + search + 2 + 10 + 2 + 2 * EntroSizes.padLine;
+  }
+
   @override
   State<NotePad> createState() => _NotePadState();
 }
+
+const double _titleSize = 17;
+const double _titleMaxScale = 1.5;
+
+/// Smallest height of the search field, so it and its clear button are
+/// comfortable touch targets.
+const double _searchMinHeight = 40;
 
 /// Horizontal position of the red margin line.
 const double _marginX = 38;
@@ -62,24 +94,12 @@ class _NotePadState extends State<NotePad> {
                 (i) => query.isEmpty || i.name.toLowerCase().contains(query),
               )
               .toList()
-            ..sort(_byDateThenName);
+            ..sort(compareByExpiryThenName);
       if (query.isNotEmpty && items.isEmpty) continue;
       entries.add(_Entry.place(place, items.length));
       entries.addAll(items.map(_Entry.item));
     }
     return entries;
-  }
-
-  static int _byDateThenName(PantryItem a, PantryItem b) {
-    final da = a.expiry?.effectiveDate;
-    final db = b.expiry?.effectiveDate;
-    if (da != db) {
-      if (da == null) return 1;
-      if (db == null) return -1;
-      final byDate = da.compareTo(db);
-      if (byDate != 0) return byDate;
-    }
-    return a.name.toLowerCase().compareTo(b.name.toLowerCase());
   }
 
   @override
@@ -104,7 +124,7 @@ class _NotePadState extends State<NotePad> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _PadHeader(
-          title: l10n.restOfPantry,
+          title: widget.compact ? null : l10n.restOfPantry,
           search: _SearchField(
             controller: _search,
             hint: l10n.searchHint,
@@ -216,7 +236,7 @@ class _RulesPainter extends CustomPainter {
 class _PadHeader extends StatelessWidget {
   const _PadHeader({required this.title, required this.search});
 
-  final String title;
+  final String? title;
   final Widget search;
 
   @override
@@ -240,20 +260,22 @@ class _PadHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.5,
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: titleStyle(
-                      color: EntroColors.cream,
-                      size: 17,
-                    ).copyWith(shadows: engravedOnDark, letterSpacing: 0.2),
+                if (title case final title?) ...[
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: _titleMaxScale,
+                    child: Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: titleStyle(
+                        color: EntroColors.cream,
+                        size: _titleSize,
+                      ).copyWith(shadows: engravedOnDark, letterSpacing: 0.2),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
+                  const SizedBox(height: 8),
+                ],
                 search,
               ],
             ),
@@ -327,50 +349,60 @@ class _SearchFieldState extends State<_SearchField> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 7, 6, 6),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.search,
-                      size: 18,
-                      color: EntroColors.inkMuted,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: TextField(
-                        controller: widget.controller,
-                        onChanged: (value) {
-                          widget.onChanged(value);
-                          setState(() {});
-                        },
-                        textInputAction: TextInputAction.search,
-                        style: bodyStyle(),
-                        decoration: InputDecoration.collapsed(
-                          hintText: widget.hint,
-                          hintStyle: bodyStyle(color: EntroColors.inkMuted),
-                        ),
+                padding: const EdgeInsets.only(left: 10),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: _searchMinHeight,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.search,
+                        size: 18,
+                        color: EntroColors.inkMuted,
                       ),
-                    ),
-                    if (hasText)
-                      Semantics(
-                        button: true,
-                        label: MaterialLocalizations.of(
-                          context,
-                        ).clearButtonTooltip,
-                        child: GestureDetector(
-                          onTap: _clear,
-                          behavior: HitTestBehavior.opaque,
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 4),
-                            child: Icon(
-                              Icons.cancel,
-                              size: 18,
-                              color: EntroColors.inkMuted,
-                            ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextField(
+                          controller: widget.controller,
+                          onChanged: (value) {
+                            widget.onChanged(value);
+                            setState(() {});
+                          },
+                          textInputAction: TextInputAction.search,
+                          style: bodyStyle(),
+                          decoration: InputDecoration.collapsed(
+                            hintText: widget.hint,
+                            hintStyle: bodyStyle(color: EntroColors.inkMuted),
                           ),
                         ),
                       ),
-                  ],
+                      if (hasText)
+                        Semantics(
+                          button: true,
+                          label: MaterialLocalizations.of(
+                            context,
+                          ).clearButtonTooltip,
+                          // The icon stays small, the touch target is 40×40.
+                          child: GestureDetector(
+                            key: const ValueKey('search-clear'),
+                            onTap: _clear,
+                            behavior: HitTestBehavior.opaque,
+                            child: const SizedBox(
+                              width: _searchMinHeight,
+                              height: _searchMinHeight,
+                              child: Icon(
+                                Icons.cancel,
+                                size: 18,
+                                color: EntroColors.inkMuted,
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        const SizedBox(width: 6),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -402,7 +434,7 @@ class _PlaceDivider extends StatelessWidget {
 
     switch (place.type) {
       case PlaceType.freezer:
-        text = const Color(0xFF2F4A5E);
+        text = EntroColors.frostInk;
         shadows = engravedOnLight;
         surface = (child) => TexturedSurface(
           texture: 'frost',
@@ -413,13 +445,15 @@ class _PlaceDivider extends StatelessWidget {
           child: _edge(child, const Color(0xFF9CB9CC), radius),
         );
       case PlaceType.pantry:
-        text = EntroColors.cream;
-        shadows = engravedOnDark;
+        // Ink burnt into light wood: the gradient stays on the light end of
+        // the plank so the text keeps AA contrast over the grain.
+        text = EntroColors.ink;
+        shadows = engravedOnLight;
         surface = (child) => TexturedSurface(
           texture: 'wood-light',
-          top: EntroColors.woodLightTop,
-          bottom: EntroColors.woodLightBottom,
-          tint: 0.6,
+          top: Color.lerp(EntroColors.woodLightTop, Colors.white, 0.12)!,
+          bottom: EntroColors.woodLightTop,
+          tint: 0.75,
           turnGrain: true,
           borderRadius: radius,
           child: _edge(child, const Color(0xFF6B4521), radius),
@@ -474,7 +508,7 @@ class _PlaceDivider extends StatelessWidget {
                     Text(
                       '$count',
                       style: bodyStyle(
-                        color: text.withValues(alpha: 0.75),
+                        color: text,
                         size: 13,
                         weight: FontWeight.w600,
                       ).copyWith(shadows: shadows),

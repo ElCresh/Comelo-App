@@ -27,7 +27,12 @@ void main() {
             : ExpiryDate(DateTime(now.year, now.month, now.day + days)),
       );
 
-  Widget app(List<Place> places, List<PantryItem> items, {double? scale}) {
+  Widget app(
+    List<Place> places,
+    List<PantryItem> items, {
+    double? scale,
+    double keyboard = 0,
+  }) {
     final screen = UseSoonScreen(
       places: places,
       items: items,
@@ -39,12 +44,15 @@ void main() {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('it'),
-      builder: scale == null
+      builder: scale == null && keyboard == 0
           ? null
           : (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(scale)),
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(scale ?? 1),
+                // A software keyboard covering the bottom of the screen.
+                viewInsets: EdgeInsets.only(bottom: keyboard),
+                padding: const EdgeInsets.only(top: 24, bottom: 24),
+              ),
               child: child!,
             ),
       home: screen,
@@ -226,6 +234,76 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  for (final (name, size, scale, keyboard) in [
+    ('landscape with keyboard', const Size(780, 360), 1.0, 180.0),
+    ('landscape with large text', const Size(780, 360), 2.0, 0.0),
+    (
+      'small portrait with keyboard and text 1.3',
+      const Size(360, 640),
+      1.3,
+      280.0,
+    ),
+    (
+      'small portrait with keyboard and text 2.0',
+      const Size(360, 640),
+      2.0,
+      280.0,
+    ),
+  ]) {
+    testWidgets('$name does not overflow and keeps search at hand', (
+      tester,
+    ) async {
+      setSurface(tester, size);
+      await tester.pumpWidget(
+        app(mockPlaces, mockItems(now), scale: scale, keyboard: keyboard),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(NotePad), findsOneWidget);
+      final search = find.byType(TextField);
+      expect(search, findsOneWidget);
+      // With the keyboard up the shelf steps aside for the results.
+      expect(
+        find.byType(ShowcaseShelf),
+        keyboard > 0 ? findsNothing : findsOneWidget,
+      );
+      bool visible(Rect r) => r.top >= 0 && r.bottom <= size.height - keyboard;
+      // With the keyboard up the search field is in view above it; otherwise
+      // it may sit below the shelf, one scroll away.
+      if (keyboard > 0) expect(visible(tester.getRect(search)), isTrue);
+      await tester.ensureVisible(search);
+      await tester.pumpAndSettle();
+      expect(visible(tester.getRect(search)), isTrue);
+
+      await tester.enterText(search, 'latte');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(TextField), findsOneWidget);
+    });
+  }
+
+  testWidgets('search clear button has a 40x40 touch target', (tester) async {
+    setSurface(tester, const Size(360, 780));
+    await tester.pumpWidget(app(mockPlaces, mockItems(now)));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'latte');
+    await tester.pumpAndSettle();
+    final clear = find.byKey(const ValueKey('search-clear'));
+    final size = tester.getSize(clear);
+    expect(size.width, greaterThanOrEqualTo(40));
+    expect(size.height, greaterThanOrEqualTo(40));
+
+    await tester.tap(clear);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+    expect(clear, findsNothing);
   });
 
   testWidgets('long names are ellipsized on labels', (tester) async {

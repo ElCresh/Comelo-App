@@ -111,6 +111,33 @@ void main() {
     expect(result.map((i) => i.name), ['apple', 'zucchini']);
   });
 
+  test('showcase breaks date ties by name ignoring case', () {
+    final items = [
+      item('Zucchine', DateTime(2026, 12, 6)),
+      item('burro', DateTime(2026, 12, 6)),
+      item('Acciughe', DateTime(2026, 12, 6)),
+    ];
+    final result = showcaseItems(items, now: now, thresholdDays: threshold);
+    expect(result.map((i) => i.name), ['Acciughe', 'burro', 'Zucchine']);
+  });
+
+  test('items compare by date, undated last, then by name ignoring case', () {
+    final items = [
+      item('sale', null),
+      item('Burro', DateTime(2026, 12, 20)),
+      item('acciughe', DateTime(2026, 12, 20)),
+      item('Aceto', null),
+      item('latte', DateTime(2026, 12, 6)),
+    ]..sort(compareByExpiryThenName);
+    expect(items.map((i) => i.name), [
+      'latte',
+      'acciughe',
+      'Burro',
+      'Aceto',
+      'sale',
+    ]);
+  });
+
   test('threshold is configurable', () {
     final items = [item('milk', DateTime(2026, 12, 10))];
     expect(showcaseItems(items, now: now, thresholdDays: 3), isEmpty);

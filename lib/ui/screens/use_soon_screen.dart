@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../domain/pantry_item.dart';
@@ -28,26 +30,51 @@ class UseSoonScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     void open(PantryItem item) => showItemSheet(context, item);
+    // With the keyboard up the shelf steps aside and the pad keeps only the
+    // search field in its header, so the results have room.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final padMin = NotePad.minExtent(
+      MediaQuery.textScalerOf(context),
+      compact: typing,
+    );
 
     return Scaffold(
       appBar: WoodBar(title: l10n.useSoonTitle),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ShowcaseShelf(
-            items: items,
-            now: now,
-            thresholdDays: thresholdDays,
-            onItemTap: open,
+      body: CustomScrollView(
+        physics: const ClampingScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: typing
+                ? const SizedBox.shrink()
+                : ShowcaseShelf(
+                    items: items,
+                    now: now,
+                    thresholdDays: thresholdDays,
+                    onItemTap: open,
+                  ),
           ),
-          Expanded(
-            child: NotePad(
-              places: places,
-              items: items,
-              now: now,
-              thresholdDays: thresholdDays,
-              onItemTap: open,
-            ),
+          SliverLayoutBuilder(
+            builder: (context, constraints) {
+              // The pad fills the space under the shelf. When that is too
+              // short (landscape, large text) the pad takes the whole screen
+              // and the shelf scrolls away above it, so nothing overflows.
+              final viewport = constraints.viewportMainAxisExtent;
+              final rest = viewport - constraints.precedingScrollExtent;
+              final height = rest >= padMin ? rest : math.max(viewport, padMin);
+              return SliverToBoxAdapter(
+                child: SizedBox(
+                  height: height,
+                  child: NotePad(
+                    places: places,
+                    items: items,
+                    now: now,
+                    thresholdDays: thresholdDays,
+                    onItemTap: open,
+                    compact: typing,
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),

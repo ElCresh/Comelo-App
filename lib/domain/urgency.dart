@@ -27,7 +27,7 @@ Urgency urgencyOf(
 }
 
 /// Items to show in the "use soon" showcase: expired, today, tomorrow and
-/// soon, ordered by expiry day and then by name.
+/// soon, ordered by expiry day and then by name (case-insensitive).
 List<PantryItem> showcaseItems(
   List<PantryItem> items, {
   required DateTime now,
@@ -46,9 +46,20 @@ List<PantryItem> showcaseItems(
         ),
       )
       .toList();
-  result.sort((a, b) {
-    final byDate = a.expiry!.effectiveDate.compareTo(b.expiry!.effectiveDate);
-    return byDate != 0 ? byDate : a.name.compareTo(b.name);
-  });
+  result.sort(compareByExpiryThenName);
   return result;
+}
+
+/// Orders items by expiry day (undated last), breaking ties by name without
+/// regard to case. Shared by the showcase and the pad so they agree.
+int compareByExpiryThenName(PantryItem a, PantryItem b) {
+  final da = a.expiry?.effectiveDate;
+  final db = b.expiry?.effectiveDate;
+  if (da != db) {
+    if (da == null) return 1;
+    if (db == null) return -1;
+    final byDate = da.compareTo(db);
+    if (byDate != 0) return byDate;
+  }
+  return a.name.toLowerCase().compareTo(b.name.toLowerCase());
 }

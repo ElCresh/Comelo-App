@@ -84,29 +84,29 @@ class _ItemSheet extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(details, style: bodyStyle(color: EntroColors.inkMuted)),
                   const SizedBox(height: 18),
-                  RaisedButton(
+                  EntroRaisedButton(
                     label: l10n.actionUsedUp,
                     primary: true,
                     onPressed: close,
                   ),
                   const SizedBox(height: 10),
                   _Pair(
-                    first: RaisedButton(
+                    first: EntroRaisedButton(
                       label: l10n.actionUseSome,
                       onPressed: close,
                     ),
-                    second: RaisedButton(
+                    second: EntroRaisedButton(
                       label: l10n.actionThrownAway,
                       onPressed: close,
                     ),
                   ),
                   const SizedBox(height: 10),
                   _Pair(
-                    first: RaisedButton(
+                    first: EntroRaisedButton(
                       label: l10n.actionMove,
                       onPressed: close,
                     ),
-                    second: RaisedButton(
+                    second: EntroRaisedButton(
                       label: l10n.actionEdit,
                       onPressed: close,
                     ),
@@ -151,8 +151,8 @@ class _Pair extends StatelessWidget {
 
 /// A button standing out from the paper, lit from the top; pressing it
 /// pushes it into the surface.
-class RaisedButton extends StatefulWidget {
-  const RaisedButton({
+class EntroRaisedButton extends StatefulWidget {
+  const EntroRaisedButton({
     super.key,
     required this.label,
     required this.onPressed,
@@ -162,14 +162,15 @@ class RaisedButton extends StatefulWidget {
   final String label;
   final VoidCallback onPressed;
 
-  /// Primary buttons are made of wood, the others of card.
+  /// Primary buttons are made of dark wood with cream lettering, the others
+  /// of card.
   final bool primary;
 
   @override
-  State<RaisedButton> createState() => _RaisedButtonState();
+  State<EntroRaisedButton> createState() => _EntroRaisedButtonState();
 }
 
-class _RaisedButtonState extends State<RaisedButton> {
+class _EntroRaisedButtonState extends State<EntroRaisedButton> {
   bool _pressed = false;
 
   void _set(bool value) {
@@ -180,9 +181,9 @@ class _RaisedButtonState extends State<RaisedButton> {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(EntroRadii.button);
     final primary = widget.primary;
-    final top = primary ? EntroColors.woodLightTop : const Color(0xFFFFFCF2);
+    final top = primary ? EntroColors.woodDarkTop : const Color(0xFFFFFCF2);
     final bottom = primary
-        ? EntroColors.woodLightBottom
+        ? EntroColors.woodDarkBottom
         : const Color(0xFFE6DBBE);
     final colors = _pressed
         ? [Color.lerp(bottom, Colors.black, 0.12)!, top]
@@ -205,7 +206,7 @@ class _RaisedButtonState extends State<RaisedButton> {
             borderRadius: radius,
             border: Border.all(
               color: primary
-                  ? const Color(0xFF5E3C1B)
+                  ? const Color(0xFF2A190B)
                   : const Color(0xFFB3A57F),
             ),
             gradient: LinearGradient(

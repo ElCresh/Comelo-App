@@ -14,7 +14,7 @@ const Map<PackageShape, Color> packageColors = {
   PackageShape.can: Color(0xFF51707E), // printed tin band
   PackageShape.box: Color(0xFFC7A26E), // cardboard
   PackageShape.carton: Color(0xFFE4E1D6), // white coated carton
-  PackageShape.bag: Color(0xFFB98F55), // kraft paper
+  PackageShape.bag: Color(0xFFA0745C), // printed plastic film (glossy)
   PackageShape.tray: Color(0xFFE8E2D3), // polystyrene tray
   PackageShape.eggCarton: Color(0xFFA99A85), // moulded pulp
   PackageShape.generic: Color(0xFF8C7A63),
