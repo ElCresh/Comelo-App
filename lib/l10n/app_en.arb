@@ -1,0 +1,22 @@
+{
+  "@@locale": "en",
+  "useSoonTitle": "Use soon",
+  "restOfPantry": "The rest of the pantry",
+  "showcaseEmpty": "Nothing to use up soon",
+  "expired": "Expired",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "inDays": "{count, plural, =1{in 1 day} other{in {count} days}}",
+  "@inDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "noDate": "No date",
+  "searchHint": "Search a product…",
+  "actionUsedUp": "Used up",
+  "actionUseSome": "Use some",
+  "actionThrownAway": "Thrown away",
+  "actionMove": "Move",
+  "actionEdit": "Edit"
+}
