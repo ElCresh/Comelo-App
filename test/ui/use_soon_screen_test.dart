@@ -1,0 +1,271 @@
+import 'package:entro/domain/pantry_item.dart';
+import 'package:entro/domain/place.dart';
+import 'package:entro/domain/urgency.dart';
+import 'package:entro/l10n/app_localizations.dart';
+import 'package:entro/prototype/mock_pantry.dart';
+import 'package:entro/ui/screens/use_soon_screen.dart';
+import 'package:entro/ui/theme/entro_theme.dart';
+import 'package:entro/ui/widgets/note_pad.dart';
+import 'package:entro/ui/widgets/package_item.dart';
+import 'package:entro/ui/widgets/showcase_shelf.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final now = DateTime(2026, 12, 5);
+  const threshold = 7;
+  const longName = 'Passata di pomodoro datterino biologica rustica';
+
+  PantryItem item(String id, String name, String placeId, int? days) =>
+      PantryItem(
+        id: id,
+        name: name,
+        placeId: placeId,
+        shape: PackageShape.jar,
+        expiry: days == null
+            ? null
+            : ExpiryDate(DateTime(now.year, now.month, now.day + days)),
+      );
+
+  Widget app(List<Place> places, List<PantryItem> items, {double? scale}) {
+    final screen = UseSoonScreen(
+      places: places,
+      items: items,
+      now: now,
+      thresholdDays: threshold,
+    );
+    return MaterialApp(
+      theme: entroTheme(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('it'),
+      builder: scale == null
+          ? null
+          : (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+      home: screen,
+    );
+  }
+
+  void setSurface(WidgetTester tester, Size size) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+  }
+
+  testWidgets('shelf shows only showcase items', (tester) async {
+    setSurface(tester, const Size(1200, 900));
+    final items = [
+      item('a', 'Yogurt', 'fridge-kitchen', -1),
+      item('b', 'Uova', 'fridge-kitchen', 1),
+      item('c', 'Ricotta', 'fridge-kitchen', 5),
+      item('d', 'Riso', 'pantry', 200),
+      item('e', 'Sale', 'pantry', null),
+    ];
+    await tester.pumpWidget(app(mockPlaces, items));
+    await tester.pumpAndSettle();
+
+    final shown = showcaseItems(items, now: now, thresholdDays: threshold);
+    expect(shown, hasLength(3));
+    for (final i in shown) {
+      expect(
+        find.descendant(
+          of: find.byType(ShowcaseShelf),
+          matching: find.text(i.name),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(
+      find.descendant(
+        of: find.byType(ShowcaseShelf),
+        matching: find.text('Riso'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(ShowcaseShelf),
+        matching: find.text('Sale'),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('empty showcase shows message', (tester) async {
+    final items = [
+      item('d', 'Riso', 'pantry', 200),
+      item('f', 'Pasta', 'pantry', 300),
+    ];
+    await tester.pumpWidget(app(mockPlaces, items));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(ShowcaseShelf),
+        matching: find.text('Niente da consumare a breve'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(PackageItem), findsNothing);
+  });
+
+  testWidgets('pad groups items under each place', (tester) async {
+    setSurface(tester, const Size(360, 2400));
+    final places = [
+      const Place(
+        id: 'pantry',
+        name: 'Dispensa',
+        type: PlaceType.pantry,
+        position: 3,
+      ),
+      const Place(
+        id: 'freezer',
+        name: 'Freezer',
+        type: PlaceType.freezer,
+        position: 2,
+      ),
+      const Place(
+        id: 'kitchen',
+        name: 'Frigo cucina',
+        type: PlaceType.fridge,
+        position: 0,
+      ),
+      const Place(
+        id: 'tavern',
+        name: 'Frigo taverna',
+        type: PlaceType.fridge,
+        position: 1,
+      ),
+    ];
+    final items = [
+      item('k1', 'Sale', 'kitchen', null),
+      item('k2', 'Burro', 'kitchen', 40),
+      item('k3', 'acciughe', 'kitchen', 20),
+      item('k4', 'Capperi', 'kitchen', 20),
+      item('t1', 'Birra', 'tavern', 100),
+      item('f1', 'Piselli', 'freezer', 60),
+      item('p1', 'Zucchero', 'pantry', null),
+      item('p2', 'Riso', 'pantry', 200),
+    ];
+    await tester.pumpWidget(app(places, items));
+    await tester.pumpAndSettle();
+
+    double top(String text) => tester
+        .getTopLeft(
+          find.descendant(of: find.byType(NotePad), matching: find.text(text)),
+        )
+        .dy;
+
+    final headers = ['Frigo cucina', 'Frigo taverna', 'Freezer', 'Dispensa'];
+    for (var i = 1; i < headers.length; i++) {
+      expect(top(headers[i - 1]), lessThan(top(headers[i])));
+    }
+    // Inside a place: by date (names case-insensitive on ties), undated last.
+    final kitchen = ['acciughe', 'Capperi', 'Burro', 'Sale'];
+    expect(top('Frigo cucina'), lessThan(top(kitchen.first)));
+    for (var i = 1; i < kitchen.length; i++) {
+      expect(top(kitchen[i - 1]), lessThan(top(kitchen[i])));
+    }
+    expect(top('Sale'), lessThan(top('Frigo taverna')));
+    expect(top('Birra'), lessThan(top('Freezer')));
+    expect(top('Piselli'), lessThan(top('Dispensa')));
+    expect(top('Riso'), lessThan(top('Zucchero')));
+  });
+
+  testWidgets('tapping an item opens its sheet with five actions', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(mockPlaces, mockItems(now)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(PackageItem).first);
+    await tester.pumpAndSettle();
+
+    for (final action in [
+      'Consumato',
+      'Usane una parte',
+      'Buttato',
+      'Sposta',
+      'Modifica',
+    ]) {
+      expect(find.text(action), findsOneWidget);
+    }
+  });
+
+  testWidgets('search filters the pad', (tester) async {
+    setSurface(tester, const Size(360, 3000));
+    final items = mockItems(now);
+    await tester.pumpWidget(app(mockPlaces, items));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'latte');
+    await tester.pumpAndSettle();
+
+    final pad = find.byType(NotePad);
+    var matches = 0;
+    for (final i in items) {
+      final row = find.descendant(of: pad, matching: find.text(i.name));
+      if (i.name.toLowerCase().contains('latte')) {
+        matches++;
+        expect(row, findsOneWidget, reason: i.name);
+      } else {
+        expect(row, findsNothing, reason: i.name);
+      }
+    }
+    expect(matches, greaterThanOrEqualTo(3));
+  });
+
+  testWidgets('large text does not overflow', (tester) async {
+    setSurface(tester, const Size(360, 780));
+    await tester.pumpWidget(app(mockPlaces, mockItems(now), scale: 2.0));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('long names are ellipsized on labels', (tester) async {
+    setSurface(tester, const Size(360, 780));
+    final items = mockItems(now);
+    expect(items.map((i) => i.name), contains(longName));
+    await tester.pumpWidget(app(mockPlaces, items));
+    await tester.pumpAndSettle();
+
+    final label = find.descendant(
+      of: find.byType(PackageItem),
+      matching: find.text(longName),
+    );
+    await tester.scrollUntilVisible(
+      label,
+      200,
+      scrollable: find.descendant(
+        of: find.byType(ShowcaseShelf),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    final text = tester.widget<Text>(label);
+    expect(text.overflow, TextOverflow.ellipsis);
+    expect(text.maxLines, 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('labels never go below 12 points', (tester) async {
+    setSurface(tester, const Size(1600, 900));
+    await tester.pumpWidget(app(mockPlaces, mockItems(now)));
+    await tester.pumpAndSettle();
+
+    final texts = find.descendant(
+      of: find.byType(PackageItem),
+      matching: find.byType(Text),
+    );
+    expect(texts, findsWidgets);
+    for (final text in tester.widgetList<Text>(texts)) {
+      expect(text.style?.fontSize, isNotNull, reason: text.data);
+      expect(text.style!.fontSize, greaterThanOrEqualTo(12), reason: text.data);
+    }
+  });
+}

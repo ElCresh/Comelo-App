@@ -13,5 +13,6 @@
   "actionUseSome": "Usane una parte",
   "actionThrownAway": "Buttato",
   "actionMove": "Sposta",
-  "actionEdit": "Modifica"
+  "actionEdit": "Modifica",
+  "searchNoResults": "Nessun prodotto trovato"
 }

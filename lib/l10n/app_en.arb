@@ -18,5 +18,6 @@
   "actionUseSome": "Use some",
   "actionThrownAway": "Thrown away",
   "actionMove": "Move",
-  "actionEdit": "Edit"
+  "actionEdit": "Edit",
+  "searchNoResults": "No products found"
 }

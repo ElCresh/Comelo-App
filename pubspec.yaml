@@ -37,6 +37,11 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.2
+  entro_design:
+    git:
+      url: https://github.com/ElCresh/Entro-Shared.git
+      ref: 51029f78a487c4ed85d41f9c7b1e91b312aa7435
+  flutter_svg: ^2.3.4
 
 dev_dependencies:
   flutter_test:

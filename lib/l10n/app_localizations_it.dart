@@ -57,4 +57,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get actionEdit => 'Modifica';
+
+  @override
+  String get searchNoResults => 'Nessun prodotto trovato';
 }

@@ -1,0 +1,607 @@
+import 'package:entro_design/entro_design.dart';
+import 'package:flutter/material.dart';
+
+import '../../domain/pantry_item.dart';
+import '../../domain/place.dart';
+import '../../domain/urgency.dart';
+import '../../l10n/app_localizations.dart';
+import '../format/due_label.dart';
+import '../theme/entro_theme.dart';
+import 'package_item.dart';
+import 'textured_surface.dart';
+
+/// The pad: the whole pantry written on ruled paper, divided by place, with
+/// a red header and a search field always at hand.
+class NotePad extends StatefulWidget {
+  const NotePad({
+    super.key,
+    required this.places,
+    required this.items,
+    required this.now,
+    required this.thresholdDays,
+    required this.onItemTap,
+  });
+
+  final List<Place> places;
+  final List<PantryItem> items;
+  final DateTime now;
+  final int thresholdDays;
+  final ValueChanged<PantryItem> onItemTap;
+
+  @override
+  State<NotePad> createState() => _NotePadState();
+}
+
+/// Horizontal position of the red margin line.
+const double _marginX = 38;
+
+class _NotePadState extends State<NotePad> {
+  final _scroll = ScrollController();
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Entries of the pad: one divider per place followed by its items.
+  /// While searching, places without matches are left out.
+  List<_Entry> _entries() {
+    final query = _query.trim().toLowerCase();
+    final places = [...widget.places]
+      ..sort((a, b) => a.position.compareTo(b.position));
+    final entries = <_Entry>[];
+    for (final place in places) {
+      final items =
+          widget.items
+              .where((i) => i.placeId == place.id)
+              .where(
+                (i) => query.isEmpty || i.name.toLowerCase().contains(query),
+              )
+              .toList()
+            ..sort(_byDateThenName);
+      if (query.isNotEmpty && items.isEmpty) continue;
+      entries.add(_Entry.place(place, items.length));
+      entries.addAll(items.map(_Entry.item));
+    }
+    return entries;
+  }
+
+  static int _byDateThenName(PantryItem a, PantryItem b) {
+    final da = a.expiry?.effectiveDate;
+    final db = b.expiry?.effectiveDate;
+    if (da != db) {
+      if (da == null) return 1;
+      if (db == null) return -1;
+      final byDate = da.compareTo(db);
+      if (byDate != 0) return byDate;
+    }
+    return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final entries = _entries();
+    final scaler = MediaQuery.textScalerOf(context);
+    // Every entry spans whole ruled lines, so the rules stay aligned.
+    int linesFor(double textSize, double chrome, {int min = 1}) {
+      final needed = scaler.scale(textSize) * 1.25 + chrome;
+      final lines = (needed / EntroSizes.padLine).ceil();
+      return lines < min ? min : lines;
+    }
+
+    final stacked = scaler.scale(1) > 1.3;
+    final rowLines = stacked
+        ? linesFor(EntroSizes.padText + 13, 8)
+        : linesFor(EntroSizes.padText, 4);
+    final dividerLines = linesFor(EntroSizes.padText + 1, 22, min: 2);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _PadHeader(
+          title: l10n.restOfPantry,
+          search: _SearchField(
+            controller: _search,
+            hint: l10n.searchHint,
+            onChanged: (value) => setState(() => _query = value),
+          ),
+        ),
+        Expanded(
+          child: TexturedSurface(
+            texture: 'paper',
+            top: EntroColors.paper,
+            bottom: EntroColors.paper,
+            tint: 0.72,
+            child: CustomPaint(
+              painter: _RulesPainter(_scroll),
+              child: entries.isEmpty
+                  ? _EmptyResult(text: l10n.searchNoResults)
+                  : ListView.builder(
+                      controller: _scroll,
+                      padding: const EdgeInsets.only(bottom: 24),
+                      itemCount: entries.length,
+                      itemBuilder: (context, index) {
+                        final entry = entries[index];
+                        final place = entry.place;
+                        if (place != null) {
+                          return _PlaceDivider(
+                            place: place,
+                            count: entry.count,
+                            height: dividerLines * EntroSizes.padLine,
+                          );
+                        }
+                        final item = entry.item!;
+                        return _PadRow(
+                          key: ValueKey('pad-row-${item.id}'),
+                          item: item,
+                          height: rowLines * EntroSizes.padLine,
+                          stacked: stacked,
+                          urgency: urgencyOf(
+                            item.expiry,
+                            now: widget.now,
+                            thresholdDays: widget.thresholdDays,
+                          ),
+                          due: dueLabel(
+                            l10n,
+                            Localizations.localeOf(context).toLanguageTag(),
+                            item.expiry,
+                            now: widget.now,
+                            thresholdDays: widget.thresholdDays,
+                          ),
+                          onTap: () => widget.onItemTap(item),
+                        );
+                      },
+                    ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Entry {
+  _Entry.place(Place this.place, this.count) : item = null;
+  _Entry.item(PantryItem this.item) : place = null, count = 0;
+
+  final Place? place;
+  final PantryItem? item;
+  final int count;
+}
+
+/// Blue rules every pad line, scrolling with the content, and the red
+/// margin line.
+class _RulesPainter extends CustomPainter {
+  _RulesPainter(this.scroll) : super(repaint: scroll);
+
+  final ScrollController scroll;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const step = EntroSizes.padLine;
+    final offset = scroll.hasClients ? scroll.offset : 0.0;
+    final rule = Paint()
+      ..color = EntroColors.paperLine
+      ..strokeWidth = 1;
+    var y = step - (offset % step) - 0.5;
+    while (y < size.height) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), rule);
+      y += step;
+    }
+    final margin = Paint()
+      ..color = EntroColors.paperMargin
+      ..strokeWidth = 1;
+    canvas.drawLine(
+      const Offset(_marginX, 0),
+      Offset(_marginX, size.height),
+      margin,
+    );
+    canvas.drawLine(
+      const Offset(_marginX + 3, 0),
+      Offset(_marginX + 3, size.height),
+      margin,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RulesPainter old) => old.scroll != scroll;
+}
+
+/// The red binding strip at the top of the pad.
+class _PadHeader extends StatelessWidget {
+  const _PadHeader({required this.title, required this.search});
+
+  final String title;
+  final Widget search;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(boxShadow: [EntroShadows.raised.toBoxShadow()]),
+      child: TexturedSurface(
+        texture: 'paper',
+        top: EntroColors.padHeaderTop,
+        bottom: EntroColors.padHeaderBottom,
+        tint: 0.9,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border(
+              top: BorderSide(color: Color(0x4DFFFFFF)),
+              bottom: BorderSide(color: Color(0xB3511710)),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.5,
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: titleStyle(
+                      color: EntroColors.cream,
+                      size: 17,
+                    ).copyWith(shadows: engravedOnDark, letterSpacing: 0.2),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                search,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Search field carved into the header: the inset shadow is painted as an
+/// inner gradient falling from the top edge.
+class _SearchField extends StatefulWidget {
+  const _SearchField({
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<_SearchField> {
+  void _clear() {
+    widget.controller.clear();
+    widget.onChanged('');
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const inset = EntroShadows.field;
+    final radius = BorderRadius.circular(EntroRadii.field);
+    final hasText = widget.controller.text.isNotEmpty;
+    return DecoratedBox(
+      // Light catches the lower lip of the cut (engraved edge).
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: const [
+          BoxShadow(color: Color(0x40FFFFFF), offset: Offset(0, 1)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: EntroColors.paper,
+            borderRadius: radius,
+            border: Border.all(color: const Color(0x66000000)),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: inset.y + inset.blur * 2,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [inset.color, inset.color.withValues(alpha: 0)],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 7, 6, 6),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.search,
+                      size: 18,
+                      color: EntroColors.inkMuted,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: TextField(
+                        controller: widget.controller,
+                        onChanged: (value) {
+                          widget.onChanged(value);
+                          setState(() {});
+                        },
+                        textInputAction: TextInputAction.search,
+                        style: bodyStyle(),
+                        decoration: InputDecoration.collapsed(
+                          hintText: widget.hint,
+                          hintStyle: bodyStyle(color: EntroColors.inkMuted),
+                        ),
+                      ),
+                    ),
+                    if (hasText)
+                      Semantics(
+                        button: true,
+                        label: MaterialLocalizations.of(
+                          context,
+                        ).clearButtonTooltip,
+                        child: GestureDetector(
+                          onTap: _clear,
+                          behavior: HitTestBehavior.opaque,
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 4),
+                            child: Icon(
+                              Icons.cancel,
+                              size: 18,
+                              color: EntroColors.inkMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A divider glued across the pad; its material depends on the place type.
+class _PlaceDivider extends StatelessWidget {
+  const _PlaceDivider({
+    required this.place,
+    required this.count,
+    required this.height,
+  });
+
+  final Place place;
+  final int count;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(EntroRadii.label + 1);
+    final Color text;
+    final List<Shadow> shadows;
+    final Widget Function(Widget child) surface;
+
+    switch (place.type) {
+      case PlaceType.freezer:
+        text = const Color(0xFF2F4A5E);
+        shadows = engravedOnLight;
+        surface = (child) => TexturedSurface(
+          texture: 'frost',
+          top: Color.lerp(EntroColors.frost, Colors.white, 0.5)!,
+          bottom: EntroColors.frost,
+          tint: 0.6,
+          borderRadius: radius,
+          child: _edge(child, const Color(0xFF9CB9CC), radius),
+        );
+      case PlaceType.pantry:
+        text = EntroColors.cream;
+        shadows = engravedOnDark;
+        surface = (child) => TexturedSurface(
+          texture: 'wood-light',
+          top: EntroColors.woodLightTop,
+          bottom: EntroColors.woodLightBottom,
+          tint: 0.6,
+          turnGrain: true,
+          borderRadius: radius,
+          child: _edge(child, const Color(0xFF6B4521), radius),
+        );
+      case PlaceType.fridge:
+      case PlaceType.other:
+        text = EntroColors.ink;
+        shadows = engravedOnLight;
+        surface = (child) => DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                EntroColors.label,
+                Color.lerp(EntroColors.label, EntroColors.labelBorder, 0.45)!,
+              ],
+            ),
+          ),
+          child: _edge(child, EntroColors.labelBorder, radius),
+        );
+    }
+
+    return SizedBox(
+      height: height,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
+        child: Semantics(
+          header: true,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: [EntroShadows.raised.toBoxShadow()],
+            ),
+            child: surface(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        place.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: titleStyle(
+                          color: text,
+                          size: EntroSizes.padText + 1,
+                        ).copyWith(shadows: shadows),
+                      ),
+                    ),
+                    Text(
+                      '$count',
+                      style: bodyStyle(
+                        color: text.withValues(alpha: 0.75),
+                        size: 13,
+                        weight: FontWeight.w600,
+                      ).copyWith(shadows: shadows),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _edge(Widget child, Color border, BorderRadius radius) =>
+      Container(
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: border),
+        ),
+        child: child,
+      );
+}
+
+/// One product written on the pad.
+class _PadRow extends StatelessWidget {
+  const _PadRow({
+    super.key,
+    required this.item,
+    required this.height,
+    required this.stacked,
+    required this.urgency,
+    required this.due,
+    required this.onTap,
+  });
+
+  final PantryItem item;
+  final double height;
+
+  /// With large text the details move under the name instead of beside it.
+  final bool stacked;
+  final Urgency urgency;
+  final String due;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final quantity = item.quantity;
+    final name = Text(
+      item.name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: bodyStyle(size: EntroSizes.padText),
+    );
+    final details = Text.rich(
+      TextSpan(
+        children: [
+          if (quantity != null)
+            TextSpan(
+              text: '$quantity   ',
+              style: bodyStyle(color: EntroColors.inkMuted, size: 13),
+            ),
+          TextSpan(
+            text: due,
+            style: bodyStyle(
+              color: urgencyColor(urgency),
+              size: 13,
+              weight: urgency == Urgency.later || urgency == Urgency.none
+                  ? FontWeight.w400
+                  : FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.right,
+    );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        height: height,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_marginX + 10, 0, 12, 4),
+          child: stacked
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [name, details],
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) => Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(child: name),
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth * 0.55,
+                        ),
+                        child: details,
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyResult extends StatelessWidget {
+  const _EmptyResult({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_marginX + 10, 4, 12, 0),
+      child: Text(
+        text,
+        style: bodyStyle(color: EntroColors.inkMuted, size: EntroSizes.padText),
+      ),
+    );
+  }
+}
