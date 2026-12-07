@@ -319,6 +319,18 @@ class PantryActions {
     ]);
   });
 
+  /// Gives places new positions, one `place.update` each, in the order of
+  /// [positions], all queued together.
+  Future<List<String>> reorderPlaces(
+    Map<String, int> positions,
+  ) => _serial(() async {
+    if (positions.isEmpty) return const [];
+    return _queue([
+      for (final MapEntry(key: placeId, value: position) in positions.entries)
+        _operation('place.update', {'place_id': placeId, 'position': position}),
+    ]);
+  });
+
   /// Deletes an empty place. Throws a [StateError] if the shown state has
   /// items in it.
   Future<List<String>> deletePlace(String placeId) => _serial(() async {
@@ -378,9 +390,10 @@ class PantryActions {
   }
 
   /// Checks every operation against the contract, then queues them in
-  /// order and asks for a sync. An operation the contract refuses is a
-  /// mistake of the caller: nothing is queued and an [ArgumentError] is
-  /// thrown.
+  /// order, together, and asks for a sync. An operation the contract
+  /// refuses is a mistake of the caller: nothing is queued and an
+  /// [ArgumentError] is thrown. If the queue cannot store one of them, none
+  /// is stored.
   Future<List<String>> _queue(List<PendingOperation> ops) async {
     for (final op in ops) {
       final valid = operationValidators[op.type]?.call(op.toJson()) ?? false;
@@ -388,9 +401,7 @@ class PantryActions {
         throw ArgumentError.value(op.toJson(), 'operation', 'not valid');
       }
     }
-    for (final op in ops) {
-      await _store.enqueue(householdId, op);
-    }
+    await _store.enqueueAll(householdId, ops);
     _scheduler.requestSoon(householdId);
     return [for (final op in ops) op.id];
   }

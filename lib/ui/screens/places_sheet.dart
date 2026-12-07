@@ -128,13 +128,13 @@ class _PlacesSheetState extends ConsumerState<PlacesSheet> {
     final positions = [for (final p in places) p.position]..sort();
     final distinct = positions.toSet().length == positions.length;
     setState(() => _order = [for (final p in moved) p.id]);
-    final actions = ref.read(pantryActionsProvider);
+    final changed = <String, int>{};
     for (final (i, place) in moved.indexed) {
       final position = distinct ? positions[i] : i;
-      if (place.position != position) {
-        unawaited(actions.updatePlace(place.id, position: position));
-      }
+      if (place.position != position) changed[place.id] = position;
     }
+    // One gesture: the new positions are queued together.
+    unawaited(ref.read(pantryActionsProvider).reorderPlaces(changed));
   }
 
   /// [places] in the order of the last drag, until the shown state has it.

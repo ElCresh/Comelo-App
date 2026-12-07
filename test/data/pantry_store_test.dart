@@ -211,6 +211,29 @@ void main() {
     expect(await store.pending(beach), isEmpty);
   });
 
+  test('enqueueAll queues every operation in order, or none', () async {
+    await store.enqueue(home, op(31, 'place.update', {'place_id': id(1)}));
+
+    // The second has the id of one already queued: the first is not kept.
+    await expectLater(
+      store.enqueueAll(home, [
+        op(32, 'place.update', {'place_id': id(2)}),
+        op(31, 'place.update', {'place_id': id(3)}),
+      ]),
+      throwsA(anything),
+    );
+    expect([for (final o in await store.pending(home)) o.id], [id(31)]);
+
+    await store.enqueueAll(home, [
+      op(33, 'place.update', {'place_id': id(2)}),
+      op(34, 'place.update', {'place_id': id(3)}),
+    ]);
+    expect(
+      [for (final o in await store.pending(home)) o.id],
+      [id(31), id(33), id(34)],
+    );
+  });
+
   test('remapPending rewrites the merged product ids only', () async {
     await store.enqueue(
       home,

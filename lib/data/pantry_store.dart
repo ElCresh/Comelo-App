@@ -418,17 +418,27 @@ class PantryStore {
   // Queue.
 
   /// Appends an operation made on the device to the queue of a household.
-  Future<void> enqueue(String householdId, PendingOperation op) => _db
-      .into(_db.pendingOperations)
-      .insert(
-        PendingOperationsCompanion.insert(
-          id: op.id,
-          householdId: householdId,
-          type: op.type,
-          occurredAt: op.occurredAt,
-          dataJson: jsonEncode(op.data),
-        ),
-      );
+  Future<void> enqueue(String householdId, PendingOperation op) =>
+      enqueueAll(householdId, [op]);
+
+  /// Appends the operations of one gesture to the queue of a household, in
+  /// order, in one transaction: if one cannot be stored, none is.
+  Future<void> enqueueAll(String householdId, List<PendingOperation> ops) =>
+      _db.transaction(() async {
+        for (final op in ops) {
+          await _db
+              .into(_db.pendingOperations)
+              .insert(
+                PendingOperationsCompanion.insert(
+                  id: op.id,
+                  householdId: householdId,
+                  type: op.type,
+                  occurredAt: op.occurredAt,
+                  dataJson: jsonEncode(op.data),
+                ),
+              );
+        }
+      });
 
   /// The first [limit] operations of the queue of a household, in the order
   /// they were made; all of them when [limit] is null.

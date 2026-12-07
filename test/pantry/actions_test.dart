@@ -524,6 +524,68 @@ void main() {
     });
   });
 
+  group('the operations of one gesture', () {
+    /// The database refuses to queue an operation [when] matches it (SQL
+    /// over the new row), as a full disk or a crash would midway.
+    Future<void> failQueueing(String when) => db.customStatement(
+      'CREATE TRIGGER fail_queueing BEFORE INSERT ON pending_operations '
+      "WHEN $when BEGIN SELECT RAISE(ABORT, 'queue unavailable'); END",
+    );
+
+    test('a new product is queued with its item or not at all', () async {
+      await failQueueing("NEW.type = 'item.add'");
+
+      await expectLater(
+        actions.addNewProduct(
+          const NewProduct(name: 'Ricotta'),
+          placeId: fridge,
+          count: 1,
+        ),
+        throwsA(anything),
+      );
+
+      expect(await queue(), isEmpty);
+      expect(scheduler.requested, isEmpty);
+    });
+
+    test('the updates of every item of a row go together', () async {
+      await failQueueing("NEW.data_json LIKE '%${id(21)}%'");
+
+      await expectLater(
+        actions.updateItem(
+          await fridgeRow(),
+          expiry: ExpiryDay(DateTime(2027, 1, 5)),
+        ),
+        throwsA(anything),
+      );
+
+      expect(await queue(), isEmpty);
+    });
+
+    test('reorderPlaces queues every new position in one go', () async {
+      final ids = await actions.reorderPlaces({freezer: 0, fridge: 1});
+
+      final ops = await queue();
+      expect(ids, [for (final o in ops) o.id]);
+      expect(ops.map((o) => o.data), [
+        {'place_id': freezer, 'position': 0},
+        {'place_id': fridge, 'position': 1},
+      ]);
+      expect(scheduler.requested, [home]);
+    });
+
+    test('a reorder that fails midway queues no position', () async {
+      await failQueueing("NEW.data_json LIKE '%$fridge%'");
+
+      await expectLater(
+        actions.reorderPlaces({freezer: 0, fridge: 1}),
+        throwsA(anything),
+      );
+
+      expect(await queue(), isEmpty);
+    });
+  });
+
   group('pantryActionsProvider', () {
     test('throws StateError without an active household', () async {
       final c = ProviderContainer(
