@@ -149,6 +149,9 @@ class HouseholdActions {
       _run(
         household,
         () => _api.removeMember(household.id, userId),
+        // A 404 here: the person removed is no longer a member (they left
+        // meanwhile), while the person removing them still is.
+        notFound: 'householdMemberGone',
         // The server answers with no body: one member less.
         store: (_) => household.copyWith(
           memberCount: household.memberCount > 1
@@ -164,6 +167,9 @@ class HouseholdActions {
   ) => _run(
     household,
     () => _api.transferOwnership(household.id, userId),
+    // A 404 here: the person is still a member but no longer the owner
+    // (the role passed on from another device).
+    notFound: 'householdNoLongerOwner',
     store: (changed) => changed,
   );
 
@@ -180,7 +186,8 @@ class HouseholdActions {
   ) => _run(
     household,
     () => _api.revokeInvitation(household.id, invitationId),
-    invitation: true,
+    // A 404 here: the invitation is no longer pending.
+    notFound: 'householdInvitationGone',
   );
 
   int? get _userId => switch (_ref.read(sessionProvider)) {
@@ -192,12 +199,17 @@ class HouseholdActions {
   /// the household that [store] makes of the answer, or removes [household]
   /// with [remove], unless the session that sent the request is over by
   /// then. A household stored is synced soon after.
+  ///
+  /// A 404 means that the person is no longer a member, and the household
+  /// leaves the device, unless the request has a [notFound] refusal (the
+  /// ARB key of its message): there a 404 is about something else, and
+  /// nothing changes on the device.
   Future<HouseholdOutcome> _run<T>(
     HouseholdInfo? household,
     Future<T> Function() request, {
     HouseholdInfo? Function(T answer)? store,
     bool remove = false,
-    bool invitation = false,
+    String? notFound,
     HouseholdOutcome Function(T answer)? done,
   }) async {
     final generation = _session.generation;
@@ -210,7 +222,7 @@ class HouseholdActions {
         generation,
         household,
         remove: remove,
-        invitation: invitation,
+        notFound: notFound,
       );
     } catch (e, stack) {
       _logUnexpected('A household change failed', e, stack);
@@ -246,7 +258,7 @@ class HouseholdActions {
     int generation,
     HouseholdInfo? household, {
     required bool remove,
-    required bool invitation,
+    required String? notFound,
   }) async {
     developer.log(
       'A household change was not made',
@@ -259,12 +271,14 @@ class HouseholdActions {
       case UnauthenticatedFailure():
         _session.unauthenticatedIn(generation);
         return const HouseholdFailed();
-      case NotFoundFailure() when invitation:
-        return const HouseholdRefused('householdInvitationGone');
+      case NotFoundFailure() when notFound != null:
+        return HouseholdRefused(notFound);
       case NotFoundFailure() when household != null:
         return _gone(household, generation, leaving: remove);
       case ValidationFailure(:final fields) when fields.containsKey('name'):
         return const HouseholdRefused('householdErrorName');
+      case ValidationFailure(:final fields) when fields.containsKey('user_id'):
+        return const HouseholdRefused('householdMemberGone');
       case ServerFailure(status: 403):
         return const HouseholdRefused('householdForbidden');
       case ServerFailure(:final code) when householdRefusalKey(code) != null:

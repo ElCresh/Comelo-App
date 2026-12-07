@@ -295,5 +295,7 @@
   "householdNotMember": "Non fai più parte di questa casa.",
   "householdForbidden": "Solo il proprietario della casa può farlo.",
   "householdErrorName": "Il nome non è valido.",
-  "householdInvitationGone": "Questo invito non è più valido."
+  "householdInvitationGone": "Questo invito non è più valido.",
+  "householdMemberGone": "Questa persona non fa più parte della casa.",
+  "householdNoLongerOwner": "Non sei più il proprietario di questa casa."
 }

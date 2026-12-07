@@ -9,6 +9,7 @@ import 'package:comelo/data/database.dart';
 import 'package:comelo/data/pantry_store.dart';
 import 'package:comelo/pantry/pantry_view.dart';
 import 'package:comelo/providers.dart';
+import 'package:comelo/sync/rules/state.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -238,6 +239,67 @@ void main() {
         'Beach house',
       );
       expect((await active())!.id, pantryHome);
+    });
+
+    PendingOperation queued() => PendingOperation(
+      id: 'eeeeeeee-0000-4000-8000-000000000005',
+      type: 'place.update',
+      occurredAt: '2026-12-06T09:00:00Z',
+      data: const {'place_id': 'ffffffff-0000-4000-8000-000000000006'},
+    );
+
+    Future<void> expectKept(HouseholdOutcome outcome, String arbKey) async {
+      expect((outcome as HouseholdRefused).arbKey, arbKey);
+      expect(arbKey, isNot('householdNotMember'));
+      expect(await storedIds(), [beachHome]);
+      expect((await store.watchHouseholds().first).single, beachHousehold);
+      expect(
+        (await store.pending(beachHome, limit: null)).single.id,
+        queued().id,
+      );
+      expect(container.read(householdGoneNoticesProvider), isEmpty);
+    }
+
+    test('a member already gone keeps the household and its queue', () async {
+      await start([beachHousehold]);
+      await store.enqueue(beachHome, queued());
+      api.failure = const NotFoundFailure();
+
+      final outcome = await actions().removeMember(beachHousehold, 8);
+
+      await expectKept(outcome, 'householdMemberGone');
+    });
+
+    test('no longer the owner keeps the household and its queue', () async {
+      await start([beachHousehold]);
+      await store.enqueue(beachHome, queued());
+      api.failure = const NotFoundFailure();
+
+      final outcome = await actions().transferOwnership(beachHousehold, 8);
+
+      await expectKept(outcome, 'householdNoLongerOwner');
+    });
+
+    test('a new owner who is no longer a member is told so', () async {
+      await start([beachHousehold]);
+      await store.enqueue(beachHome, queued());
+      api.failure = const ValidationFailure(null, {
+        'user_id': ['The person is not a member of this household.'],
+      });
+
+      final outcome = await actions().transferOwnership(beachHousehold, 8);
+
+      await expectKept(outcome, 'householdMemberGone');
+    });
+
+    test('an invitation no longer pending keeps the household', () async {
+      await start([beachHousehold]);
+      await store.enqueue(beachHome, queued());
+      api.failure = const NotFoundFailure();
+
+      final outcome = await actions().revokeInvitation(beachHousehold, 'i1');
+
+      await expectKept(outcome, 'householdInvitationGone');
     });
 
     test('a 403 tells that only the owner can do it', () async {

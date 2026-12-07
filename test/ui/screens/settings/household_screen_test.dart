@@ -4,6 +4,7 @@ import 'package:comelo/api/api_error.dart';
 import 'package:comelo/data/account_models.dart';
 import 'package:comelo/providers.dart';
 import 'package:comelo/ui/screens/home_screen.dart';
+import 'package:comelo/ui/screens/household_picker_screen.dart';
 import 'package:comelo/ui/screens/settings/household_screen.dart';
 import 'package:comelo/ui/screens/settings/households_section.dart';
 import 'package:comelo/ui/widgets/item_sheet.dart';
@@ -299,6 +300,67 @@ void main() {
           expect(tester.takeException(), isNull);
         },
       );
+
+      settingsTest('the new household sheet fits large text in '
+          '${locale.languageCode}, ${brightness.name}', (tester, app) async {
+        await start(
+          tester,
+          app,
+          locale: locale,
+          scale: 2,
+          brightness: brightness,
+        );
+        final l10n = await l10nFor(locale);
+
+        await tapVisible(tester, find.byKey(const ValueKey('households-new')));
+        expect(find.text(l10n.householdNewTitle), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        // An empty name is refused under the field.
+        await tapVisible(
+          tester,
+          find.byKey(const ValueKey('household-create')),
+        );
+        expect(find.text(l10n.householdErrorName), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        // Offline, the message joins the sheet.
+        api.failure = const NetworkFailure();
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(const ValueKey('household-new-name')),
+            matching: find.byType(EditableText),
+          ),
+          'Casa al mare',
+        );
+        await tapVisible(
+          tester,
+          find.byKey(const ValueKey('household-create')),
+        );
+        expect(find.text(l10n.householdOffline), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      settingsTest('the picker with no households fits large text in '
+          '${locale.languageCode}, ${brightness.name}', (tester, app) async {
+        await start(
+          tester,
+          app,
+          households: const [],
+          home: const HouseholdPickerScreen(),
+          locale: locale,
+          scale: 2,
+          brightness: brightness,
+        );
+        final l10n = await l10nFor(locale);
+
+        final create = find.byKey(const ValueKey('picker-new-household'));
+        await tester.ensureVisible(create);
+        await settle(tester);
+        expect(find.text(l10n.householdCreateFirst), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tapVisible(tester, create);
+        expect(find.text(l10n.householdNewTitle), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
     }
   }
 }

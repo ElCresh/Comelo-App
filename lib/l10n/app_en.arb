@@ -341,5 +341,7 @@
   "householdNotMember": "You are no longer a member of this household.",
   "householdForbidden": "Only the owner of the household can do this.",
   "householdErrorName": "The name is not valid.",
-  "householdInvitationGone": "This invitation is no longer valid."
+  "householdInvitationGone": "This invitation is no longer valid.",
+  "householdMemberGone": "This person is no longer a member of the household.",
+  "householdNoLongerOwner": "You are no longer the owner of this household."
 }

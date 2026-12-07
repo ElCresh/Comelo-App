@@ -188,6 +188,8 @@ String householdRefusalText(AppLocalizations l10n, String key) => switch (key) {
   'householdForbidden' => l10n.householdForbidden,
   'householdErrorName' => l10n.householdErrorName,
   'householdInvitationGone' => l10n.householdInvitationGone,
+  'householdMemberGone' => l10n.householdMemberGone,
+  'householdNoLongerOwner' => l10n.householdNoLongerOwner,
   _ => l10n.householdFailed,
 };
 

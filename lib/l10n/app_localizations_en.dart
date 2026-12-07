@@ -1095,4 +1095,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get householdInvitationGone => 'This invitation is no longer valid.';
+
+  @override
+  String get householdMemberGone =>
+      'This person is no longer a member of the household.';
+
+  @override
+  String get householdNoLongerOwner =>
+      'You are no longer the owner of this household.';
 }

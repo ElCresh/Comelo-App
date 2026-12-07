@@ -1879,6 +1879,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This invitation is no longer valid.'**
   String get householdInvitationGone;
+
+  /// No description provided for @householdMemberGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This person is no longer a member of the household.'**
+  String get householdMemberGone;
+
+  /// No description provided for @householdNoLongerOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'You are no longer the owner of this household.'**
+  String get householdNoLongerOwner;
 }
 
 class _AppLocalizationsDelegate

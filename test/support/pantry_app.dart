@@ -153,10 +153,11 @@ class PantryApp {
       store = PantryStore(db);
       await store.claimFor(pantryAccount.userId);
       await store.saveAccount(pantryAccount, settings);
-      await store.replaceHouseholds(
-        households ?? await PantryAccountApi().households(),
-      );
-      await store.replaceServerState(pantryHome, state, 1);
+      final stored = households ?? await PantryAccountApi().households();
+      await store.replaceHouseholds(stored);
+      if (stored.any((h) => h.id == pantryHome)) {
+        await store.replaceServerState(pantryHome, state, 1);
+      }
     });
     final tokens = MemoryTokenStore();
     await tester.runAsync(() => tokens.write('token-saved'));
