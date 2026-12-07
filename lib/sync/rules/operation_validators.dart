@@ -219,14 +219,16 @@ final _itemMoveData = _object(
   required: ['item_id', 'count', 'place_id', 'target_item_id'],
 );
 
+final _itemUpdateFields = <String, _Check>{
+  'item_id': _uuidString,
+  'expiry_date': _nullable(_dateString),
+  'expiry_month_only': _boolean,
+  'opened_on': _nullable(_dateString),
+  'opened_shelf_life_days': _nullable(_integer(minimum: 1)),
+};
+
 final _itemUpdateData = _object(
-  {
-    'item_id': _uuidString,
-    'expiry_date': _nullable(_dateString),
-    'expiry_month_only': _boolean,
-    'opened_on': _nullable(_dateString),
-    'opened_shelf_life_days': _nullable(_integer(minimum: 1)),
-  },
+  _itemUpdateFields,
   required: ['item_id'],
   also: (data) => _expiryFieldsTogether(data) && _monthOnlyHasDate(data),
 );
@@ -266,3 +268,12 @@ final Map<String, bool Function(Object?)> operationValidators = {
 /// accepts it.
 bool isValidOperation(Map<String, Object?> operation) =>
     operationValidators[operation['type']]?.call(operation) ?? false;
+
+/// Whether [value] is valid for the field [name] of ProductUpdateData, as
+/// a form checks one field before building the operation.
+bool isValidProductField(String name, Object? value) =>
+    _productFields[name]?.call(value) ?? false;
+
+/// Whether [value] is valid for the field [name] of ItemUpdateData.
+bool isValidItemUpdateField(String name, Object? value) =>
+    _itemUpdateFields[name]?.call(value) ?? false;

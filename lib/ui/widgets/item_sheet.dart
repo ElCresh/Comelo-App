@@ -266,13 +266,13 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
         gap,
         // An opened package cannot be opened again.
         if (row.opened) ...[
-          _Pair(first: thrownAway, second: move),
+          SheetPair(first: thrownAway, second: move),
           gap,
           edit,
         ] else ...[
-          _Pair(first: useSome, second: thrownAway),
+          SheetPair(first: useSome, second: thrownAway),
           gap,
-          _Pair(first: move, second: edit),
+          SheetPair(first: move, second: edit),
         ],
         const SizedBox(height: 8),
         NoteLink(
@@ -513,34 +513,6 @@ class _UseSomeDialogState extends State<_UseSomeDialog> {
         ),
         TextButton(onPressed: _submit, child: Text(l10n.openIt)),
       ],
-    );
-  }
-}
-
-/// Two buttons side by side, stacked when large text would squeeze them.
-class _Pair extends StatelessWidget {
-  const _Pair({required this.first, required this.second});
-
-  final Widget first;
-  final Widget second;
-
-  @override
-  Widget build(BuildContext context) {
-    if (largeText(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [first, const SizedBox(height: 10), second],
-      );
-    }
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: first),
-          const SizedBox(width: 10),
-          Expanded(child: second),
-        ],
-      ),
     );
   }
 }

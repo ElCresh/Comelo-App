@@ -685,6 +685,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There is no other place to move it to.'**
   String get moveNoOtherPlace;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @expiryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry'**
+  String get expiryLabel;
+
+  /// No description provided for @expiryModeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get expiryModeDay;
+
+  /// No description provided for @expiryModeMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month only'**
+  String get expiryModeMonth;
+
+  /// No description provided for @expiryModeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get expiryModeNone;
+
+  /// No description provided for @expiryMonthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Month and year'**
+  String get expiryMonthLabel;
+
+  /// No description provided for @dayPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'DD/MM/YYYY'**
+  String get dayPlaceholder;
+
+  /// No description provided for @monthPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'MM/YYYY'**
+  String get monthPlaceholder;
+
+  /// No description provided for @expiryValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until {date}'**
+  String expiryValidUntil(String date);
+
+  /// No description provided for @pickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get pickDate;
+
+  /// No description provided for @dateDoesNotExist.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no such date.'**
+  String get dateDoesNotExist;
+
+  /// No description provided for @dayFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the date as DD/MM/YYYY.'**
+  String get dayFormatHint;
+
+  /// No description provided for @monthFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the month as MM/YYYY.'**
+  String get monthFormatHint;
+
+  /// No description provided for @editItemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the pack'**
+  String get editItemTitle;
+
+  /// No description provided for @openedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'opened'**
+  String get openedTag;
+
+  /// No description provided for @openedPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened package'**
+  String get openedPackage;
+
+  /// No description provided for @openedOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened on'**
+  String get openedOnLabel;
+
+  /// No description provided for @openedKeepsDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps opened (days)'**
+  String get openedKeepsDaysLabel;
+
+  /// No description provided for @openedExpiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Once opened it expires on {date}'**
+  String openedExpiresOn(String date, String day);
+
+  /// No description provided for @editProductLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the product (name, brand, shape…)'**
+  String get editProductLink;
+
+  /// No description provided for @editProductTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the product'**
+  String get editProductTitle;
+
+  /// No description provided for @editProductLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to every pack of {name}'**
+  String editProductLead(String name);
+
+  /// No description provided for @productName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get productName;
+
+  /// No description provided for @productBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand'**
+  String get productBrand;
+
+  /// No description provided for @productPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get productPackage;
+
+  /// No description provided for @productPackagePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 500 g'**
+  String get productPackagePlaceholder;
+
+  /// No description provided for @productBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode'**
+  String get productBarcode;
+
+  /// No description provided for @keepsClosedDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps closed (days)'**
+  String get keepsClosedDaysLabel;
+
+  /// No description provided for @keepsOpenedDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps opened (days)'**
+  String get keepsOpenedDaysLabel;
+
+  /// No description provided for @packageShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Package shape'**
+  String get packageShape;
+
+  /// No description provided for @shapeJar.
+  ///
+  /// In en, this message translates to:
+  /// **'Jar'**
+  String get shapeJar;
+
+  /// No description provided for @shapeBottle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottle'**
+  String get shapeBottle;
+
+  /// No description provided for @shapeCan.
+  ///
+  /// In en, this message translates to:
+  /// **'Can'**
+  String get shapeCan;
+
+  /// No description provided for @shapeBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Box'**
+  String get shapeBox;
+
+  /// No description provided for @shapeCarton.
+  ///
+  /// In en, this message translates to:
+  /// **'Carton'**
+  String get shapeCarton;
+
+  /// No description provided for @shapeBag.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag'**
+  String get shapeBag;
+
+  /// No description provided for @shapeTray.
+  ///
+  /// In en, this message translates to:
+  /// **'Tray'**
+  String get shapeTray;
+
+  /// No description provided for @shapeEggCarton.
+  ///
+  /// In en, this message translates to:
+  /// **'Eggs'**
+  String get shapeEggCarton;
+
+  /// No description provided for @shapeGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Generic'**
+  String get shapeGeneric;
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get nameRequired;
+
+  /// No description provided for @textTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long.'**
+  String get textTooLong;
+
+  /// No description provided for @barcodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A barcode has 8, 12 or 13 digits.'**
+  String get barcodeInvalid;
+
+  /// No description provided for @barcodeRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a store code: it does not identify a product.'**
+  String get barcodeRestricted;
 }
 
 class _AppLocalizationsDelegate

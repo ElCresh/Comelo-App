@@ -112,3 +112,44 @@ class SheetLabel extends StatelessWidget {
 /// squeezed, so they are stacked instead.
 bool largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) > 1.4;
+
+/// Two controls side by side, stacked when large text would squeeze them.
+/// Buttons are stretched to the same height; fields ([stretch] false) are
+/// aligned at the top, their labels first.
+class SheetPair extends StatelessWidget {
+  const SheetPair({
+    super.key,
+    required this.first,
+    required this.second,
+    this.stretch = true,
+  });
+
+  final Widget first;
+  final Widget second;
+  final bool stretch;
+
+  @override
+  Widget build(BuildContext context) {
+    if (largeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          first,
+          SizedBox(height: stretch ? 10 : 12),
+          second,
+        ],
+      );
+    }
+    final row = Row(
+      crossAxisAlignment: stretch
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.start,
+      children: [
+        Expanded(child: first),
+        const SizedBox(width: 10),
+        Expanded(child: second),
+      ],
+    );
+    return stretch ? IntrinsicHeight(child: row) : row;
+  }
+}

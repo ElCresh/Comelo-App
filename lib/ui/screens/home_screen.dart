@@ -16,6 +16,7 @@ import '../widgets/item_sheet.dart';
 import '../widgets/pinned_note.dart';
 import '../widgets/sync_status.dart';
 import 'auth/auth_note.dart';
+import 'edit_item_sheet.dart';
 import 'household_picker_screen.dart';
 import 'use_soon_screen.dart';
 
@@ -133,7 +134,14 @@ class _Pantry extends ConsumerWidget {
       items: items,
       now: now,
       thresholdDays: settings?.showcaseThresholdDays ?? defaultThresholdDays,
-      onItemTap: (row) => showItemSheet(context, row),
+      onItemTap: (row) => showItemSheet(
+        context,
+        row,
+        onEdit: (sheetContext, row) {
+          Navigator.of(sheetContext).pop();
+          showEditItemSheet(context, row);
+        },
+      ),
       onRefresh: onRefresh,
       barActions: [
         if (households.length > 1) const _PickerButton(),

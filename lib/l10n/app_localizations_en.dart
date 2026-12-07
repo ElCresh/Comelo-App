@@ -384,4 +384,140 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveNoOtherPlace => 'There is no other place to move it to.';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get expiryLabel => 'Expiry';
+
+  @override
+  String get expiryModeDay => 'Day';
+
+  @override
+  String get expiryModeMonth => 'Month only';
+
+  @override
+  String get expiryModeNone => 'None';
+
+  @override
+  String get expiryMonthLabel => 'Month and year';
+
+  @override
+  String get dayPlaceholder => 'DD/MM/YYYY';
+
+  @override
+  String get monthPlaceholder => 'MM/YYYY';
+
+  @override
+  String expiryValidUntil(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get pickDate => 'Pick a date';
+
+  @override
+  String get dateDoesNotExist => 'There is no such date.';
+
+  @override
+  String get dayFormatHint => 'Write the date as DD/MM/YYYY.';
+
+  @override
+  String get monthFormatHint => 'Write the month as MM/YYYY.';
+
+  @override
+  String get editItemTitle => 'Edit the pack';
+
+  @override
+  String get openedTag => 'opened';
+
+  @override
+  String get openedPackage => 'Opened package';
+
+  @override
+  String get openedOnLabel => 'Opened on';
+
+  @override
+  String get openedKeepsDaysLabel => 'Keeps opened (days)';
+
+  @override
+  String openedExpiresOn(String date, String day) {
+    return 'Once opened it expires on $date';
+  }
+
+  @override
+  String get editProductLink => 'Edit the product (name, brand, shape…)';
+
+  @override
+  String get editProductTitle => 'Edit the product';
+
+  @override
+  String editProductLead(String name) {
+    return 'Applies to every pack of $name';
+  }
+
+  @override
+  String get productName => 'Name';
+
+  @override
+  String get productBrand => 'Brand';
+
+  @override
+  String get productPackage => 'Package';
+
+  @override
+  String get productPackagePlaceholder => 'e.g. 500 g';
+
+  @override
+  String get productBarcode => 'Barcode';
+
+  @override
+  String get keepsClosedDaysLabel => 'Keeps closed (days)';
+
+  @override
+  String get keepsOpenedDaysLabel => 'Keeps opened (days)';
+
+  @override
+  String get packageShape => 'Package shape';
+
+  @override
+  String get shapeJar => 'Jar';
+
+  @override
+  String get shapeBottle => 'Bottle';
+
+  @override
+  String get shapeCan => 'Can';
+
+  @override
+  String get shapeBox => 'Box';
+
+  @override
+  String get shapeCarton => 'Carton';
+
+  @override
+  String get shapeBag => 'Bag';
+
+  @override
+  String get shapeTray => 'Tray';
+
+  @override
+  String get shapeEggCarton => 'Eggs';
+
+  @override
+  String get shapeGeneric => 'Generic';
+
+  @override
+  String get nameRequired => 'Enter a name.';
+
+  @override
+  String get textTooLong => 'Too long.';
+
+  @override
+  String get barcodeInvalid => 'A barcode has 8, 12 or 13 digits.';
+
+  @override
+  String get barcodeRestricted =>
+      'This is a store code: it does not identify a product.';
 }

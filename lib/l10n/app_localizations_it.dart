@@ -409,4 +409,146 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get moveNoOtherPlace => 'Non ci sono altri posti in cui spostarlo.';
+
+  @override
+  String get save => 'Salva';
+
+  @override
+  String get expiryLabel => 'Scadenza';
+
+  @override
+  String get expiryModeDay => 'Giorno';
+
+  @override
+  String get expiryModeMonth => 'Solo mese';
+
+  @override
+  String get expiryModeNone => 'Nessuna';
+
+  @override
+  String get expiryMonthLabel => 'Mese e anno';
+
+  @override
+  String get dayPlaceholder => 'GG/MM/AAAA';
+
+  @override
+  String get monthPlaceholder => 'MM/AAAA';
+
+  @override
+  String expiryValidUntil(String date) {
+    return 'Vale fino al $date';
+  }
+
+  @override
+  String get pickDate => 'Scegli una data';
+
+  @override
+  String get dateDoesNotExist => 'Questa data non esiste.';
+
+  @override
+  String get dayFormatHint => 'Scrivi la data come GG/MM/AAAA.';
+
+  @override
+  String get monthFormatHint => 'Scrivi il mese come MM/AAAA.';
+
+  @override
+  String get editItemTitle => 'Modifica la confezione';
+
+  @override
+  String get openedTag => 'aperta';
+
+  @override
+  String get openedPackage => 'Confezione aperta';
+
+  @override
+  String get openedOnLabel => 'Aperta il';
+
+  @override
+  String get openedKeepsDaysLabel => 'Dura aperta (giorni)';
+
+  @override
+  String openedExpiresOn(String date, String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      '1': 'l’$date',
+      '8': 'l’$date',
+      '11': 'l’$date',
+      'other': 'il $date',
+    });
+    return 'Da aperta scade $_temp0';
+  }
+
+  @override
+  String get editProductLink => 'Modifica il prodotto (nome, marca, forma…)';
+
+  @override
+  String get editProductTitle => 'Modifica il prodotto';
+
+  @override
+  String editProductLead(String name) {
+    return 'Vale per tutte le confezioni di $name';
+  }
+
+  @override
+  String get productName => 'Nome';
+
+  @override
+  String get productBrand => 'Marca';
+
+  @override
+  String get productPackage => 'Confezione';
+
+  @override
+  String get productPackagePlaceholder => 'es. 500 g';
+
+  @override
+  String get productBarcode => 'Codice a barre';
+
+  @override
+  String get keepsClosedDaysLabel => 'Dura chiuso (giorni)';
+
+  @override
+  String get keepsOpenedDaysLabel => 'Dura aperto (giorni)';
+
+  @override
+  String get packageShape => 'Forma della confezione';
+
+  @override
+  String get shapeJar => 'Barattolo';
+
+  @override
+  String get shapeBottle => 'Bottiglia';
+
+  @override
+  String get shapeCan => 'Lattina';
+
+  @override
+  String get shapeBox => 'Scatola';
+
+  @override
+  String get shapeCarton => 'Cartone';
+
+  @override
+  String get shapeBag => 'Sacchetto';
+
+  @override
+  String get shapeTray => 'Vaschetta';
+
+  @override
+  String get shapeEggCarton => 'Uova';
+
+  @override
+  String get shapeGeneric => 'Generica';
+
+  @override
+  String get nameRequired => 'Scrivi un nome.';
+
+  @override
+  String get textTooLong => 'Troppo lungo.';
+
+  @override
+  String get barcodeInvalid => 'Un codice a barre ha 8, 12 o 13 cifre.';
+
+  @override
+  String get barcodeRestricted =>
+      'È un codice del negozio: non identifica un prodotto.';
 }

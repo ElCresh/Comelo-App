@@ -130,4 +130,15 @@ void main() {
     expect(isValidOperation({...consume(), 'extra': 1}), isFalse);
     expect(isValidOperation({...consume()}..remove('data')), isFalse);
   });
+
+  test('a single field is checked as in the operation', () {
+    expect(isValidProductField('name', 'b' * 150), isTrue);
+    expect(isValidProductField('name', 'b' * 151), isFalse);
+    expect(isValidProductField('brand', null), isTrue);
+    expect(isValidProductField('opened_shelf_life_days', 0), isFalse);
+    expect(isValidProductField('colour', 'red'), isFalse);
+    expect(isValidItemUpdateField('opened_shelf_life_days', 1), isTrue);
+    expect(isValidItemUpdateField('opened_shelf_life_days', 0), isFalse);
+    expect(isValidItemUpdateField('opened_on', '2026-02-30'), isFalse);
+  });
 }

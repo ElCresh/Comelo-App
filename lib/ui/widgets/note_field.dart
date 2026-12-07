@@ -18,6 +18,8 @@ class NoteField extends StatelessWidget {
     this.textInputAction = TextInputAction.next,
     this.autofillHints,
     this.onSubmitted,
+    this.onChanged,
+    this.suffix,
   });
 
   final String label;
@@ -29,6 +31,10 @@ class NoteField extends StatelessWidget {
   final TextInputAction textInputAction;
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
+
+  /// A control at the end of the field, such as a button that fills it.
+  final Widget? suffix;
 
   @override
   Widget build(BuildContext context) {
@@ -91,33 +97,43 @@ class NoteField extends StatelessWidget {
                     ),
                     ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 46),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 11,
-                        ),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          widthFactor: 1,
-                          heightFactor: 1,
-                          child: TextField(
-                            controller: controller,
-                            obscureText: obscureText,
-                            autocorrect: false,
-                            enableSuggestions: !obscureText,
-                            keyboardType: keyboardType,
-                            textInputAction: textInputAction,
-                            autofillHints: autofillHints,
-                            onSubmitted: onSubmitted,
-                            style: bodyStyle(),
-                            decoration: InputDecoration.collapsed(
-                              hintText: placeholder,
-                              hintStyle: bodyStyle(
-                                color: ComeloColors.inkMuted,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 11,
+                              ),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: 1,
+                                heightFactor: 1,
+                                child: TextField(
+                                  controller: controller,
+                                  obscureText: obscureText,
+                                  autocorrect: false,
+                                  enableSuggestions: !obscureText,
+                                  keyboardType: keyboardType,
+                                  textInputAction: textInputAction,
+                                  autofillHints: autofillHints,
+                                  onSubmitted: onSubmitted,
+                                  onChanged: onChanged,
+                                  style: bodyStyle(),
+                                  decoration: InputDecoration.collapsed(
+                                    hintText: placeholder,
+                                    hintStyle: bodyStyle(
+                                      color: ComeloColors.inkMuted,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                          // Room for the suffix, laid over the field so
+                          // that it keeps semantics of its own.
+                          if (this.suffix != null) const SizedBox(width: 44),
+                        ],
                       ),
                     ),
                   ],
@@ -128,10 +144,38 @@ class NoteField extends StatelessWidget {
         ],
       ),
     );
-    if (!hasError) return field;
+    final suffix = this.suffix;
+    final withSuffix = suffix == null
+        ? field
+        : Stack(
+            children: [
+              field,
+              Positioned(
+                right: 0,
+                bottom: 0,
+                width: 44,
+                height: _boxHeight(context),
+                child: suffix,
+              ),
+            ],
+          );
+    if (!hasError) return withSuffix;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [field, const SizedBox(height: 6), NoteError(error)],
+      children: [withSuffix, const SizedBox(height: 6), NoteError(error)],
     );
+  }
+
+  /// The height of the box of a one-line field: the line, scaled as the
+  /// text is, and its padding; at least the minimum height.
+  static double _boxHeight(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(text: ' ', style: bodyStyle()),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final height = painter.height + 22;
+    painter.dispose();
+    return height < 46 ? 46 : height;
   }
 }
