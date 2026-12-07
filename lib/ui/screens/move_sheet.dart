@@ -86,7 +86,7 @@ class _MoveSheetState extends ConsumerState<MoveSheet>
           Text(l10n.moveNoOtherPlace, style: bodyStyle())
         else
           for (final place in others) ...[
-            _PlaceTag(
+            PlaceTag(
               key: ValueKey('move-to-${place.id}'),
               place: place,
               onTap: _busy ? null : () => _moveTo(row, count, place),
@@ -102,12 +102,21 @@ class _MoveSheetState extends ConsumerState<MoveSheet>
 }
 
 /// A place to tap, made of the material of its divider on the pad: frost
-/// for a freezer, light wood for a pantry, a label for the others.
-class _PlaceTag extends StatelessWidget {
-  const _PlaceTag({super.key, required this.place, required this.onTap});
+/// for a freezer, light wood for a pantry, a label for the others. A
+/// [selected] place has a dark edge and a check mark.
+class PlaceTag extends StatelessWidget {
+  const PlaceTag({
+    super.key,
+    required this.place,
+    required this.onTap,
+    this.selected = false,
+    this.textSize = 18,
+  });
 
   final Place place;
   final VoidCallback? onTap;
+  final bool selected;
+  final double textSize;
 
   @override
   Widget build(BuildContext context) {
@@ -127,16 +136,29 @@ class _PlaceTag extends StatelessWidget {
       alignment: AlignmentDirectional.centerStart,
       decoration: BoxDecoration(
         borderRadius: radius,
-        border: Border.all(color: edge),
+        border: Border.all(
+          color: selected ? ComeloColors.ink : edge,
+          width: selected ? 2 : 1,
+        ),
       ),
-      child: Text(
-        place.name,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: titleStyle(
-          color: text,
-          size: 18,
-        ).copyWith(shadows: engravedOnLight),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              place.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: titleStyle(
+                color: text,
+                size: textSize,
+              ).copyWith(shadows: engravedOnLight),
+            ),
+          ),
+          if (selected) ...[
+            const SizedBox(width: 4),
+            Icon(Icons.check, size: 18, color: text),
+          ],
+        ],
       ),
     );
     final Widget surface = switch (type) {
@@ -175,6 +197,7 @@ class _PlaceTag extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: onTap != null,
+      selected: selected,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,

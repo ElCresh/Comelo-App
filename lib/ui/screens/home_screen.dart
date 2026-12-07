@@ -15,6 +15,7 @@ import '../../sync/rules/state.dart';
 import '../widgets/item_sheet.dart';
 import '../widgets/pinned_note.dart';
 import '../widgets/sync_status.dart';
+import 'add/add_product_screen.dart';
 import 'auth/auth_note.dart';
 import 'edit_item_sheet.dart';
 import 'household_picker_screen.dart';
@@ -142,6 +143,7 @@ class _Pantry extends ConsumerWidget {
           showEditItemSheet(context, row);
         },
       ),
+      onAdd: () => showAddProduct(context),
       onRefresh: onRefresh,
       barActions: [
         if (households.length > 1) const _PickerButton(),

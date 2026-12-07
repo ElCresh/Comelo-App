@@ -7,18 +7,23 @@ import 'item_sheet.dart';
 import 'paper_sheet.dart';
 
 /// How many packages of a row an action takes: − value +, "of max". The
-/// value goes from 1 to [max].
+/// value goes from 1 to [max]; with no [max] it has no upper bound and no
+/// "of max".
 class CountStepper extends StatelessWidget {
   const CountStepper({
     super.key,
     required this.value,
     required this.max,
     required this.onChanged,
+    this.label,
   });
 
   final int value;
-  final int max;
+  final int? max;
   final ValueChanged<int> onChanged;
+
+  /// The label before the controls; "Packs" when null.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -41,20 +46,24 @@ class CountStepper extends StatelessWidget {
           key: const ValueKey('count-more'),
           label: '+',
           semanticLabel: l10n.countMore,
-          onPressed: value < max ? () => onChanged(value + 1) : null,
+          onPressed: max == null || value < max!
+              ? () => onChanged(value + 1)
+              : null,
         ),
       ),
-      Text(
-        l10n.countOfMax(max),
-        style: bodyStyle(color: ComeloColors.inkMuted),
-      ),
+      if (max case final max?)
+        Text(
+          l10n.countOfMax(max),
+          style: bodyStyle(color: ComeloColors.inkMuted),
+        ),
     ];
+    final title = label ?? l10n.packages;
     if (large) {
       // Large text: the label above, the controls wrapping if need be.
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SheetLabel(l10n.packages),
+          SheetLabel(title),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -67,14 +76,13 @@ class CountStepper extends StatelessWidget {
     }
     return Row(
       children: [
-        Expanded(child: SheetLabel(l10n.packages)),
+        Expanded(child: SheetLabel(title)),
         controls[0],
         const SizedBox(width: 8),
         controls[1],
         const SizedBox(width: 8),
         controls[2],
-        const SizedBox(width: 10),
-        controls[3],
+        if (controls.length > 3) ...[const SizedBox(width: 10), controls[3]],
       ],
     );
   }

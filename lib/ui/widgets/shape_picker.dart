@@ -21,6 +21,31 @@ String shapeName(AppLocalizations l10n, PackageShape shape) => switch (shape) {
   PackageShape.generic => l10n.shapeGeneric,
 };
 
+/// The drawing of a package of [shape], in the colour of its material.
+class ShapeDrawing extends StatelessWidget {
+  const ShapeDrawing(
+    this.shape, {
+    super.key,
+    required this.width,
+    required this.height,
+  });
+
+  final PackageShape shape;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: SvgPicture.asset(
+      ComeloAssets.shape(shape.assetName),
+      fit: BoxFit.fill,
+      theme: SvgTheme(currentColor: packageColors[shape]!),
+    ),
+  );
+}
+
 /// The shapes of a package, each a label with its drawing; [selected] is
 /// marked, and a tap picks another.
 class ShapePicker extends StatelessWidget {
@@ -102,15 +127,7 @@ class _ShapeTile extends StatelessWidget {
         ),
         child: Column(
           children: [
-            SizedBox(
-              width: 30,
-              height: 38,
-              child: SvgPicture.asset(
-                ComeloAssets.shape(shape.assetName),
-                fit: BoxFit.fill,
-                theme: SvgTheme(currentColor: packageColors[shape]!),
-              ),
-            ),
+            ShapeDrawing(shape, width: 30, height: 38),
             const SizedBox(height: 3),
             Text(
               name,

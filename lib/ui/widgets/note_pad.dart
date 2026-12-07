@@ -11,6 +11,7 @@ import '../format/due_label.dart';
 import '../theme/comelo_theme.dart';
 import 'item_sheet.dart';
 import 'package_item.dart';
+import 'paper_sheet.dart';
 import 'textured_surface.dart';
 
 /// The pad: the whole pantry written on ruled paper, divided by place, with
@@ -24,6 +25,7 @@ class NotePad extends StatefulWidget {
     required this.thresholdDays,
     required this.onItemTap,
     this.onSearchChanged,
+    this.onAdd,
     this.compact = false,
   });
 
@@ -36,13 +38,21 @@ class NotePad extends StatefulWidget {
   /// Called with the text of the search field as it changes.
   final ValueChanged<String>? onSearchChanged;
 
+  /// Called by the "Add" button beside the search field; without it there
+  /// is no button.
+  final VoidCallback? onAdd;
+
   /// Leaves out the header title (e.g. while the keyboard is up), keeping
   /// only the search field above the list.
   final bool compact;
 
   /// A generous estimate of the smallest height that still shows the whole
   /// header and two ruled lines; below it the screen lets the pad scroll.
-  static double minExtent(TextScaler scaler, {bool compact = false}) {
+  static double minExtent(
+    TextScaler scaler, {
+    bool compact = false,
+    bool withAdd = false,
+  }) {
     final title = compact
         ? 0.0
         : 2 *
@@ -55,7 +65,16 @@ class NotePad extends StatefulWidget {
       _searchMinHeight,
       scaler.scale(ComeloSizes.body) * 1.4,
     );
-    return 8 + title + search + 2 + 10 + 2 + 2 * ComeloSizes.padLine;
+    final add = withAdd
+        ? math.max(_searchMinHeight, scaler.scale(ComeloSizes.body) * 1.4 + 22)
+        : 0.0;
+    return 8 +
+        title +
+        math.max(search, add) +
+        2 +
+        10 +
+        2 +
+        2 * ComeloSizes.padLine;
   }
 
   @override
@@ -79,8 +98,8 @@ const double _titleMaxScale = 1.5;
 /// comfortable touch targets.
 const double _searchMinHeight = 40;
 
-/// Horizontal position of the red margin line.
-const double _marginX = 38;
+/// Horizontal position of the red margin line of ruled paper.
+const double padMarginX = 38;
 
 class _NotePadState extends State<NotePad> {
   final _scroll = ScrollController();
@@ -166,9 +185,9 @@ class _NotePadState extends State<NotePad> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _PadHeader(
+        PadHeader(
           title: widget.compact ? null : l10n.wholePantry,
-          search: _SearchField(
+          search: PadSearchField(
             controller: _search,
             hint: l10n.searchHint,
             onChanged: (value) {
@@ -176,6 +195,16 @@ class _NotePadState extends State<NotePad> {
               widget.onSearchChanged?.call(value);
             },
           ),
+          trailing: widget.onAdd == null
+              ? null
+              : ComeloRaisedButton(
+                  key: const ValueKey('pad-add'),
+                  // With large text only the sign, so the field keeps room.
+                  label: largeText(context) ? '+' : l10n.addButton,
+                  semanticLabel: l10n.addProductTitle,
+                  minHeight: _searchMinHeight,
+                  onPressed: widget.onAdd,
+                ),
         ),
         Expanded(
           child: TexturedSurface(
@@ -184,7 +213,7 @@ class _NotePadState extends State<NotePad> {
             bottom: ComeloColors.paper,
             tint: 0.72,
             child: CustomPaint(
-              painter: _RulesPainter(_scroll),
+              painter: PadRulesPainter(_scroll),
               child: entries.isEmpty
                   ? _EmptyResult(text: l10n.searchNoResults)
                   : ListView.builder(
@@ -243,8 +272,8 @@ class _Entry {
 
 /// Blue rules every pad line, scrolling with the content, and the red
 /// margin line.
-class _RulesPainter extends CustomPainter {
-  _RulesPainter(this.scroll) : super(repaint: scroll);
+class PadRulesPainter extends CustomPainter {
+  PadRulesPainter(this.scroll) : super(repaint: scroll);
 
   final ScrollController scroll;
 
@@ -264,27 +293,46 @@ class _RulesPainter extends CustomPainter {
       ..color = ComeloColors.paperMargin
       ..strokeWidth = 1;
     canvas.drawLine(
-      const Offset(_marginX, 0),
-      Offset(_marginX, size.height),
+      const Offset(padMarginX, 0),
+      Offset(padMarginX, size.height),
       margin,
     );
     canvas.drawLine(
-      const Offset(_marginX + 3, 0),
-      Offset(_marginX + 3, size.height),
+      const Offset(padMarginX + 3, 0),
+      Offset(padMarginX + 3, size.height),
       margin,
     );
   }
 
   @override
-  bool shouldRepaint(_RulesPainter old) => old.scroll != scroll;
+  bool shouldRepaint(PadRulesPainter old) => old.scroll != scroll;
 }
 
-/// The red binding strip at the top of the pad.
-class _PadHeader extends StatelessWidget {
-  const _PadHeader({required this.title, required this.search});
+/// The red binding strip at the top of the pad: a title, the search field
+/// and, beside it, a [trailing] button.
+class PadHeader extends StatelessWidget {
+  const PadHeader({
+    super.key,
+    required this.title,
+    required this.search,
+    this.trailing,
+  });
 
   final String? title;
   final Widget search;
+  final Widget? trailing;
+
+  Widget _controls() {
+    final trailing = this.trailing;
+    if (trailing == null) return search;
+    return Row(
+      children: [
+        Expanded(child: search),
+        const SizedBox(width: 8),
+        trailing,
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -325,7 +373,7 @@ class _PadHeader extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
-                search,
+                _controls(),
               ],
             ),
           ),
@@ -337,22 +385,25 @@ class _PadHeader extends StatelessWidget {
 
 /// Search field carved into the header: the inset shadow is painted as an
 /// inner gradient falling from the top edge.
-class _SearchField extends StatefulWidget {
-  const _SearchField({
+class PadSearchField extends StatefulWidget {
+  const PadSearchField({
+    super.key,
     required this.controller,
     required this.hint,
     required this.onChanged,
+    this.autofocus = false,
   });
 
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged;
+  final bool autofocus;
 
   @override
-  State<_SearchField> createState() => _SearchFieldState();
+  State<PadSearchField> createState() => _PadSearchFieldState();
 }
 
-class _SearchFieldState extends State<_SearchField> {
+class _PadSearchFieldState extends State<PadSearchField> {
   void _clear() {
     widget.controller.clear();
     widget.onChanged('');
@@ -414,6 +465,7 @@ class _SearchFieldState extends State<_SearchField> {
                       Expanded(
                         child: TextField(
                           controller: widget.controller,
+                          autofocus: widget.autofocus,
                           onChanged: (value) {
                             widget.onChanged(value);
                             setState(() {});
@@ -648,7 +700,7 @@ class _PadRow extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(_marginX + 10, 0, 12, 4),
+          padding: const EdgeInsets.fromLTRB(padMarginX + 10, 0, 12, 4),
           child: stacked
               ? Column(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -684,7 +736,7 @@ class _EmptyResult extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(_marginX + 10, 4, 12, 0),
+      padding: const EdgeInsets.fromLTRB(padMarginX + 10, 4, 12, 0),
       child: Text(
         text,
         style: bodyStyle(

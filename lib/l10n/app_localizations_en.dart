@@ -520,4 +520,66 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get barcodeRestricted =>
       'This is a store code: it does not identify a product.';
+
+  @override
+  String get addButton => '+ Add';
+
+  @override
+  String get addProductTitle => 'Add a product';
+
+  @override
+  String get addSearchHint => 'Name or barcode';
+
+  @override
+  String get addCatalogHeader => 'Already at home';
+
+  @override
+  String get addSearchOff => 'Search Open Food Facts';
+
+  @override
+  String get addOffSource => 'Data from Open Food Facts (ODbL)';
+
+  @override
+  String get addOffUnavailable => 'Open Food Facts cannot be reached right now';
+
+  @override
+  String get addOffNothing => 'Nothing found on Open Food Facts.';
+
+  @override
+  String get addOffTooShort =>
+      'Type at least 3 letters to search Open Food Facts too.';
+
+  @override
+  String get addSearching => 'Searching Open Food Facts…';
+
+  @override
+  String addBarcodeHeader(String code) {
+    return 'Barcode $code';
+  }
+
+  @override
+  String get addBarcodeNotFound =>
+      'Open Food Facts does not know this barcode.';
+
+  @override
+  String get addNewByHand => '+ New product by hand';
+
+  @override
+  String get addNewProduct => 'New product';
+
+  @override
+  String get addHowMany => 'How many packs';
+
+  @override
+  String get placeLabel => 'Place';
+
+  @override
+  String get addPlaceProposed => 'Proposed: where you put it last time';
+
+  @override
+  String get addNoPlace =>
+      'There is no place to put it yet: add a place first.';
+
+  @override
+  String get addAction => 'Add';
 }

@@ -526,6 +526,7 @@ class ComeloRaisedButton extends StatefulWidget {
     required this.onPressed,
     this.primary = false,
     this.semanticLabel,
+    this.minHeight = 46,
   });
 
   final String label;
@@ -539,6 +540,9 @@ class ComeloRaisedButton extends StatefulWidget {
 
   /// What a screen reader says instead of [label], for a symbol.
   final String? semanticLabel;
+
+  /// The height of the button with a single line of text at normal size.
+  final double minHeight;
 
   @override
   State<ComeloRaisedButton> createState() => _ComeloRaisedButtonState();
@@ -580,7 +584,7 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
           opacity: enabled ? 1 : 0.6,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 80),
-            constraints: const BoxConstraints(minHeight: 46),
+            constraints: BoxConstraints(minHeight: widget.minHeight),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             decoration: BoxDecoration(

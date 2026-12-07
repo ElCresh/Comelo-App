@@ -22,6 +22,7 @@ class UseSoonScreen extends StatefulWidget {
     this.barActions = const [],
     this.status,
     this.onItemTap,
+    this.onAdd,
   });
 
   final List<Place> places;
@@ -42,6 +43,10 @@ class UseSoonScreen extends StatefulWidget {
   /// Called with the row of a package tapped on the shelf or the pad,
   /// to open its sheet.
   final ValueChanged<PantryItem>? onItemTap;
+
+  /// Called by the "Add" button beside the search field of the pad, to add
+  /// a product; without it there is no button.
+  final VoidCallback? onAdd;
 
   @override
   State<UseSoonScreen> createState() => _UseSoonScreenState();
@@ -64,6 +69,7 @@ class _UseSoonScreenState extends State<UseSoonScreen> {
     final padMin = NotePad.minExtent(
       MediaQuery.textScalerOf(context),
       compact: typing,
+      withAdd: widget.onAdd != null,
     );
 
     return Scaffold(
@@ -110,6 +116,7 @@ class _UseSoonScreenState extends State<UseSoonScreen> {
                         onItemTap: open,
                         onSearchChanged: (value) =>
                             setState(() => _query = value),
+                        onAdd: widget.onAdd,
                         compact: typing,
                       ),
                     ),

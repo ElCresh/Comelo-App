@@ -943,6 +943,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is a store code: it does not identify a product.'**
   String get barcodeRestricted;
+
+  /// No description provided for @addButton.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Add'**
+  String get addButton;
+
+  /// No description provided for @addProductTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a product'**
+  String get addProductTitle;
+
+  /// No description provided for @addSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or barcode'**
+  String get addSearchHint;
+
+  /// No description provided for @addCatalogHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Already at home'**
+  String get addCatalogHeader;
+
+  /// No description provided for @addSearchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Open Food Facts'**
+  String get addSearchOff;
+
+  /// No description provided for @addOffSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from Open Food Facts (ODbL)'**
+  String get addOffSource;
+
+  /// No description provided for @addOffUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Food Facts cannot be reached right now'**
+  String get addOffUnavailable;
+
+  /// No description provided for @addOffNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found on Open Food Facts.'**
+  String get addOffNothing;
+
+  /// No description provided for @addOffTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least 3 letters to search Open Food Facts too.'**
+  String get addOffTooShort;
+
+  /// No description provided for @addSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching Open Food Facts…'**
+  String get addSearching;
+
+  /// No description provided for @addBarcodeHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode {code}'**
+  String addBarcodeHeader(String code);
+
+  /// No description provided for @addBarcodeNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Food Facts does not know this barcode.'**
+  String get addBarcodeNotFound;
+
+  /// No description provided for @addNewByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'+ New product by hand'**
+  String get addNewByHand;
+
+  /// No description provided for @addNewProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'New product'**
+  String get addNewProduct;
+
+  /// No description provided for @addHowMany.
+  ///
+  /// In en, this message translates to:
+  /// **'How many packs'**
+  String get addHowMany;
+
+  /// No description provided for @placeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get placeLabel;
+
+  /// No description provided for @addPlaceProposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed: where you put it last time'**
+  String get addPlaceProposed;
+
+  /// No description provided for @addNoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no place to put it yet: add a place first.'**
+  String get addNoPlace;
+
+  /// No description provided for @addAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addAction;
 }
 
 class _AppLocalizationsDelegate
