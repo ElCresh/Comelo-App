@@ -1,0 +1,10 @@
+# Settings for openapi-generator-cli, used by tool/generate_api.sh.
+generatorName: dart-dio
+additionalProperties:
+  pubName: comelo_api
+  pubDescription: Client of the Comelo API, generated from the Comelo-Shared contract.
+  pubAuthor: Comelo
+  pubHomepage: https://github.com/ElCresh/Comelo-App
+  serializationLibrary: built_value
+  enumUnknownDefaultCase: true
+  hideGenerationTimestamp: true

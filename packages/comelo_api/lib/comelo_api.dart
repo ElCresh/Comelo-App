@@ -1,0 +1,82 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+export 'package:comelo_api/src/api.dart';
+export 'package:comelo_api/src/auth/api_key_auth.dart';
+export 'package:comelo_api/src/auth/basic_auth.dart';
+export 'package:comelo_api/src/auth/bearer_auth.dart';
+export 'package:comelo_api/src/auth/oauth.dart';
+export 'package:comelo_api/src/serializers.dart';
+export 'package:comelo_api/src/model/date.dart';
+
+export 'package:comelo_api/src/api/account_api.dart';
+export 'package:comelo_api/src/api/auth_api.dart';
+export 'package:comelo_api/src/api/barcodes_api.dart';
+export 'package:comelo_api/src/api/households_api.dart';
+export 'package:comelo_api/src/api/instance_api.dart';
+export 'package:comelo_api/src/api/invitations_api.dart';
+export 'package:comelo_api/src/api/settings_api.dart';
+export 'package:comelo_api/src/api/sync_api.dart';
+
+export 'package:comelo_api/src/model/api_error.dart';
+export 'package:comelo_api/src/model/barcode_lookup.dart';
+export 'package:comelo_api/src/model/delete_account_request.dart';
+export 'package:comelo_api/src/model/household_create.dart';
+export 'package:comelo_api/src/model/household_summary.dart';
+export 'package:comelo_api/src/model/household_update.dart';
+export 'package:comelo_api/src/model/instance.dart';
+export 'package:comelo_api/src/model/invitation.dart';
+export 'package:comelo_api/src/model/invitation_preview.dart';
+export 'package:comelo_api/src/model/invitation_summary.dart';
+export 'package:comelo_api/src/model/item.dart';
+export 'package:comelo_api/src/model/item_add_data.dart';
+export 'package:comelo_api/src/model/item_add_data_not.dart';
+export 'package:comelo_api/src/model/item_add_data_not_not.dart';
+export 'package:comelo_api/src/model/item_add_operation.dart';
+export 'package:comelo_api/src/model/item_consume_operation.dart';
+export 'package:comelo_api/src/model/item_count_data.dart';
+export 'package:comelo_api/src/model/item_discard_operation.dart';
+export 'package:comelo_api/src/model/item_move_data.dart';
+export 'package:comelo_api/src/model/item_move_operation.dart';
+export 'package:comelo_api/src/model/item_open_data.dart';
+export 'package:comelo_api/src/model/item_open_operation.dart';
+export 'package:comelo_api/src/model/item_remove_operation.dart';
+export 'package:comelo_api/src/model/item_update_data.dart';
+export 'package:comelo_api/src/model/item_update_operation.dart';
+export 'package:comelo_api/src/model/member.dart';
+export 'package:comelo_api/src/model/membership_update.dart';
+export 'package:comelo_api/src/model/operation.dart';
+export 'package:comelo_api/src/model/operation_envelope.dart';
+export 'package:comelo_api/src/model/operation_reason.dart';
+export 'package:comelo_api/src/model/operation_result.dart';
+export 'package:comelo_api/src/model/owner_transfer.dart';
+export 'package:comelo_api/src/model/place.dart';
+export 'package:comelo_api/src/model/place_create_data.dart';
+export 'package:comelo_api/src/model/place_create_operation.dart';
+export 'package:comelo_api/src/model/place_delete_data.dart';
+export 'package:comelo_api/src/model/place_delete_operation.dart';
+export 'package:comelo_api/src/model/place_type.dart';
+export 'package:comelo_api/src/model/place_update_data.dart';
+export 'package:comelo_api/src/model/place_update_operation.dart';
+export 'package:comelo_api/src/model/product.dart';
+export 'package:comelo_api/src/model/product_alias.dart';
+export 'package:comelo_api/src/model/product_create_data.dart';
+export 'package:comelo_api/src/model/product_create_operation.dart';
+export 'package:comelo_api/src/model/product_update_data.dart';
+export 'package:comelo_api/src/model/product_update_operation.dart';
+export 'package:comelo_api/src/model/register_request.dart';
+export 'package:comelo_api/src/model/role.dart';
+export 'package:comelo_api/src/model/settings.dart';
+export 'package:comelo_api/src/model/shape.dart';
+export 'package:comelo_api/src/model/snapshot.dart';
+export 'package:comelo_api/src/model/sync_changes.dart';
+export 'package:comelo_api/src/model/sync_changes_deleted.dart';
+export 'package:comelo_api/src/model/sync_request.dart';
+export 'package:comelo_api/src/model/sync_response.dart';
+export 'package:comelo_api/src/model/token_request.dart';
+export 'package:comelo_api/src/model/token_response.dart';
+export 'package:comelo_api/src/model/user.dart';
+export 'package:comelo_api/src/model/user_update.dart';
+export 'package:comelo_api/src/model/validation_error.dart';
+
