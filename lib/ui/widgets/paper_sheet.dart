@@ -21,7 +21,11 @@ Future<T?> showPaperSheet<T>(BuildContext context, WidgetBuilder builder) =>
     );
 
 /// A sheet of paper with a column of [children], scrolling when they do
-/// not fit (large text, landscape).
+/// not fit (large text, landscape, keyboard up).
+///
+/// The sheet rests on top of the keyboard: a modal bottom sheet does not
+/// lift its content by itself, so the bottom inset is added here and the
+/// column scrolls within the space left above the keyboard.
 class PaperSheet extends StatelessWidget {
   const PaperSheet({super.key, required this.children});
 
@@ -30,8 +34,9 @@ class PaperSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(ComeloRadii.sheet);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      padding: EdgeInsets.fromLTRB(8, 0, 8, 8 + keyboard),
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: radius,

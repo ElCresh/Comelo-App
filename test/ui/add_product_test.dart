@@ -632,6 +632,29 @@ void main() {
       expect(ops[1].type, 'item.add');
     });
 
+    testAdd('the form stays above the keyboard', (tester) async {
+      const keyboard = 350.0;
+      await start(tester);
+      await openAdd(tester);
+      await tapAndSettle(tester, button('+ New product by hand'));
+      await tester.ensureVisible(field('Day'));
+      await tester.pumpAndSettle();
+      await tester.tap(field('Day'));
+      await tester.pump();
+      tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      final limit = tester.view.physicalSize.height - keyboard;
+      expect(tester.getRect(field('Day')).bottom, lessThanOrEqualTo(limit));
+      await tester.ensureVisible(inForm(button('Add')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(inForm(button('Add'))).bottom,
+        lessThanOrEqualTo(limit),
+      );
+    });
+
     testAdd('by hand: a name is needed', (tester) async {
       await start(tester);
       await openAdd(tester);

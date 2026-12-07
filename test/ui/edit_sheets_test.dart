@@ -585,6 +585,64 @@ void main() {
     });
   });
 
+  group('with the keyboard up', () {
+    const keyboard = 350.0;
+    const height = 844.0;
+
+    /// Raises a fake keyboard of [keyboard] pixels while [label] has focus.
+    Future<void> raiseKeyboard(WidgetTester tester, Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pump();
+      tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+    }
+
+    void expectAboveKeyboard(WidgetTester tester, Finder finder) {
+      final rect = tester.getRect(finder);
+      expect(rect.top, greaterThanOrEqualTo(0));
+      expect(rect.bottom, lessThanOrEqualTo(height - keyboard));
+    }
+
+    for (final scale in const [1.0, 2.0]) {
+      testSheet('the pack form stays above the keyboard at text $scale', (
+        tester,
+      ) async {
+        await start(tester, scale: scale);
+        await editItem(tester, 'Milk');
+        final days = field('Keeps opened (days)');
+        await raiseKeyboard(tester, days);
+
+        expect(tester.testTextInput.isVisible, isTrue);
+        expectAboveKeyboard(tester, days);
+        await tester.ensureVisible(button('Save'));
+        await tester.pumpAndSettle();
+        expectAboveKeyboard(tester, button('Save'));
+        expect(tester.takeException(), isNull);
+      });
+
+      testSheet('the product form stays above the keyboard at text $scale', (
+        tester,
+      ) async {
+        await start(tester, scale: scale);
+        await editProduct(tester, 'Butter');
+        final days = find.descendant(
+          of: find.byType(EditProductSheet),
+          matching: field('Keeps opened (days)'),
+        );
+        await raiseKeyboard(tester, days);
+
+        expectAboveKeyboard(tester, days);
+        await tester.ensureVisible(productButton('Save'));
+        await tester.pumpAndSettle();
+        expectAboveKeyboard(tester, productButton('Save'));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   for (final locale in const [Locale('en'), Locale('it')]) {
     testSheet('no overflow at text 2.0 in ${locale.languageCode}: '
         'the pack and product forms', (tester) async {
