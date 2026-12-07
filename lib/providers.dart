@@ -69,9 +69,21 @@ final syncResultsProvider = StreamProvider<HouseholdSyncResult>(
   (ref) => ref.watch(_syncResultsControllerProvider).stream,
 );
 
+/// Reports a result to the screens, as if a sync had ended with it: the
+/// session tells this way of the households removed while the app was
+/// closed.
+final reportSyncResultProvider = Provider<void Function(HouseholdSyncResult)>((
+  ref,
+) {
+  final results = ref.watch(_syncResultsControllerProvider);
+  return (result) {
+    if (!results.isClosed) results.add(result);
+  };
+});
+
 final syncSchedulerProvider = Provider<SyncScheduler>((ref) {
   final store = ref.watch(pantryStoreProvider);
-  final results = ref.watch(_syncResultsControllerProvider);
+  final report = ref.watch(reportSyncResultProvider);
   final scheduler = SyncScheduler(
     engine: ref.watch(syncEngineProvider),
     households: () async {
@@ -85,7 +97,7 @@ final syncSchedulerProvider = Provider<SyncScheduler>((ref) {
       if (result is SyncSignedOut) {
         ref.read(sessionProvider.notifier).onUnauthenticated();
       }
-      if (!results.isClosed) results.add(result);
+      report(result);
     },
   );
   ref.onDispose(scheduler.stop);

@@ -675,6 +675,36 @@ void main() {
       expect(scheduler.starts, 0);
     });
 
+    test('a household removed while the app was closed is told', () async {
+      await store.claimFor(anna.userId);
+      await store.saveAccount(anna, romeSettings);
+      await store.replaceHouseholds([
+        household(home, 'Home'),
+        household(office, 'Seaside'),
+      ]);
+      await store.enqueue(office, operation(1));
+      await tokens.write('token-saved');
+      api.current = anna;
+      final results = <HouseholdSyncResult>[];
+      container.listen(
+        syncResultsProvider,
+        (_, next) => next.whenData(results.add),
+      );
+
+      await session().restore();
+      await pumpEventQueue();
+
+      final gone = results.whereType<SyncHouseholdGone>().toList();
+      expect(
+        [for (final g in gone) (g.householdId, g.householdName)],
+        [(office, 'Seaside')],
+      );
+      expect(await store.pending(office), isEmpty);
+      expect([
+        for (final h in await store.watchHouseholds().first) h.id,
+      ], unorderedEquals([home, beach]));
+    });
+
     test('a revoked token found while refreshing signs out', () async {
       await store.claimFor(anna.userId);
       await store.saveAccount(anna, romeSettings);

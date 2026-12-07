@@ -130,36 +130,42 @@ class PantryStore {
   // Households.
 
   /// Stores the households of the person. Households no longer listed are
-  /// removed with their state and their queue. Cursors are kept.
-  Future<void> replaceHouseholds(List<HouseholdInfo> households) =>
-      _db.transaction(() async {
-        final keep = {for (final h in households) h.id};
-        final stored = await _db.select(_db.households).get();
-        for (final h in stored) {
-          if (!keep.contains(h.id)) await removeHousehold(h.id);
-        }
-        for (final h in households) {
-          await _db
-              .into(_db.households)
-              .insert(
-                HouseholdsCompanion.insert(
-                  id: h.id,
-                  name: h.name,
-                  role: h.role,
-                  notificationsMuted: h.notificationsMuted,
-                  memberCount: h.memberCount,
-                ),
-                onConflict: DoUpdate(
-                  (_) => HouseholdsCompanion(
-                    name: Value(h.name),
-                    role: Value(h.role),
-                    notificationsMuted: Value(h.notificationsMuted),
-                    memberCount: Value(h.memberCount),
-                  ),
-                ),
-              );
-        }
-      });
+  /// removed with their state and their queue, and returned as they were
+  /// stored. Cursors are kept.
+  Future<List<({String id, String name})>> replaceHouseholds(
+    List<HouseholdInfo> households,
+  ) => _db.transaction(() async {
+    final keep = {for (final h in households) h.id};
+    final stored = await _db.select(_db.households).get();
+    final removed = <({String id, String name})>[];
+    for (final h in stored) {
+      if (keep.contains(h.id)) continue;
+      await removeHousehold(h.id);
+      removed.add((id: h.id, name: h.name));
+    }
+    for (final h in households) {
+      await _db
+          .into(_db.households)
+          .insert(
+            HouseholdsCompanion.insert(
+              id: h.id,
+              name: h.name,
+              role: h.role,
+              notificationsMuted: h.notificationsMuted,
+              memberCount: h.memberCount,
+            ),
+            onConflict: DoUpdate(
+              (_) => HouseholdsCompanion(
+                name: Value(h.name),
+                role: Value(h.role),
+                notificationsMuted: Value(h.notificationsMuted),
+                memberCount: Value(h.memberCount),
+              ),
+            ),
+          );
+    }
+    return removed;
+  });
 
   /// The households, by name; emits on every change.
   Stream<List<HouseholdInfo>> watchHouseholds() =>

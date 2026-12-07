@@ -321,8 +321,9 @@ void main() {
       notificationsMuted: true,
       memberCount: 3,
     );
-    await store.replaceHouseholds([renamed]);
+    final removed = await store.replaceHouseholds([renamed]);
 
+    expect([for (final h in removed) (h.id, h.name)], [(home, 'Home')]);
     final households = await store.watchHouseholds().first;
     expect(households.single.name, 'Sea house');
     expect(households.single.role, 'member');
@@ -333,6 +334,15 @@ void main() {
     expect((await store.serverState(beach)).items, hasLength(3));
     expect(await store.cursor(beach), 5);
     expect(await store.pending(beach), hasLength(1));
+  });
+
+  test('replaceHouseholds removes nothing when all are listed', () async {
+    final removed = await store.replaceHouseholds([
+      household(home, 'Home'),
+      household(beach, 'Beach'),
+    ]);
+
+    expect(removed, isEmpty);
   });
 
   test('removeHousehold removes one household with its data', () async {

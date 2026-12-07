@@ -11,6 +11,7 @@ import '../api/api_error.dart';
 import '../data/account_models.dart';
 import '../data/pantry_store.dart';
 import '../providers.dart';
+import '../sync/engine/sync_engine.dart';
 import '../sync/engine/sync_scheduler.dart';
 import 'token_store.dart';
 
@@ -284,7 +285,13 @@ class SessionController extends Notifier<SessionState> {
     final settings = await _api.settings();
     final households = await _api.households();
     await _store.saveAccount(account, settings);
-    await _store.replaceHouseholds(households);
+    final removed = await _store.replaceHouseholds(households);
+    // Removed while the app was closed, or between two refreshes: told as
+    // a sync that finds a household gone.
+    final report = ref.read(reportSyncResultProvider);
+    for (final household in removed) {
+      report(SyncHouseholdGone(household.id, household.name));
+    }
   }
 
   Future<void> _refreshAndSync() async {
