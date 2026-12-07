@@ -163,6 +163,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'You are no longer a member of one of your households.';
 
   @override
+  String get pantryLoadFailed => 'The pantry could not be read.';
+
+  @override
+  String get unnamedProduct => 'No name';
+
+  @override
   String get noHouseholds => 'You are not part of any household yet.';
 
   @override

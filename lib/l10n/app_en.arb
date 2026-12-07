@@ -53,6 +53,8 @@
   "householdGone": "You are no longer a member of {name}.",
   "@householdGone": {"placeholders": {"name": {"type": "String"}}},
   "householdGoneUnnamed": "You are no longer a member of one of your households.",
+  "pantryLoadFailed": "The pantry could not be read.",
+  "unnamedProduct": "No name",
   "noHouseholds": "You are not part of any household yet.",
   "noHouseholdsLead": "When you join one, its pantry will show up here.",
   "itemCount": "{count, plural, =1{1 pack} other{{count} packs}}",

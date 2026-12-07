@@ -163,6 +163,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get householdGoneUnnamed => 'Non fai più parte di una delle tue case.';
 
   @override
+  String get pantryLoadFailed => 'Non è stato possibile leggere la dispensa.';
+
+  @override
+  String get unnamedProduct => 'Senza nome';
+
+  @override
   String get noHouseholds => 'Non fai ancora parte di nessuna casa.';
 
   @override

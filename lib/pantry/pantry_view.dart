@@ -2,6 +2,8 @@
 // state turned into places and rows, and the time in the zone of the
 // account.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -17,8 +19,12 @@ import '../sync/rules/state.dart';
 /// [shown]: identical items (same product, place and expiry, not opened)
 /// are one row with their counts added up, as in the sync rules. The id of
 /// a row is the id of its oldest item; the product of a merged product is
-/// the one it was merged into.
-({List<Place> places, List<PantryItem> items}) pantryView(SyncState shown) {
+/// the one it was merged into. A product with neither name nor barcode is
+/// called [unnamed].
+({List<Place> places, List<PantryItem> items}) pantryView(
+  SyncState shown, {
+  String unnamed = '',
+}) {
   final placeRows = [...shown.places]
     ..sort((a, b) {
       final byPosition = a.position.compareTo(b.position);
@@ -67,6 +73,7 @@ import '../sync/rules/state.dart';
         count,
         ids,
         products[first.productId] ?? products[aliases[first.productId]],
+        unnamed,
       ),
   ];
   return (places: places, items: items);
@@ -97,11 +104,12 @@ PantryItem _pantryItem(
   int count,
   List<String> itemIds,
   ProductRow? product,
+  String unnamed,
 ) => PantryItem(
   id: item.id,
   productId: product?.id ?? item.productId,
   itemIds: List.unmodifiable(itemIds),
-  name: _name(product),
+  name: _name(product, unnamed),
   placeId: item.placeId,
   shape: _shape(product?.resolvedShape),
   expiry: _expiry(item),
@@ -109,10 +117,10 @@ PantryItem _pantryItem(
   opened: item.openedOn != null,
 );
 
-String _name(ProductRow? product) {
+String _name(ProductRow? product, String unnamed) {
   final name = product?.name?.trim();
   if (name != null && name.isNotEmpty) return name;
-  return product?.barcode ?? '';
+  return product?.barcode ?? unnamed;
 }
 
 final Map<String, PackageShape> _shapes = {
@@ -172,6 +180,29 @@ const defaultThresholdDays = 7;
 /// of the phone before the settings are stored.
 DateTime accountNow(AppSettings? settings, DateTime now) =>
     settings == null ? now.toLocal() : nowIn(settings.timezone, now.toUtc());
+
+/// The wall-clock time in the zone of the account, as [accountNow]. It is
+/// read again at the next midnight of that zone, so the dates the screens
+/// show move on with the day while the app stays open.
+final accountNowProvider = Provider.autoDispose<DateTime>((ref) {
+  final settings = ref.watch(settingsProvider).valueOrNull;
+  final now = accountNow(settings, ref.watch(clockProvider)());
+  // Wall-clock times, compared as UTC so no zone shifts them. A timer that
+  // fires a little early finds the same day and waits again.
+  final wall = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+    now.hour,
+    now.minute,
+    now.second,
+    now.millisecond,
+  );
+  final midnight = DateTime.utc(now.year, now.month, now.day + 1);
+  final timer = Timer(midnight.difference(wall), ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  return now;
+});
 
 /// The preference that keeps the household chosen on the device.
 const activeHouseholdKey = 'active_household';

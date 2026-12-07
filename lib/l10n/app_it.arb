@@ -47,6 +47,8 @@
   "changeHousehold": "Cambia casa",
   "householdGone": "Non fai più parte di {name}.",
   "householdGoneUnnamed": "Non fai più parte di una delle tue case.",
+  "pantryLoadFailed": "Non è stato possibile leggere la dispensa.",
+  "unnamedProduct": "Senza nome",
   "noHouseholds": "Non fai ancora parte di nessuna casa.",
   "noHouseholdsLead": "Quando entrerai in una casa, qui vedrai la sua dispensa.",
   "itemCount": "{count, plural, =1{1 confezione} other{{count} confezioni}}",

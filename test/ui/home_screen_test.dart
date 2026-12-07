@@ -144,6 +144,20 @@ class _FakeEngine implements SyncEngine {
   }
 }
 
+/// The active household, whose first [failures] reads fail.
+class _FlakyActiveHousehold extends ActiveHouseholdController {
+  static int failures = 0;
+
+  @override
+  Stream<HouseholdInfo?> build() {
+    if (failures > 0) {
+      failures--;
+      return Stream.error(StateError('households unavailable'));
+    }
+    return super.build();
+  }
+}
+
 /// A server whose households and settings can change between two calls.
 class _FakeAccountApi implements AccountApi {
   _FakeAccountApi(this.householdsOnServer);
@@ -216,6 +230,7 @@ void main() {
     WidgetTester tester, {
     List<HouseholdInfo> households = const [],
     List<PendingOperation> queued = const [],
+    SyncState? homeServer,
   }) => tester.runAsync(() async {
     db = AppDatabase(NativeDatabase.memory());
     store = PantryStore(db);
@@ -225,7 +240,7 @@ void main() {
     for (final h in households) {
       await store.replaceServerState(
         h.id,
-        h.id == home ? homeState() : seasideState(),
+        h.id == home ? homeServer ?? homeState() : seasideState(),
         1,
       );
     }
@@ -242,12 +257,19 @@ void main() {
     bool wholeApp = false,
     List<PendingOperation> queued = const [],
     SessionState signedIn = const SignedInState(_account),
+    SyncState? homeServer,
+    List<Override> overrides = const [],
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final stored = households ?? [household(home, 'Home')];
-    await seed(tester, households: stored, queued: queued);
+    await seed(
+      tester,
+      households: stored,
+      queued: queued,
+      homeServer: homeServer,
+    );
     engine = _FakeEngine();
     api = _FakeAccountApi(stored);
     tokens = MemoryTokenStore();
@@ -262,6 +284,7 @@ void main() {
           accountApiProvider.overrideWithValue(api),
           tokenStoreProvider.overrideWithValue(tokens),
           clockProvider.overrideWithValue(() => now),
+          ...overrides,
         ],
         child: wholeApp
             ? const ComeloApp()
@@ -596,6 +619,92 @@ void main() {
     // 10:00 UTC is midnight of the next day at UTC+14.
     api.settingsOnServer = _settings.copyWithTimezone('Pacific/Kiritimati');
     await backToForeground(tester);
+
+    expect(find.text('Tomorrow'), findsWidgets);
+  });
+
+  testHome('a product without name and barcode shows as unnamed', (
+    tester,
+  ) async {
+    final state = homeState();
+    await start(
+      tester,
+      homeServer: SyncState(
+        places: state.places,
+        products: [
+          ProductRow(
+            id: id(10),
+            barcode: null,
+            name: null,
+            brand: null,
+            packageDescription: null,
+            shape: null,
+            resolvedShape: 'jar',
+            typicalShelfLifeDays: null,
+            openedShelfLifeDays: null,
+          ),
+        ],
+        items: [item(20, 10, '2026-12-09')],
+      ),
+    );
+
+    expect(onShelf('No name'), findsOneWidget);
+  });
+
+  testHome('households that cannot be read say so, and can be retried', (
+    tester,
+  ) async {
+    _FlakyActiveHousehold.failures = 1;
+    await start(
+      tester,
+      overrides: [
+        activeHouseholdProvider.overrideWith(_FlakyActiveHousehold.new),
+      ],
+    );
+
+    expect(find.text('The pantry could not be read.'), findsOneWidget);
+    expect(onShelf('Yogurt'), findsNothing);
+
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+
+    expect(find.text('The pantry could not be read.'), findsNothing);
+    expect(onShelf('Yogurt'), findsOneWidget);
+  });
+
+  for (final locale in const [Locale('en'), Locale('it')]) {
+    testHome('no overflow at text scale 2 when the households cannot be read '
+        'in ${locale.languageCode}', (tester) async {
+      _FlakyActiveHousehold.failures = 1;
+      await start(
+        tester,
+        locale: locale,
+        scale: 2,
+        overrides: [
+          activeHouseholdProvider.overrideWith(_FlakyActiveHousehold.new),
+        ],
+      );
+
+      final l10n = await AppLocalizations.delegate.load(locale);
+      expect(find.text(l10n.pantryLoadFailed), findsOneWidget);
+      expect(find.text(l10n.retry), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testHome('the dates change at midnight of the account with the app open', (
+    tester,
+  ) async {
+    await start(tester);
+    // 11:00 in Rome: the yogurt is due in two days.
+    expect(find.text('Tomorrow'), findsNothing);
+
+    // 23:00 UTC is midnight in Rome; nothing is synced or pulled.
+    now = DateTime.utc(2026, 12, 7, 23);
+    await tester.pump(const Duration(hours: 12, minutes: 59));
+    expect(find.text('Tomorrow'), findsNothing);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump();
 
     expect(find.text('Tomorrow'), findsWidgets);
   });

@@ -9,7 +9,6 @@ import '../../domain/urgency.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pantry/actions.dart';
 import '../../pantry/pantry_view.dart';
-import '../../providers.dart';
 import '../../sync/rules/expiry.dart';
 import '../../sync/rules/state.dart';
 import '../format/due_label.dart';
@@ -93,7 +92,10 @@ mixin RowSheetState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final settings = ref.watch(settingsProvider).valueOrNull;
     var places = const <Place>[];
     if (shown != null) {
-      final view = pantryView(shown);
+      final view = pantryView(
+        shown,
+        unnamed: AppLocalizations.of(context)!.unnamedProduct,
+      );
       places = view.places;
       final row = followRow(view.items, _row);
       if (row == null) {
@@ -105,7 +107,7 @@ mixin RowSheetState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     return RowSheetData(
       row: _row,
       places: places,
-      now: accountNow(settings, ref.watch(clockProvider)()),
+      now: ref.watch(accountNowProvider),
       thresholdDays: settings?.showcaseThresholdDays ?? defaultThresholdDays,
       shown: shown,
     );

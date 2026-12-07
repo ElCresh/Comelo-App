@@ -380,6 +380,18 @@ abstract class AppLocalizations {
   /// **'You are no longer a member of one of your households.'**
   String get householdGoneUnnamed;
 
+  /// No description provided for @pantryLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The pantry could not be read.'**
+  String get pantryLoadFailed;
+
+  /// No description provided for @unnamedProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'No name'**
+  String get unnamedProduct;
+
   /// No description provided for @noHouseholds.
   ///
   /// In en, this message translates to:

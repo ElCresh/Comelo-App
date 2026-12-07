@@ -113,6 +113,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onRefresh: _refresh,
       ),
       AsyncData() => _NoHouseholds(onRefresh: _refresh),
+      AsyncError() => _LoadFailed(
+        onRetry: () => ref.invalidate(activeHouseholdProvider),
+      ),
       _ => const LoadingScreen(),
     };
   }
@@ -127,15 +130,24 @@ class _Pantry extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final shown = ref.watch(shownStateProvider(household.id)).valueOrNull;
+    final shownState = ref.watch(shownStateProvider(household.id));
+    if (shownState.hasError && !shownState.isLoading) {
+      return _LoadFailed(
+        onRetry: () => ref.invalidate(shownStateProvider(household.id)),
+      );
+    }
+    final shown = shownState.valueOrNull;
     if (shown == null) return const LoadingScreen();
     final settings = ref.watch(settingsProvider).valueOrNull;
     final households = ref.watch(householdsProvider).valueOrNull ?? const [];
-    final now = accountNow(settings, ref.watch(clockProvider)());
+    final now = ref.watch(accountNowProvider);
     final offline = ref.watch(
       lastSyncResultsProvider.select((r) => r[household.id] is SyncOffline),
     );
-    final (:places, :items) = pantryView(shown);
+    final (:places, :items) = pantryView(
+      shown,
+      unnamed: AppLocalizations.of(context)!.unnamedProduct,
+    );
     return UseSoonScreen(
       places: places,
       items: items,
@@ -221,6 +233,26 @@ Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
     ),
   );
   if (confirmed ?? false) await session.signOut();
+}
+
+/// Shown when the households or the pantry could not be read from the
+/// device.
+class _LoadFailed extends StatelessWidget {
+  const _LoadFailed({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return PinnedNote(
+      centered: true,
+      children: [
+        NoteError(l10n.pantryLoadFailed),
+        Center(child: NoteLink(l10n.retry, onTap: onRetry)),
+      ],
+    );
+  }
 }
 
 /// Shown while the person belongs to no household.
