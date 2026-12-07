@@ -5,14 +5,13 @@ import 'package:flutter/material.dart';
 import '../../domain/pantry_item.dart';
 import '../../domain/place.dart';
 import '../../l10n/app_localizations.dart';
-import '../widgets/item_sheet.dart';
 import '../widgets/note_pad.dart';
 import '../widgets/showcase_shelf.dart';
 import '../widgets/wood_bar.dart';
 
 /// Main phone screen: the shelf of products to use soon above the pad with
-/// the whole pantry.
-class UseSoonScreen extends StatelessWidget {
+/// the whole pantry. The search field of the pad filters both.
+class UseSoonScreen extends StatefulWidget {
   const UseSoonScreen({
     super.key,
     required this.places,
@@ -22,6 +21,7 @@ class UseSoonScreen extends StatelessWidget {
     this.onRefresh,
     this.barActions = const [],
     this.status,
+    this.onItemTap,
   });
 
   final List<Place> places;
@@ -39,10 +39,25 @@ class UseSoonScreen extends StatelessWidget {
   /// status.
   final Widget? status;
 
+  /// Called with the row of a package tapped on the shelf or the pad,
+  /// to open its sheet.
+  final ValueChanged<PantryItem>? onItemTap;
+
+  @override
+  State<UseSoonScreen> createState() => _UseSoonScreenState();
+}
+
+class _UseSoonScreenState extends State<UseSoonScreen> {
+  String _query = '';
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    void open(PantryItem item) => showItemSheet(context, item);
+    final places = widget.places;
+    final items = widget.items;
+    final now = widget.now;
+    final thresholdDays = widget.thresholdDays;
+    void open(PantryItem item) => widget.onItemTap?.call(item);
     // With the keyboard up the shelf steps aside and the pad keeps only the
     // search field in its header, so the results have room.
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -52,7 +67,7 @@ class UseSoonScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: WoodBar(title: l10n.useSoonTitle, actions: barActions),
+      appBar: WoodBar(title: l10n.useSoonTitle, actions: widget.barActions),
       body: _withStatus(
         _refreshable(
           CustomScrollView(
@@ -65,7 +80,10 @@ class UseSoonScreen extends StatelessWidget {
                 child: typing
                     ? const SizedBox.shrink()
                     : ShowcaseShelf(
-                        items: items,
+                        items: [
+                          for (final i in items)
+                            if (matchesSearch(i, _query)) i,
+                        ],
                         now: now,
                         thresholdDays: thresholdDays,
                         onItemTap: open,
@@ -90,6 +108,8 @@ class UseSoonScreen extends StatelessWidget {
                         now: now,
                         thresholdDays: thresholdDays,
                         onItemTap: open,
+                        onSearchChanged: (value) =>
+                            setState(() => _query = value),
                         compact: typing,
                       ),
                     ),
@@ -104,7 +124,7 @@ class UseSoonScreen extends StatelessWidget {
   }
 
   Widget _withStatus(Widget child) {
-    final strip = status;
+    final strip = widget.status;
     return strip == null
         ? child
         : Column(
@@ -117,7 +137,7 @@ class UseSoonScreen extends StatelessWidget {
   }
 
   Widget _refreshable(Widget child) {
-    final refresh = onRefresh;
+    final refresh = widget.onRefresh;
     return refresh == null
         ? child
         : RefreshIndicator(onRefresh: refresh, child: child);

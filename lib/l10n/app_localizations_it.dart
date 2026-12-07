@@ -286,4 +286,127 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get syncNow => 'Sincronizza ora';
+
+  @override
+  String get packages => 'Confezioni';
+
+  @override
+  String countOfMax(int max) {
+    return 'di $max';
+  }
+
+  @override
+  String get countLess => 'Una in meno';
+
+  @override
+  String get countMore => 'Una in più';
+
+  @override
+  String get countAppliesTo => 'Vale per Consumato, Buttato, Sposta ed Elimina';
+
+  @override
+  String get actionDelete => 'Elimina (inserito per errore)';
+
+  @override
+  String deleteQuestion(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eliminare $count confezioni di $name?',
+      one: 'Eliminare $name?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteLead =>
+      'Solo per ciò che è stato inserito per errore: non conta né come consumato né come buttato.';
+
+  @override
+  String get delete => 'Elimina';
+
+  @override
+  String get useSomeLead =>
+      'Una confezione risulterà aperta. Quanti giorni dura dopo l’apertura?';
+
+  @override
+  String get openedShelfLifeLabel => 'Giorni dopo l’apertura';
+
+  @override
+  String get openedShelfLifeTooShort => 'Almeno 1 giorno.';
+
+  @override
+  String get openIt => 'Aprila';
+
+  @override
+  String openedOnDay(String date, String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      '1': 'Aperto l’$date',
+      '8': 'Aperto l’$date',
+      '11': 'Aperto l’$date',
+      'other': 'Aperto il $date',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String openedKeeps(int days, String date, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni',
+      one: '1 giorno',
+    );
+    String _temp1 = intl.Intl.selectLogic(day, {
+      '1': 'l’$date',
+      '8': 'l’$date',
+      '11': 'l’$date',
+      'other': 'il $date',
+    });
+    return 'Dopo l’apertura dura $_temp0: scade $_temp1.';
+  }
+
+  @override
+  String openedKeepsPrinted(
+    int days,
+    String date,
+    String day,
+    String printed,
+    String printedDay,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days giorni',
+      one: '1 giorno',
+    );
+    String _temp1 = intl.Intl.selectLogic(day, {
+      '1': 'l’$date',
+      '8': 'l’$date',
+      '11': 'l’$date',
+      'other': 'il $date',
+    });
+    String _temp2 = intl.Intl.selectLogic(printedDay, {
+      '1': 'l’$printed',
+      '8': 'l’$printed',
+      '11': 'l’$printed',
+      'other': 'il $printed',
+    });
+    return 'Dopo l’apertura dura $_temp0: scade $_temp1 (chiuso scadeva $_temp2).';
+  }
+
+  @override
+  String moveNowIn(String place) {
+    return 'ora in $place';
+  }
+
+  @override
+  String get moveWhere => 'In quale posto?';
+
+  @override
+  String get moveHint =>
+      'Un tocco sul posto sposta le confezioni e chiude la scheda.';
+
+  @override
+  String get moveNoOtherPlace => 'Non ci sono altri posti in cui spostarlo.';
 }

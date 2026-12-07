@@ -12,14 +12,12 @@ import '../../pantry/pantry_view.dart';
 import '../../providers.dart';
 import '../../sync/engine/sync_engine.dart';
 import '../../sync/rules/state.dart';
+import '../widgets/item_sheet.dart';
 import '../widgets/pinned_note.dart';
 import '../widgets/sync_status.dart';
 import 'auth/auth_note.dart';
 import 'household_picker_screen.dart';
 import 'use_soon_screen.dart';
-
-/// The threshold of the shelf until the settings are on the device.
-const _defaultThresholdDays = 7;
 
 /// The screen of a signed-in person: the pantry of the active household.
 ///
@@ -125,10 +123,7 @@ class _Pantry extends ConsumerWidget {
     if (shown == null) return const LoadingScreen();
     final settings = ref.watch(settingsProvider).valueOrNull;
     final households = ref.watch(householdsProvider).valueOrNull ?? const [];
-    final utcNow = ref.watch(clockProvider)().toUtc();
-    final now = settings == null
-        ? utcNow.toLocal()
-        : nowIn(settings.timezone, utcNow);
+    final now = accountNow(settings, ref.watch(clockProvider)());
     final offline = ref.watch(
       lastSyncResultsProvider.select((r) => r[household.id] is SyncOffline),
     );
@@ -137,7 +132,8 @@ class _Pantry extends ConsumerWidget {
       places: places,
       items: items,
       now: now,
-      thresholdDays: settings?.showcaseThresholdDays ?? _defaultThresholdDays,
+      thresholdDays: settings?.showcaseThresholdDays ?? defaultThresholdDays,
+      onItemTap: (row) => showItemSheet(context, row),
       onRefresh: onRefresh,
       barActions: [
         if (households.length > 1) const _PickerButton(),

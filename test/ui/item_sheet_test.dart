@@ -1,0 +1,606 @@
+import 'dart:async';
+
+import 'package:comelo/account/session.dart';
+import 'package:comelo/account/token_store.dart';
+import 'package:comelo/api/account_api.dart';
+import 'package:comelo/data/account_models.dart';
+import 'package:comelo/data/database.dart';
+import 'package:comelo/data/pantry_store.dart';
+import 'package:comelo/domain/pantry_item.dart';
+import 'package:comelo/l10n/app_localizations.dart';
+import 'package:comelo/pantry/pantry_view.dart';
+import 'package:comelo/providers.dart';
+import 'package:comelo/sync/engine/sync_engine.dart';
+import 'package:comelo/sync/rules/state.dart';
+import 'package:comelo/ui/screens/home_screen.dart';
+import 'package:comelo/ui/screens/move_sheet.dart';
+import 'package:comelo/ui/theme/comelo_theme.dart';
+import 'package:comelo/ui/widgets/count_stepper.dart';
+import 'package:comelo/ui/widgets/item_sheet.dart';
+import 'package:comelo/ui/widgets/note_pad.dart';
+import 'package:comelo/ui/widgets/showcase_shelf.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/data/latest.dart' as tz;
+
+import '../support/fake_session.dart';
+
+String id(int n) => '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}';
+
+const home = 'aaaaaaaa-0000-4000-8000-000000000001';
+
+const _account = AccountInfo(userId: 1, name: 'Andrea', email: 'a@b.it');
+
+const _settings = AppSettings(
+  locale: 'en',
+  timezone: 'Europe/Rome',
+  showcaseThresholdDays: 5,
+  notificationsEnabled: false,
+  notificationTime: '07:30',
+  notificationScope: 'threshold',
+  appearance: 'light',
+);
+
+final fridge = id(1);
+final freezer = id(2);
+final pantry = id(3);
+
+ProductRow product(int n, String name, {int? openedShelfLifeDays}) =>
+    ProductRow(
+      id: id(n),
+      barcode: null,
+      name: name,
+      brand: null,
+      packageDescription: null,
+      shape: null,
+      resolvedShape: 'jar',
+      typicalShelfLifeDays: null,
+      openedShelfLifeDays: openedShelfLifeDays,
+    );
+
+ItemRow item(
+  int n,
+  int productId,
+  String expiry, {
+  int count = 1,
+  String? openedOn,
+  int? openedShelfLifeDays,
+}) => ItemRow(
+  id: id(n),
+  productId: id(productId),
+  placeId: fridge,
+  count: count,
+  expiryDate: expiry,
+  expiryMonthOnly: false,
+  openedOn: openedOn,
+  openedShelfLifeDays: openedShelfLifeDays,
+  closed: false,
+  createdAt: '2026-12-01T08:00:${n.toString().padLeft(2, '0')}Z',
+);
+
+/// Today is 7 December 2026 in Rome; the shelf shows 5 days ahead. The
+/// yogurt is a row of 3 packages (items 20 and 21), the milk an opened
+/// package, the butter a single one; the Greek yogurt is not on the shelf.
+SyncState state({List<ItemRow>? yogurts}) => SyncState(
+  places: [
+    PlaceRow(id: fridge, name: 'Fridge', type: 'fridge', position: 0),
+    PlaceRow(id: freezer, name: 'Freezer', type: 'freezer', position: 1),
+    PlaceRow(id: pantry, name: 'Pantry', type: 'pantry', position: 2),
+  ],
+  products: [
+    product(10, 'Yogurt', openedShelfLifeDays: 3),
+    product(11, 'Milk'),
+    product(12, 'Butter'),
+    product(13, 'Greek yogurt'),
+  ],
+  items: [
+    ...yogurts ??
+        [item(20, 10, '2026-12-09', count: 2), item(21, 10, '2026-12-09')],
+    item(22, 11, '2026-12-19', openedOn: '2026-12-05', openedShelfLifeDays: 3),
+    item(23, 12, '2026-12-10'),
+    item(24, 13, '2026-12-30'),
+  ],
+);
+
+class _FakeEngine implements SyncEngine {
+  final _outcomes = StreamController<List<OperationOutcome>>.broadcast();
+
+  @override
+  Stream<List<OperationOutcome>> get outcomes => _outcomes.stream;
+
+  @override
+  Future<HouseholdSyncResult> syncHousehold(String householdId) async =>
+      Synced(DateTime.utc(2026, 12, 7));
+}
+
+class _FakeAccountApi implements AccountApi {
+  @override
+  Future<InstanceInfo> instance() async => const InstanceInfo(
+    registrationOpen: true,
+    sourceUrl: 'https://example.org/src',
+  );
+
+  @override
+  Future<TokenGrant> createToken(
+    String email,
+    String password,
+    String deviceName, {
+    String? twoFactorCode,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<TokenGrant> register(
+    String name,
+    String email,
+    String password,
+    String deviceName,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<void> revokeToken() async {}
+
+  @override
+  Future<AccountInfo> me() async => _account;
+
+  @override
+  Future<AppSettings> settings() async => _settings;
+
+  @override
+  Future<List<HouseholdInfo>> households() async => const [
+    HouseholdInfo(
+      id: home,
+      name: 'Home',
+      role: 'owner',
+      notificationsMuted: false,
+      memberCount: 1,
+    ),
+  ];
+}
+
+/// Lets the database answer, then the screen draw what it answered.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  setUpAll(tz.initializeTimeZones);
+
+  late AppDatabase db;
+  late PantryStore store;
+
+  Future<void> start(
+    WidgetTester tester, {
+    Locale locale = const Locale('en'),
+    double scale = 1,
+    Size size = const Size(390, 844),
+    Widget home_ = const HomeScreen(),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      db = AppDatabase(NativeDatabase.memory());
+      store = PantryStore(db);
+      await store.claimFor(_account.userId);
+      await store.saveAccount(_account, _settings);
+      await store.replaceHouseholds(await _FakeAccountApi().households());
+      await store.replaceServerState(home, state(), 1);
+    });
+    final tokens = MemoryTokenStore();
+    await tester.runAsync(() => tokens.write('token-saved'));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          sessionProvider.overrideWith(
+            () => FakeSession(const SignedInState(_account)),
+          ),
+          syncEngineProvider.overrideWithValue(_FakeEngine()),
+          accountApiProvider.overrideWithValue(_FakeAccountApi()),
+          tokenStoreProvider.overrideWithValue(tokens),
+          clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 7, 10)),
+        ],
+        child: MaterialApp(
+          theme: comeloTheme(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: locale,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: home_,
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  /// A widget test that ends by taking the screen down and closing the
+  /// database, so no stream or timer is left waiting.
+  void testSheet(String description, WidgetTesterCallback body) {
+    testWidgets(description, (tester) async {
+      await body(tester);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(db.close);
+    });
+  }
+
+  Future<List<PendingOperation>> queued(WidgetTester tester) async =>
+      (await tester.runAsync(() => store.stateAndQueue(home)))!.queue;
+
+  Finder onShelf(String text) => find.descendant(
+    of: find.byType(ShowcaseShelf),
+    matching: find.text(text),
+  );
+
+  Finder onPad(String text) =>
+      find.descendant(of: find.byType(NotePad), matching: find.text(text));
+
+  Finder inSheet(Finder finder) =>
+      find.descendant(of: find.byType(ItemSheet), matching: finder);
+
+  Finder button(String label) => find.widgetWithText(ComeloRaisedButton, label);
+
+  Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await settle(tester);
+  }
+
+  Future<void> openFromPad(WidgetTester tester, String name) =>
+      tapAndSettle(tester, onPad(name));
+
+  String counterValue(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const ValueKey('count-value'))).data!;
+
+  testSheet('a row of 1 has no counter, and Used up consumes it', (
+    tester,
+  ) async {
+    await start(tester);
+
+    // Two taps from the main screen: the package, then the action.
+    await tapAndSettle(tester, onShelf('Butter'));
+    expect(find.byType(ItemSheet), findsOneWidget);
+    expect(find.byType(CountStepper), findsNothing);
+
+    await tapAndSettle(tester, button('Used up'));
+
+    expect(find.byType(ItemSheet), findsNothing);
+    final ops = await queued(tester);
+    expect(ops, hasLength(1));
+    expect(ops.single.type, 'item.consume');
+    expect(ops.single.data, {'item_id': id(23), 'count': 1});
+  });
+
+  testSheet('a row of 3: the counter goes from 1 to 3, no further', (
+    tester,
+  ) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+
+    expect(find.byType(CountStepper), findsOneWidget);
+    expect(counterValue(tester), '1');
+    expect(
+      find.text('Applies to Used up, Thrown away, Move and Delete'),
+      findsOneWidget,
+    );
+    final more = find.byKey(const ValueKey('count-more'));
+    final less = find.byKey(const ValueKey('count-less'));
+    await tester.tap(less);
+    await tester.pump();
+    expect(counterValue(tester), '1');
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(more);
+      await tester.pump();
+    }
+    expect(counterValue(tester), '3');
+    await tester.tap(less);
+    await tester.pump();
+    expect(counterValue(tester), '2');
+
+    await tapAndSettle(tester, button('Thrown away'));
+
+    expect(find.byType(ItemSheet), findsNothing);
+    final ops = await queued(tester);
+    expect(ops.single.type, 'item.discard');
+    expect(ops.single.data, {'item_id': id(20), 'count': 2});
+  });
+
+  testSheet('an opened package has no Use some and shows its opening', (
+    tester,
+  ) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Milk'));
+
+    expect(inSheet(button('Used up')), findsOneWidget);
+    expect(inSheet(button('Thrown away')), findsOneWidget);
+    expect(inSheet(button('Move')), findsOneWidget);
+    expect(inSheet(button('Edit')), findsOneWidget);
+    expect(inSheet(button('Use some')), findsNothing);
+    expect(inSheet(find.text('Opened on December 5')), findsOneWidget);
+    expect(
+      inSheet(
+        find.text(
+          'Keeps 3 days once opened: expires on December 8 '
+          '(unopened: December 19).',
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testSheet('Use some asks the shelf life once opened, then opens one', (
+    tester,
+  ) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+    await tapAndSettle(tester, button('Use some'));
+
+    // Proposed from the product, and editable.
+    final field = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    expect(field, findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, '3');
+    await tester.enterText(field, '5');
+    await tester.pump();
+    await tapAndSettle(tester, find.text('Open it'));
+
+    expect(find.byType(ItemSheet), findsNothing);
+    final ops = await queued(tester);
+    expect(ops.single.type, 'item.open');
+    expect(ops.single.data['item_id'], id(20));
+    expect(ops.single.data['opened_on'], '2026-12-07');
+    expect(ops.single.data['opened_shelf_life_days'], 5);
+  });
+
+  testSheet('Use some refuses a shelf life of 0 days', (tester) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+    await tapAndSettle(tester, button('Use some'));
+
+    final field = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field, '0');
+    await tester.pump();
+    await tapAndSettle(tester, find.text('Open it'));
+
+    expect(find.text('At least 1 day.'), findsOneWidget);
+    expect(await queued(tester), isEmpty);
+  });
+
+  testSheet('Move lists the other places and moves the counter', (
+    tester,
+  ) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+    await tester.tap(find.byKey(const ValueKey('count-more')));
+    await tester.pump();
+    await tapAndSettle(tester, button('Move'));
+
+    expect(find.byType(ItemSheet), findsNothing);
+    expect(find.byType(MoveSheet), findsOneWidget);
+    expect(find.byKey(ValueKey('move-to-$freezer')), findsOneWidget);
+    expect(find.byKey(ValueKey('move-to-$pantry')), findsOneWidget);
+    expect(find.byKey(ValueKey('move-to-$fridge')), findsNothing);
+    expect(counterValue(tester), '2');
+
+    // The third tap moves at once and closes the sheet.
+    await tapAndSettle(tester, find.byKey(ValueKey('move-to-$freezer')));
+
+    expect(find.byType(MoveSheet), findsNothing);
+    final ops = await queued(tester);
+    expect(ops.single.type, 'item.move');
+    expect(ops.single.data['item_id'], id(20));
+    expect(ops.single.data['count'], 2);
+    expect(ops.single.data['place_id'], freezer);
+  });
+
+  testSheet('Delete asks for confirmation and removes the counter', (
+    tester,
+  ) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+    await tester.tap(find.byKey(const ValueKey('count-more')));
+    await tester.pump();
+
+    final delete = find.text('Delete (added by mistake)');
+    await tapAndSettle(tester, delete);
+    expect(find.text('Delete 2 packs of Yogurt?'), findsOneWidget);
+    await tapAndSettle(tester, find.widgetWithText(TextButton, 'Cancel'));
+    expect(find.byType(ItemSheet), findsOneWidget);
+    expect(await queued(tester), isEmpty);
+
+    await tapAndSettle(tester, delete);
+    await tapAndSettle(tester, find.widgetWithText(TextButton, 'Delete'));
+
+    expect(find.byType(ItemSheet), findsNothing);
+    final ops = await queued(tester);
+    expect(ops.single.type, 'item.remove');
+    expect(ops.single.data, {'item_id': id(20), 'count': 2});
+  });
+
+  testSheet('searching the pantry filters the shelf and the pad', (
+    tester,
+  ) async {
+    await start(tester);
+    expect(onShelf('Milk'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'yog');
+    await settle(tester);
+
+    expect(onShelf('Yogurt'), findsOneWidget);
+    expect(onShelf('Milk'), findsNothing);
+    expect(onShelf('Butter'), findsNothing);
+    expect(onPad('Yogurt'), findsOneWidget);
+    expect(onPad('Greek yogurt'), findsOneWidget);
+    expect(onPad('Butter'), findsNothing);
+
+    await openFromPad(tester, 'Greek yogurt');
+    expect(inSheet(find.text('Greek yogurt')), findsOneWidget);
+  });
+
+  testSheet('a sync that shrinks the row limits the counter', (tester) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+    final more = find.byKey(const ValueKey('count-more'));
+    await tester.tap(more);
+    await tester.pump();
+    await tester.tap(more);
+    await tester.pump();
+    expect(counterValue(tester), '3');
+
+    // Elsewhere two packages were used: the oldest item is gone.
+    await tester.runAsync(
+      () => store.replaceServerState(
+        home,
+        state(yogurts: [item(21, 10, '2026-12-09')]),
+        2,
+      ),
+    );
+    await settle(tester);
+
+    expect(find.byType(ItemSheet), findsOneWidget);
+    expect(find.byType(CountStepper), findsNothing);
+    await tapAndSettle(tester, button('Used up'));
+    final ops = await queued(tester);
+    expect(ops.single.type, 'item.consume');
+    expect(ops.single.data, {'item_id': id(21), 'count': 1});
+  });
+
+  testSheet('a sync that leaves 2 packages lowers the counter to 2', (
+    tester,
+  ) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+    final more = find.byKey(const ValueKey('count-more'));
+    await tester.tap(more);
+    await tester.pump();
+    await tester.tap(more);
+    await tester.pump();
+    expect(counterValue(tester), '3');
+
+    await tester.runAsync(
+      () => store.replaceServerState(
+        home,
+        state(yogurts: [item(20, 10, '2026-12-09', count: 2)]),
+        2,
+      ),
+    );
+    await settle(tester);
+
+    expect(counterValue(tester), '2');
+    expect(
+      tester
+          .widget<ComeloRaisedButton>(find.byKey(const ValueKey('count-more')))
+          .onPressed,
+      isNull,
+    );
+    expect(find.text('of 2'), findsOneWidget);
+  });
+
+  testSheet('a sync that takes the row away closes the sheet', (tester) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+    expect(find.byType(ItemSheet), findsOneWidget);
+
+    await tester.runAsync(
+      () => store.replaceServerState(home, state(yogurts: []), 2),
+    );
+    await settle(tester);
+
+    expect(find.byType(ItemSheet), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testSheet('a sync that takes the row away closes the move sheet', (
+    tester,
+  ) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+    await tapAndSettle(tester, button('Move'));
+    expect(find.byType(MoveSheet), findsOneWidget);
+
+    await tester.runAsync(
+      () => store.replaceServerState(home, state(yogurts: []), 2),
+    );
+    await settle(tester);
+
+    expect(find.byType(MoveSheet), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testSheet('Edit hands the row to the hook given', (tester) async {
+    final edited = <PantryItem>[];
+    await start(
+      tester,
+      home_: Consumer(
+        builder: (context, ref, _) {
+          final shown = ref.watch(shownStateProvider(home)).valueOrNull;
+          return Scaffold(
+            body: shown == null
+                ? const SizedBox()
+                : Center(
+                    child: TextButton(
+                      onPressed: () => showItemSheet(
+                        context,
+                        pantryView(
+                          shown,
+                        ).items.firstWhere((i) => i.name == 'Butter'),
+                        onEdit: (context, row) => edited.add(row),
+                      ),
+                      child: const Text('open'),
+                    ),
+                  ),
+          );
+        },
+      ),
+    );
+    await tapAndSettle(tester, find.text('open'));
+    await tapAndSettle(tester, button('Edit'));
+
+    expect(edited.single.id, id(23));
+  });
+
+  for (final locale in const [Locale('en'), Locale('it')]) {
+    for (final name in ['Yogurt', 'Milk']) {
+      testSheet('no overflow at text 2.0 in ${locale.languageCode}: '
+          '$name sheet and its move sheet', (tester) async {
+        await start(
+          tester,
+          locale: locale,
+          scale: 2,
+          size: const Size(360, 640),
+        );
+        await openFromPad(tester, name);
+        expect(find.byType(ItemSheet), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.drag(find.byType(ItemSheet), const Offset(0, -2000));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final move = button(locale.languageCode == 'it' ? 'Sposta' : 'Move');
+        await tapAndSettle(tester, move);
+        expect(find.byType(MoveSheet), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

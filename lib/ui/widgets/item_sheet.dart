@@ -1,129 +1,505 @@
 import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/pantry_item.dart';
+import '../../domain/place.dart';
+import '../../domain/urgency.dart';
 import '../../l10n/app_localizations.dart';
+import '../../pantry/actions.dart';
+import '../../pantry/pantry_view.dart';
+import '../../providers.dart';
+import '../../sync/rules/state.dart';
+import '../format/due_label.dart';
+import '../screens/move_sheet.dart';
 import '../theme/comelo_theme.dart';
-import 'textured_surface.dart';
+import 'count_stepper.dart';
+import 'note_field.dart';
+import 'package_item.dart' show urgencyColor;
+import 'paper_sheet.dart';
+import 'pinned_note.dart';
 
-/// Opens the product sheet: a sheet of paper brought to the front with the
-/// product and its actions. In the prototype every action just closes it.
-Future<void> showItemSheet(BuildContext context, PantryItem item) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: const Color(0x8C1E1108),
-    elevation: 0,
-    sheetAnimationStyle: const AnimationStyle(
-      duration: Duration(milliseconds: 200),
-      reverseDuration: Duration(milliseconds: 150),
-    ),
-    builder: (context) => _ItemSheet(item: item),
-  );
+/// Opens the editing of [row] from its sheet; [context] is the sheet's.
+typedef ItemEditor = void Function(BuildContext context, PantryItem row);
+
+/// Opens the sheet of a row of the pantry: the product and what can be
+/// done with its packages. [onEdit] is called by "Edit"; without it the
+/// button is disabled.
+Future<void> showItemSheet(
+  BuildContext context,
+  PantryItem row, {
+  ItemEditor? onEdit,
+}) => showPaperSheet<void>(
+  context,
+  (context) => ItemSheet(row: row, onEdit: onEdit),
+);
+
+/// What a sheet of a row shows of the pantry.
+class RowSheetData {
+  const RowSheetData({
+    required this.row,
+    required this.places,
+    required this.now,
+    required this.thresholdDays,
+    this.shown,
+  });
+
+  /// The row as it is now.
+  final PantryItem row;
+  final List<Place> places;
+  final DateTime now;
+  final int thresholdDays;
+
+  /// The shown state, null while it loads.
+  final SyncState? shown;
+
+  /// The item the actions on the row act on, the oldest.
+  ItemRow? get item => shown?.items.where((i) => i.id == row.id).firstOrNull;
+
+  ProductRow? get product =>
+      shown?.products.where((p) => p.id == row.productId).firstOrNull;
 }
 
-class _ItemSheet extends StatelessWidget {
-  const _ItemSheet({required this.item});
+/// A sheet about one row of the pantry that follows the row as the shown
+/// state changes (a sync, an action of another device) and closes when the
+/// row is gone.
+mixin RowSheetState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  /// The row the sheet was opened on.
+  PantryItem get openedRow;
 
-  final PantryItem item;
+  late PantryItem _row = openedRow;
+  bool _closed = false;
+  ModalRoute<Object?>? _route;
+  NavigatorState? _navigator;
 
-  String _expiryText(BuildContext context, AppLocalizations l10n) {
-    final expiry = item.expiry;
-    if (expiry == null) return l10n.noDate;
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final format = expiry.monthOnly
-        ? DateFormat.yMMMM(locale)
-        : DateFormat.yMMMMd(locale);
-    return format.format(expiry.effectiveDate);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    _navigator = Navigator.maybeOf(context);
+  }
+
+  /// The navigator of the sheet, to open what comes after it.
+  NavigatorState get navigator => _navigator!;
+
+  /// The row and what goes with it; call it in `build`.
+  RowSheetData watchRow() {
+    final householdId = ref.watch(activeHouseholdProvider).valueOrNull?.id;
+    final shown = householdId == null
+        ? null
+        : ref.watch(shownStateProvider(householdId)).valueOrNull;
+    final settings = ref.watch(settingsProvider).valueOrNull;
+    var places = const <Place>[];
+    if (shown != null) {
+      final view = pantryView(shown);
+      places = view.places;
+      final row = followRow(view.items, _row);
+      if (row == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => closeSheet());
+      } else {
+        _row = row;
+      }
+    }
+    return RowSheetData(
+      row: _row,
+      places: places,
+      now: accountNow(settings, ref.watch(clockProvider)()),
+      thresholdDays: settings?.showcaseThresholdDays ?? defaultThresholdDays,
+      shown: shown,
+    );
+  }
+
+  /// Closes the sheet, and any dialog open on it; once only.
+  void closeSheet() {
+    final route = _route;
+    final navigator = _navigator;
+    if (_closed || route == null || navigator == null || !route.isActive) {
+      return;
+    }
+    _closed = true;
+    navigator.popUntil((r) => r == route);
+    navigator.pop();
+  }
+
+  /// Runs [action] with the pantry actions, then closes the sheet. A row
+  /// changed meanwhile by a sync can no longer take the action: the pantry
+  /// then shows what is left of it.
+  Future<void> act(
+    Future<List<String>> Function(PantryActions a) action,
+  ) async {
+    if (_closed) return;
+    final actions = ref.read(pantryActionsProvider);
+    try {
+      await action(actions);
+    } on StateError {
+      // The row is gone or changed; nothing to queue.
+    }
+    closeSheet();
+  }
+}
+
+/// The sheet of a row: the product, its expiry and the actions on its
+/// packages. A counter, for a row of more packages, tells how many the
+/// actions take.
+class ItemSheet extends ConsumerStatefulWidget {
+  const ItemSheet({super.key, required this.row, this.onEdit});
+
+  final PantryItem row;
+  final ItemEditor? onEdit;
+
+  @override
+  ConsumerState<ItemSheet> createState() => _ItemSheetState();
+}
+
+class _ItemSheetState extends ConsumerState<ItemSheet>
+    with RowSheetState<ItemSheet> {
+  int _count = 1;
+  bool _busy = false;
+
+  @override
+  PantryItem get openedRow => widget.row;
+
+  Future<void> _run(
+    Future<List<String>> Function(PantryActions a) action,
+  ) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await act(action);
+  }
+
+  Future<void> _useSome(RowSheetData data) async {
+    final answer = await showDialog<_ShelfLife>(
+      context: context,
+      builder: (context) =>
+          _UseSomeDialog(proposed: data.product?.openedShelfLifeDays),
+    );
+    if (answer == null || !mounted) return;
+    await _run((a) => a.open(data.row, shelfLifeDays: answer.days));
+  }
+
+  Future<void> _delete(PantryItem row, int count) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.deleteQuestion(count, row.name)),
+        content: Text(l10n.deleteLead),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false) || !mounted) return;
+    await _run((a) => a.remove(row, count));
+  }
+
+  void _move(PantryItem row, int count) {
+    final navigator = this.navigator;
+    closeSheet();
+    showMoveSheet(navigator.context, row, count: count);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final radius = BorderRadius.circular(ComeloRadii.sheet);
-    void close() => Navigator.of(context).pop();
-    final details = [
-      _expiryText(context, l10n),
-      ?(item.quantity ?? countLabel(context, item)),
-    ].join('  ·  ');
+    final data = watchRow();
+    final row = data.row;
+    final count = _count.clamp(1, row.count);
+    final enabled = !_busy;
+    VoidCallback? when(VoidCallback action) => enabled ? action : null;
+    final onEdit = widget.onEdit;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x80000000),
-              offset: Offset(0, 6),
-              blurRadius: 18,
-            ),
-          ],
+    final usedUp = ComeloRaisedButton(
+      label: l10n.actionUsedUp,
+      primary: true,
+      onPressed: when(() => _run((a) => a.consume(row, count))),
+    );
+    final useSome = ComeloRaisedButton(
+      label: l10n.actionUseSome,
+      onPressed: when(() => _useSome(data)),
+    );
+    final thrownAway = ComeloRaisedButton(
+      label: l10n.actionThrownAway,
+      onPressed: when(() => _run((a) => a.discard(row, count))),
+    );
+    final move = ComeloRaisedButton(
+      label: l10n.actionMove,
+      onPressed: when(() => _move(row, count)),
+    );
+    final edit = ComeloRaisedButton(
+      label: l10n.actionEdit,
+      onPressed: onEdit == null ? null : when(() => onEdit(context, row)),
+    );
+    const gap = SizedBox(height: 10);
+
+    return PaperSheet(
+      children: [
+        SheetTitle(row.name),
+        const SizedBox(height: 4),
+        _Details(data: data),
+        if (row.opened && data.item != null) ...[
+          const SizedBox(height: 12),
+          _OpenedNote(item: data.item!, now: data.now),
+        ],
+        if (row.count > 1) ...[
+          const SizedBox(height: 16),
+          CountStepper(
+            value: count,
+            max: row.count,
+            onChanged: (value) => setState(() => _count = value),
+          ),
+          const SizedBox(height: 6),
+          SheetHint(l10n.countAppliesTo),
+        ],
+        const SizedBox(height: 18),
+        usedUp,
+        gap,
+        // An opened package cannot be opened again.
+        if (row.opened) ...[
+          _Pair(first: thrownAway, second: move),
+          gap,
+          edit,
+        ] else ...[
+          _Pair(first: useSome, second: thrownAway),
+          gap,
+          _Pair(first: move, second: edit),
+        ],
+        const SizedBox(height: 8),
+        NoteLink(
+          l10n.actionDelete,
+          onTap: enabled ? () => _delete(row, count) : null,
         ),
-        child: TexturedSurface(
-          texture: 'paper',
-          top: ComeloColors.paper,
-          bottom: Color.lerp(
-            ComeloColors.paper,
-            ComeloColors.labelBorder,
-            0.25,
-          )!,
-          tint: 0.75,
-          borderRadius: radius,
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    item.name,
-                    style: titleStyle(
-                      color: ComeloColors.ink,
-                      size: 21,
-                    ).copyWith(shadows: engravedOnLight),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(details, style: bodyStyle(color: ComeloColors.inkMuted)),
-                  const SizedBox(height: 18),
-                  ComeloRaisedButton(
-                    label: l10n.actionUsedUp,
-                    primary: true,
-                    onPressed: close,
-                  ),
-                  const SizedBox(height: 10),
-                  _Pair(
-                    first: ComeloRaisedButton(
-                      label: l10n.actionUseSome,
-                      onPressed: close,
-                    ),
-                    second: ComeloRaisedButton(
-                      label: l10n.actionThrownAway,
-                      onPressed: close,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  _Pair(
-                    first: ComeloRaisedButton(
-                      label: l10n.actionMove,
-                      onPressed: close,
-                    ),
-                    second: ComeloRaisedButton(
-                      label: l10n.actionEdit,
-                      onPressed: close,
-                    ),
-                  ),
-                ],
+      ],
+    );
+  }
+}
+
+/// The expiry of the row (how soon, in its colour, then the date) and its
+/// quantity.
+class _Details extends StatelessWidget {
+  const _Details({required this.data});
+
+  final RowSheetData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final row = data.row;
+    final expiry = row.expiry;
+    final urgency = urgencyOf(
+      expiry,
+      now: data.now,
+      thresholdDays: data.thresholdDays,
+    );
+    final soon = switch (urgency) {
+      Urgency.expired ||
+      Urgency.today ||
+      Urgency.tomorrow ||
+      Urgency.soon => true,
+      _ => false,
+    };
+    final date = expiry == null
+        ? l10n.noDate
+        : (expiry.monthOnly
+                  ? DateFormat.yMMMM(locale)
+                  : DateFormat.yMMMMd(locale))
+              .format(expiry.effectiveDate);
+    final rest = [date, ?(row.quantity ?? countLabel(context, row))];
+    return Text.rich(
+      TextSpan(
+        children: [
+          if (soon) ...[
+            TextSpan(
+              text: dueLabel(
+                l10n,
+                locale,
+                expiry,
+                now: data.now,
+                thresholdDays: data.thresholdDays,
+              ),
+              style: bodyStyle(
+                color: urgencyColor(urgency),
+                weight: FontWeight.w600,
               ),
             ),
-          ),
-        ),
+            const TextSpan(text: '  ·  '),
+          ],
+          TextSpan(text: rest.join('  ·  ')),
+        ],
       ),
+      style: bodyStyle(color: ComeloColors.inkMuted),
+    );
+  }
+}
+
+/// A label stuck on the sheet of an opened package: when it was opened and
+/// how long it keeps.
+class _OpenedNote extends StatelessWidget {
+  const _OpenedNote({required this.item, required this.now});
+
+  final ItemRow item;
+  final DateTime now;
+
+  static DateTime _date(String date) {
+    final parts = date.split('-').map(int.parse).toList();
+    return DateTime(parts[0], parts[1], parts[2]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    String format(DateTime d) =>
+        (d.year == now.year
+                ? DateFormat.MMMMd(locale)
+                : DateFormat.yMMMMd(locale))
+            .format(d);
+
+    final opened = _date(item.openedOn!);
+    final days = item.openedShelfLifeDays;
+    String? keeps;
+    if (days != null) {
+      final until = DateTime(opened.year, opened.month, opened.day + days);
+      final printedOn = item.expiryDate;
+      if (printedOn == null) {
+        keeps = l10n.openedKeeps(days, format(until), '${until.day}');
+      } else {
+        final printed = ExpiryDate(
+          _date(printedOn),
+          monthOnly: item.expiryMonthOnly,
+        ).effectiveDate;
+        keeps = l10n.openedKeepsPrinted(
+          days,
+          format(until),
+          '${until.day}',
+          format(printed),
+          '${printed.day}',
+        );
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: ComeloColors.label,
+        borderRadius: BorderRadius.circular(ComeloRadii.label),
+        border: Border.all(color: ComeloColors.labelBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40000000),
+            offset: Offset(1, 2),
+            blurRadius: 3,
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1, right: 8),
+            child: Icon(Icons.lock_open, size: 18, color: ComeloColors.ink),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.openedOnDay(format(opened), '${opened.day}'),
+                  style: bodyStyle(weight: FontWeight.w600),
+                ),
+                if (keeps != null)
+                  Text(
+                    keeps,
+                    style: bodyStyle(
+                      color: ComeloColors.inkMuted,
+                      size: 14,
+                    ).copyWith(height: 1.35),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The days a package keeps once opened; null when not known.
+typedef _ShelfLife = ({int? days});
+
+/// Asks how long the package keeps once opened, proposing [proposed].
+class _UseSomeDialog extends StatefulWidget {
+  const _UseSomeDialog({required this.proposed});
+
+  final int? proposed;
+
+  @override
+  State<_UseSomeDialog> createState() => _UseSomeDialogState();
+}
+
+class _UseSomeDialogState extends State<_UseSomeDialog> {
+  late final _days = TextEditingController(
+    text: widget.proposed?.toString() ?? '',
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _days.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = _days.text.trim();
+    final days = int.tryParse(text);
+    if (text.isNotEmpty && (days == null || days < 1)) {
+      setState(
+        () => _error = AppLocalizations.of(context)!.openedShelfLifeTooShort,
+      );
+      return;
+    }
+    Navigator.of(context).pop<_ShelfLife>((days: days));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(l10n.actionUseSome),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.useSomeLead),
+          const SizedBox(height: 12),
+          NoteField(
+            label: l10n.openedShelfLifeLabel,
+            controller: _days,
+            error: _error,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(onPressed: _submit, child: Text(l10n.openIt)),
+      ],
     );
   }
 }
@@ -137,7 +513,7 @@ class _Pair extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.textScalerOf(context).scale(1) > 1.4) {
+    if (largeText(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [first, const SizedBox(height: 10), second],
@@ -164,6 +540,7 @@ class ComeloRaisedButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.primary = false,
+    this.semanticLabel,
   });
 
   final String label;
@@ -174,6 +551,9 @@ class ComeloRaisedButton extends StatefulWidget {
   /// Primary buttons are made of dark wood with cream lettering, the others
   /// of card.
   final bool primary;
+
+  /// What a screen reader says instead of [label], for a symbol.
+  final String? semanticLabel;
 
   @override
   State<ComeloRaisedButton> createState() => _ComeloRaisedButtonState();
@@ -199,10 +579,13 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
         : [Color.lerp(top, Colors.white, 0.35)!, top, bottom];
     final stops = _pressed ? [0.0, 1.0] : [0.0, 0.06, 1.0];
     final enabled = widget.onPressed != null;
+    final semanticLabel = widget.semanticLabel;
 
     return Semantics(
       button: true,
       enabled: enabled,
+      label: semanticLabel,
+      excludeSemantics: semanticLabel != null,
       child: GestureDetector(
         onTapDown: enabled ? (_) => _set(true) : null,
         onTapUp: enabled ? (_) => _set(false) : null,

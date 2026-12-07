@@ -72,6 +72,21 @@ import '../sync/rules/state.dart';
   return (places: places, items: items);
 }
 
+/// The row of [items] that [row] has become after a change of the shown
+/// state: the one with the same oldest item, else one that still holds
+/// one of its items (the oldest was used up elsewhere). Null when the row
+/// is gone.
+PantryItem? followRow(List<PantryItem> items, PantryItem row) {
+  for (final i in items) {
+    if (i.id == row.id) return i;
+  }
+  final ids = row.itemIds.toSet();
+  for (final i in items) {
+    if (i.itemIds.any(ids.contains)) return i;
+  }
+  return null;
+}
+
 int _byCreation(ItemRow a, ItemRow b) {
   final byTime = a.createdAt.compareTo(b.createdAt);
   return byTime != 0 ? byTime : a.id.compareTo(b.id);
@@ -148,6 +163,15 @@ DateTime nowIn(String timezone, DateTime utcNow) {
     t.millisecond,
   );
 }
+
+/// How many days ahead the shelf looks until the settings are on the
+/// device.
+const defaultThresholdDays = 7;
+
+/// The wall-clock time at [now] in the time zone of the account; the time
+/// of the phone before the settings are stored.
+DateTime accountNow(AppSettings? settings, DateTime now) =>
+    settings == null ? now.toLocal() : nowIn(settings.timezone, now.toUtc());
 
 /// The preference that keeps the household chosen on the device.
 const activeHouseholdKey = 'active_household';

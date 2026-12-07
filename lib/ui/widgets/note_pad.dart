@@ -23,6 +23,7 @@ class NotePad extends StatefulWidget {
     required this.now,
     required this.thresholdDays,
     required this.onItemTap,
+    this.onSearchChanged,
     this.compact = false,
   });
 
@@ -31,6 +32,9 @@ class NotePad extends StatefulWidget {
   final DateTime now;
   final int thresholdDays;
   final ValueChanged<PantryItem> onItemTap;
+
+  /// Called with the text of the search field as it changes.
+  final ValueChanged<String>? onSearchChanged;
 
   /// Leaves out the header title (e.g. while the keyboard is up), keeping
   /// only the search field above the list.
@@ -56,6 +60,13 @@ class NotePad extends StatefulWidget {
 
   @override
   State<NotePad> createState() => _NotePadState();
+}
+
+/// Whether [item] is found by the text [query] of the search field: its
+/// name holds the query, whatever the case. An empty query finds all.
+bool matchesSearch(PantryItem item, String query) {
+  final q = query.trim().toLowerCase();
+  return q.isEmpty || item.name.toLowerCase().contains(q);
 }
 
 const double _titleSize = 17;
@@ -86,7 +97,6 @@ class _NotePadState extends State<NotePad> {
   /// Entries of the pad: one divider per place followed by its items.
   /// While searching, places without matches are left out.
   List<_Entry> _entries() {
-    final query = _query.trim().toLowerCase();
     final places = [...widget.places]
       ..sort((a, b) => a.position.compareTo(b.position));
     final entries = <_Entry>[];
@@ -94,12 +104,10 @@ class _NotePadState extends State<NotePad> {
       final items =
           widget.items
               .where((i) => i.placeId == place.id)
-              .where(
-                (i) => query.isEmpty || i.name.toLowerCase().contains(query),
-              )
+              .where((i) => matchesSearch(i, _query))
               .toList()
             ..sort(compareByExpiryThenName);
-      if (query.isNotEmpty && items.isEmpty) continue;
+      if (_query.trim().isNotEmpty && items.isEmpty) continue;
       entries.add(_Entry.place(place, items.length));
       entries.addAll(items.map(_Entry.item));
     }
@@ -163,7 +171,10 @@ class _NotePadState extends State<NotePad> {
           search: _SearchField(
             controller: _search,
             hint: l10n.searchHint,
-            onChanged: (value) => setState(() => _query = value),
+            onChanged: (value) {
+              setState(() => _query = value);
+              widget.onSearchChanged?.call(value);
+            },
           ),
         ),
         Expanded(

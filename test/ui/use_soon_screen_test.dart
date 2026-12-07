@@ -188,24 +188,44 @@ void main() {
     expect(top('Riso'), lessThan(top('Zucchero')));
   });
 
-  testWidgets('tapping an item opens its sheet with five actions', (
+  testWidgets('tapping a package on the shelf or the pad hands its row', (
     tester,
   ) async {
-    await tester.pumpWidget(app(mockPlaces, mockItems(now)));
+    setSurface(tester, const Size(360, 3000));
+    final items = mockItems(now);
+    final tapped = <PantryItem>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: comeloTheme(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('it'),
+        home: UseSoonScreen(
+          places: mockPlaces,
+          items: items,
+          now: now,
+          thresholdDays: threshold,
+          onItemTap: tapped.add,
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(PackageItem).first);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NotePad),
+        matching: find.text('Riso carnaroli'),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    for (final action in [
-      'Consumato',
-      'Usane una parte',
-      'Buttato',
-      'Sposta',
-      'Modifica',
-    ]) {
-      expect(find.text(action), findsOneWidget);
-    }
+    expect(tapped, hasLength(2));
+    expect(
+      showcaseItems(items, now: now, thresholdDays: threshold),
+      contains(tapped.first),
+    );
+    expect(tapped.last.name, 'Riso carnaroli');
   });
 
   testWidgets('search filters the pad', (tester) async {

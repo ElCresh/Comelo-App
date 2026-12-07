@@ -284,4 +284,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncNow => 'Sync now';
+
+  @override
+  String get packages => 'Packs';
+
+  @override
+  String countOfMax(int max) {
+    return 'of $max';
+  }
+
+  @override
+  String get countLess => 'One less';
+
+  @override
+  String get countMore => 'One more';
+
+  @override
+  String get countAppliesTo =>
+      'Applies to Used up, Thrown away, Move and Delete';
+
+  @override
+  String get actionDelete => 'Delete (added by mistake)';
+
+  @override
+  String deleteQuestion(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count packs of $name?',
+      one: 'Delete $name?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteLead =>
+      'Only for what was added by mistake: it counts neither as used up nor as thrown away.';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get useSomeLead =>
+      'One package will be marked as open. How many days does it keep once opened?';
+
+  @override
+  String get openedShelfLifeLabel => 'Days once opened';
+
+  @override
+  String get openedShelfLifeTooShort => 'At least 1 day.';
+
+  @override
+  String get openIt => 'Open it';
+
+  @override
+  String openedOnDay(String date, String day) {
+    return 'Opened on $date';
+  }
+
+  @override
+  String openedKeeps(int days, String date, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Keeps $_temp0 once opened: expires on $date.';
+  }
+
+  @override
+  String openedKeepsPrinted(
+    int days,
+    String date,
+    String day,
+    String printed,
+    String printedDay,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Keeps $_temp0 once opened: expires on $date (unopened: $printed).';
+  }
+
+  @override
+  String moveNowIn(String place) {
+    return 'now in $place';
+  }
+
+  @override
+  String get moveWhere => 'Which place?';
+
+  @override
+  String get moveHint =>
+      'Tapping a place moves the packs and closes the sheet.';
+
+  @override
+  String get moveNoOtherPlace => 'There is no other place to move it to.';
 }

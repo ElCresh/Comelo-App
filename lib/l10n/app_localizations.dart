@@ -559,6 +559,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sync now'**
   String get syncNow;
+
+  /// No description provided for @packages.
+  ///
+  /// In en, this message translates to:
+  /// **'Packs'**
+  String get packages;
+
+  /// No description provided for @countOfMax.
+  ///
+  /// In en, this message translates to:
+  /// **'of {max}'**
+  String countOfMax(int max);
+
+  /// No description provided for @countLess.
+  ///
+  /// In en, this message translates to:
+  /// **'One less'**
+  String get countLess;
+
+  /// No description provided for @countMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One more'**
+  String get countMore;
+
+  /// No description provided for @countAppliesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to Used up, Thrown away, Move and Delete'**
+  String get countAppliesTo;
+
+  /// No description provided for @actionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete (added by mistake)'**
+  String get actionDelete;
+
+  /// No description provided for @deleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete {name}?} other{Delete {count} packs of {name}?}}'**
+  String deleteQuestion(int count, String name);
+
+  /// No description provided for @deleteLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for what was added by mistake: it counts neither as used up nor as thrown away.'**
+  String get deleteLead;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @useSomeLead.
+  ///
+  /// In en, this message translates to:
+  /// **'One package will be marked as open. How many days does it keep once opened?'**
+  String get useSomeLead;
+
+  /// No description provided for @openedShelfLifeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Days once opened'**
+  String get openedShelfLifeLabel;
+
+  /// No description provided for @openedShelfLifeTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 1 day.'**
+  String get openedShelfLifeTooShort;
+
+  /// No description provided for @openIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it'**
+  String get openIt;
+
+  /// No description provided for @openedOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened on {date}'**
+  String openedOnDay(String date, String day);
+
+  /// No description provided for @openedKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps {days, plural, =1{1 day} other{{days} days}} once opened: expires on {date}.'**
+  String openedKeeps(int days, String date, String day);
+
+  /// No description provided for @openedKeepsPrinted.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps {days, plural, =1{1 day} other{{days} days}} once opened: expires on {date} (unopened: {printed}).'**
+  String openedKeepsPrinted(
+    int days,
+    String date,
+    String day,
+    String printed,
+    String printedDay,
+  );
+
+  /// No description provided for @moveNowIn.
+  ///
+  /// In en, this message translates to:
+  /// **'now in {place}'**
+  String moveNowIn(String place);
+
+  /// No description provided for @moveWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Which place?'**
+  String get moveWhere;
+
+  /// No description provided for @moveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tapping a place moves the packs and closes the sheet.'**
+  String get moveHint;
+
+  /// No description provided for @moveNoOtherPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no other place to move it to.'**
+  String get moveNoOtherPlace;
 }
 
 class _AppLocalizationsDelegate
