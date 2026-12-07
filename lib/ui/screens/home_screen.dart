@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,9 +37,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.initState();
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        final scheduler = ref.read(syncSchedulerProvider);
-        scheduler.syncAll();
-        scheduler.start();
+        unawaited(_refresh());
+        ref.read(syncSchedulerProvider).start();
       },
       onPause: () => ref.read(syncSchedulerProvider).stop(),
     );
@@ -49,7 +50,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _syncAll() => ref.read(syncSchedulerProvider).syncAll();
+  /// Fetches the households and the settings again (at most every 30 s),
+  /// so a household joined or left elsewhere shows, then syncs every
+  /// household.
+  Future<void> _refresh() async {
+    await ref.read(sessionProvider.notifier).refreshAccountData();
+    if (!mounted) return;
+    await ref.read(syncSchedulerProvider).syncAll();
+  }
 
   void _showGone(SyncHouseholdGone gone) {
     final l10n = AppLocalizations.of(context)!;
@@ -73,9 +81,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return switch (active) {
       AsyncData(value: final HouseholdInfo household) => _Pantry(
         household: household,
-        onRefresh: _syncAll,
+        onRefresh: _refresh,
       ),
-      AsyncData() => const _NoHouseholds(),
+      AsyncData() => _NoHouseholds(onRefresh: _refresh),
       _ => const LoadingScreen(),
     };
   }
@@ -127,13 +135,16 @@ class _PickerButton extends StatelessWidget {
 
 /// Shown while the person belongs to no household.
 class _NoHouseholds extends StatelessWidget {
-  const _NoHouseholds();
+  const _NoHouseholds({required this.onRefresh});
+
+  final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AuthNote(
       centered: true,
+      onRefresh: onRefresh,
       children: [NoteTitle(l10n.noHouseholds), NoteLead(l10n.noHouseholdsLead)],
     );
   }

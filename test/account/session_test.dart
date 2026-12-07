@@ -82,6 +82,10 @@ class _FakeAccountApi implements AccountApi {
   final List<String> deviceNames = [];
   final List<String?> twoFactorCodes = [];
 
+  /// The settings the server answers with.
+  AppSettings settingsOnServer = romeSettings;
+  int settingsCalls = 0;
+
   /// What the device stored when the settings were asked for.
   ({int? owner, int queued})? seenAtSettings;
 
@@ -153,11 +157,12 @@ class _FakeAccountApi implements AccountApi {
     _fail();
     final f = accountDataFailure;
     if (f != null) throw f;
+    settingsCalls++;
     seenAtSettings = (
       owner: await store.ownerUserId(),
       queued: (await store.pending(home)).length,
     );
-    return romeSettings;
+    return settingsOnServer;
   }
 
   @override
@@ -226,10 +231,12 @@ void main() {
   late _FakeAccountApi api;
   late _FakeScheduler scheduler;
   late ProviderContainer container;
+  late DateTime now;
 
   ProviderContainer makeContainer({SyncEngine? engine}) {
     final c = ProviderContainer(
       overrides: [
+        clockProvider.overrideWithValue(() => now),
         databaseProvider.overrideWithValue(db),
         tokenStoreProvider.overrideWithValue(tokens),
         accountApiProvider.overrideWithValue(api),
@@ -247,6 +254,7 @@ void main() {
   SessionState state() => container.read(sessionProvider);
 
   setUp(() {
+    now = DateTime.utc(2026, 12, 7, 10);
     db = AppDatabase(NativeDatabase.memory());
     store = PantryStore(db);
     tokens = MemoryTokenStore();
@@ -407,6 +415,99 @@ void main() {
 
       expect((state() as SignedOutState).expired, isTrue);
       expect(await tokens.read(), isNull);
+    });
+  });
+
+  group('refresh of the account data', () {
+    test('picks up households and settings changed on the server', () async {
+      await session().signIn(anna.email, kTestPassword);
+      api.householdsOf[anna.userId] = [
+        household(home, 'Home'),
+        household(beach, 'Beach'),
+        household(office, 'Office'),
+      ];
+      api.settingsOnServer = const AppSettings(
+        locale: 'it',
+        timezone: 'America/New_York',
+        showcaseThresholdDays: 10,
+        notificationsEnabled: true,
+        notificationTime: '18:00',
+        notificationScope: 'due_soon',
+        appearance: 'system',
+      );
+      now = now.add(accountRefreshInterval);
+
+      await session().refreshAccountData();
+
+      expect([
+        for (final h in await store.watchHouseholds().first) h.id,
+      ], unorderedEquals([home, beach, office]));
+      final settings = await store.watchSettings().first;
+      expect(settings?.timezone, 'America/New_York');
+      expect(settings?.showcaseThresholdDays, 10);
+    });
+
+    test('asks the server at most once every 30 s', () async {
+      await session().signIn(anna.email, kTestPassword);
+      expect(api.settingsCalls, 1);
+
+      now = now.add(const Duration(seconds: 29));
+      await session().refreshAccountData();
+      expect(api.settingsCalls, 1);
+
+      now = now.add(const Duration(seconds: 1));
+      await session().refreshAccountData();
+      expect(api.settingsCalls, 2);
+
+      await session().refreshAccountData();
+      expect(api.settingsCalls, 2);
+    });
+
+    test('tells of a household removed on the server', () async {
+      final results = <HouseholdSyncResult>[];
+      container.listen(
+        syncResultsProvider,
+        (_, next) => next.whenData(results.add),
+      );
+      await session().signIn(anna.email, kTestPassword);
+      api.householdsOf[anna.userId] = [household(home, 'Home')];
+      now = now.add(accountRefreshInterval);
+
+      await session().refreshAccountData();
+      await pumpEventQueue();
+
+      final gone = results.whereType<SyncHouseholdGone>().single;
+      expect((gone.householdId, gone.householdName), (beach, 'Beach'));
+    });
+
+    test('offline keeps what is stored', () async {
+      await session().signIn(anna.email, kTestPassword);
+      api.failure = const NetworkFailure();
+      now = now.add(accountRefreshInterval);
+
+      await session().refreshAccountData();
+
+      expect(state(), isA<SignedInState>());
+      expect(await store.watchHouseholds().first, hasLength(2));
+    });
+
+    test('a 401 signs out', () async {
+      await session().signIn(anna.email, kTestPassword);
+      api.failure = const UnauthenticatedFailure();
+      now = now.add(accountRefreshInterval);
+
+      await session().refreshAccountData();
+      await pumpEventQueue();
+
+      expect((state() as SignedOutState).expired, isTrue);
+    });
+
+    test('does nothing while signed out', () async {
+      await session().restore();
+
+      await session().refreshAccountData();
+
+      expect(api.settingsCalls, 0);
     });
   });
 

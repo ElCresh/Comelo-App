@@ -99,6 +99,9 @@ String deviceNameFor(TargetPlatform platform) => switch (platform) {
   _ => 'Comelo',
 };
 
+/// The least time between two fetches of the households and the settings.
+const accountRefreshInterval = Duration(seconds: 30);
+
 class SessionController extends Notifier<SessionState> {
   /// Clearing the token after a 401; a new token is written after it.
   Future<void> _clearing = Future.value();
@@ -187,6 +190,38 @@ class SessionController extends Notifier<SessionState> {
     }
   }
 
+  /// Fetches settings and households again and replaces the stored ones,
+  /// at most once every [accountRefreshInterval]; called when the app
+  /// comes back to the foreground and on a pull.
+  Future<void> refreshAccountData() {
+    return _refreshing ??= _refreshAccountData().whenComplete(
+      () => _refreshing = null,
+    );
+  }
+
+  Future<void>? _refreshing;
+
+  /// When the account data was last fetched, or asked for.
+  DateTime? _accountFetchedAt;
+
+  Future<void> _refreshAccountData() async {
+    final current = state;
+    if (current is! SignedInState) return;
+    final now = ref.read(clockProvider)();
+    final last = _accountFetchedAt;
+    if (last != null && now.difference(last) < accountRefreshInterval) return;
+    _accountFetchedAt = now;
+    try {
+      await _saveAccountData(current.account);
+    } on UnauthenticatedFailure {
+      onUnauthenticated();
+    } on ApiFailure catch (e) {
+      _log('The account data could not be refreshed', e);
+    } catch (e, stack) {
+      _logUnexpected('The account data could not be refreshed', e, stack);
+    }
+  }
+
   Future<SignInOutcome> signIn(
     String email,
     String password, {
@@ -255,6 +290,7 @@ class SessionController extends Notifier<SessionState> {
     }
     await _store.wipe();
     await _tokens.clear();
+    _accountFetchedAt = null;
     state = const SignedOutState();
   }
 
@@ -286,6 +322,7 @@ class SessionController extends Notifier<SessionState> {
     final households = await _api.households();
     await _store.saveAccount(account, settings);
     final removed = await _store.replaceHouseholds(households);
+    _accountFetchedAt = ref.read(clockProvider)();
     // Removed while the app was closed, or between two refreshes: told as
     // a sync that finds a household gone.
     final report = ref.read(reportSyncResultProvider);

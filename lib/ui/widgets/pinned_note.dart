@@ -18,6 +18,7 @@ class PinnedNote extends StatelessWidget {
     required this.children,
     this.footer,
     this.centered = false,
+    this.onRefresh,
   });
 
   /// The content of the note, spaced evenly from the top.
@@ -29,6 +30,9 @@ class PinnedNote extends StatelessWidget {
   /// Centres [children] vertically on the note.
   final bool centered;
 
+  /// Called when the page is pulled down; the spinner shows until it ends.
+  final Future<void> Function()? onRefresh;
+
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
@@ -39,19 +43,25 @@ class PinnedNote extends StatelessWidget {
         bottom: ComeloColors.wallBottom,
         tint: 0.5,
         child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.only(top: padding.top),
-                      child: const _Shelf(),
-                    ),
-                    Expanded(child: _note(padding)),
-                  ],
+          builder: (context, constraints) => _refreshable(
+            SingleChildScrollView(
+              // Scrollable even when the note fits, so it can be pulled.
+              physics: onRefresh == null
+                  ? null
+                  : const AlwaysScrollableScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(top: padding.top),
+                        child: const _Shelf(),
+                      ),
+                      Expanded(child: _note(padding)),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -59,6 +69,13 @@ class PinnedNote extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _refreshable(Widget child) {
+    final refresh = onRefresh;
+    return refresh == null
+        ? child
+        : RefreshIndicator(onRefresh: refresh, child: child);
   }
 
   Widget _note(EdgeInsets padding) {

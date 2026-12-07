@@ -1,4 +1,6 @@
 import 'package:comelo/account/session.dart';
+import 'package:comelo/account/token_store.dart';
+import 'package:comelo/api/account_api.dart';
 import 'package:comelo/data/account_models.dart';
 import 'package:comelo/data/database.dart';
 import 'package:comelo/data/pantry_store.dart';
@@ -37,6 +39,28 @@ const _settings = AppSettings(
   notificationScope: 'threshold',
   appearance: 'light',
 );
+
+extension on AppSettings {
+  AppSettings copyWithThreshold(int days) => AppSettings(
+    locale: locale,
+    timezone: timezone,
+    showcaseThresholdDays: days,
+    notificationsEnabled: notificationsEnabled,
+    notificationTime: notificationTime,
+    notificationScope: notificationScope,
+    appearance: appearance,
+  );
+
+  AppSettings copyWithTimezone(String zone) => AppSettings(
+    locale: locale,
+    timezone: zone,
+    showcaseThresholdDays: showcaseThresholdDays,
+    notificationsEnabled: notificationsEnabled,
+    notificationTime: notificationTime,
+    notificationScope: notificationScope,
+    appearance: appearance,
+  );
+}
 
 HouseholdInfo household(String id, String name) => HouseholdInfo(
   id: id,
@@ -109,6 +133,53 @@ class _FakeEngine implements SyncEngine {
   }
 }
 
+/// A server whose households and settings can change between two calls.
+class _FakeAccountApi implements AccountApi {
+  _FakeAccountApi(this.householdsOnServer);
+
+  List<HouseholdInfo> householdsOnServer;
+  AppSettings settingsOnServer = _settings;
+  int settingsCalls = 0;
+  int revoked = 0;
+
+  @override
+  Future<InstanceInfo> instance() async => const InstanceInfo(
+    registrationOpen: true,
+    sourceUrl: 'https://example.org/src',
+  );
+
+  @override
+  Future<TokenGrant> createToken(
+    String email,
+    String password,
+    String deviceName, {
+    String? twoFactorCode,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<TokenGrant> register(
+    String name,
+    String email,
+    String password,
+    String deviceName,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<void> revokeToken() async => revoked++;
+
+  @override
+  Future<AccountInfo> me() async => _account;
+
+  @override
+  Future<AppSettings> settings() async {
+    settingsCalls++;
+    return settingsOnServer;
+  }
+
+  @override
+  Future<List<HouseholdInfo>> households() async => householdsOnServer;
+}
+
 /// Lets the database answer, then the screen draw what it answered.
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 20; i++) {
@@ -125,6 +196,9 @@ void main() {
   late AppDatabase db;
   late PantryStore store;
   late _FakeEngine engine;
+  late _FakeAccountApi api;
+  late MemoryTokenStore tokens;
+  late DateTime now;
 
   Future<void> seed(
     WidgetTester tester, {
@@ -153,8 +227,13 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await seed(tester, households: households ?? [household(home, 'Home')]);
+    final stored = households ?? [household(home, 'Home')];
+    await seed(tester, households: stored);
     engine = _FakeEngine();
+    api = _FakeAccountApi(stored);
+    tokens = MemoryTokenStore();
+    await tester.runAsync(() => tokens.write('token-saved'));
+    now = DateTime.utc(2026, 12, 7, 10);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -163,7 +242,9 @@ void main() {
             () => FakeSession(const SignedInState(_account)),
           ),
           syncEngineProvider.overrideWithValue(engine),
-          clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 7, 10)),
+          accountApiProvider.overrideWithValue(api),
+          tokenStoreProvider.overrideWithValue(tokens),
+          clockProvider.overrideWithValue(() => now),
         ],
         child: MaterialApp(
           theme: comeloTheme(),
@@ -334,6 +415,120 @@ void main() {
     ]);
     await settle(tester);
 
+    expect(engine.synced, [home]);
+  });
+
+  Future<void> pull(WidgetTester tester, Finder from) async {
+    await tester.fling(from, const Offset(0, 300), 1000);
+    await settle(tester);
+  }
+
+  void move(WidgetTester tester, List<AppLifecycleState> states) {
+    for (final state in states) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+  }
+
+  Future<void> backToForeground(WidgetTester tester) async {
+    move(tester, const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+    await tester.pump();
+    move(tester, const [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    await settle(tester);
+  }
+
+  testHome('a household added on the server shows after a pull', (
+    tester,
+  ) async {
+    await start(tester);
+    expect(find.byTooltip('Change household'), findsNothing);
+
+    api.householdsOnServer = [
+      household(home, 'Home'),
+      household(seaside, 'Seaside'),
+    ];
+    await pull(tester, find.byType(ShowcaseShelf));
+
+    expect(find.byTooltip('Change household'), findsOneWidget);
+    expect(engine.synced, unorderedEquals([home, seaside]));
+  });
+
+  testHome('a household removed on the server is told after a pull', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      households: [household(home, 'Home'), household(seaside, 'Seaside')],
+    );
+
+    api.householdsOnServer = [household(home, 'Home')];
+    await pull(tester, find.byType(ShowcaseShelf));
+
+    expect(find.text('You are no longer a member of Seaside.'), findsOneWidget);
+    expect(find.byTooltip('Change household'), findsNothing);
+  });
+
+  testHome('a threshold changed on the server is used after a pull', (
+    tester,
+  ) async {
+    await start(tester);
+    expect(onShelf('Ricotta'), findsOneWidget);
+
+    api.settingsOnServer = _settings.copyWithThreshold(2);
+    await pull(tester, find.byType(ShowcaseShelf));
+
+    expect(onShelf('Yogurt'), findsOneWidget);
+    expect(onShelf('Ricotta'), findsNothing);
+  });
+
+  testHome('a time zone changed on the server is used on return', (
+    tester,
+  ) async {
+    await start(tester);
+    // 10:00 UTC is 11:00 in Rome: the yogurt is due in two days.
+    expect(find.text('Tomorrow'), findsNothing);
+
+    // 10:00 UTC is midnight of the next day at UTC+14.
+    api.settingsOnServer = _settings.copyWithTimezone('Pacific/Kiritimati');
+    await backToForeground(tester);
+
+    expect(find.text('Tomorrow'), findsWidgets);
+  });
+
+  testHome('the account data is asked at most once every 30 s', (tester) async {
+    await start(tester);
+
+    await backToForeground(tester);
+    expect(api.settingsCalls, 1);
+
+    now = now.add(const Duration(seconds: 10));
+    await pull(tester, find.byType(ShowcaseShelf));
+    await backToForeground(tester);
+    expect(api.settingsCalls, 1);
+
+    now = now.add(const Duration(seconds: 20));
+    await backToForeground(tester);
+    expect(api.settingsCalls, 2);
+  });
+
+  testHome('without households a pull finds a household joined', (
+    tester,
+  ) async {
+    await start(tester, households: const []);
+    expect(find.text('You are not part of any household yet.'), findsOneWidget);
+
+    api.householdsOnServer = [household(home, 'Home')];
+    await pull(tester, find.text('You are not part of any household yet.'));
+
+    expect(find.text('You are not part of any household yet.'), findsNothing);
+    expect(find.byType(ShowcaseShelf), findsOneWidget);
     expect(engine.synced, [home]);
   });
 
