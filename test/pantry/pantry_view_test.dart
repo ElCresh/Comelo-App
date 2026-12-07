@@ -69,6 +69,24 @@ void main() {
       ]);
     });
 
+    test('days out of range from another client do not throw', () {
+      final view = pantryView(
+        SyncState(
+          places: [place(1, 'Fridge', 0)],
+          products: [product(10, 'Yogurt')],
+          items: [
+            item(
+              20,
+              expiryDate: null,
+              openedOn: '2026-12-05',
+              openedShelfLifeDays: 999999999,
+            ),
+          ],
+        ),
+      );
+      expect(view.items.single.expiry?.date, DateTime(2036, 12, 2));
+    });
+
     test('identical items make one row; an opened one has its own', () {
       final view = pantryView(
         SyncState(

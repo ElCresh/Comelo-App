@@ -644,11 +644,11 @@ abstract class AppLocalizations {
   /// **'Days once opened'**
   String get openedShelfLifeLabel;
 
-  /// No description provided for @openedShelfLifeTooShort.
+  /// No description provided for @shelfLifeDaysRange.
   ///
   /// In en, this message translates to:
-  /// **'At least 1 day.'**
-  String get openedShelfLifeTooShort;
+  /// **'From 1 to {max} days.'**
+  String shelfLifeDaysRange(int max);
 
   /// No description provided for @openIt.
   ///

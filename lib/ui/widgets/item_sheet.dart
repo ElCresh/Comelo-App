@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../domain/pantry_item.dart';
 import '../../domain/place.dart';
+import '../../domain/shelf_life.dart';
 import '../../domain/urgency.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pantry/actions.dart';
@@ -372,7 +373,11 @@ class _OpenedNote extends StatelessWidget {
     final days = item.openedShelfLifeDays;
     String? keeps;
     if (days != null) {
-      final until = DateTime(opened.year, opened.month, opened.day + days);
+      final until = DateTime(
+        opened.year,
+        opened.month,
+        opened.day + clampShelfLifeDays(days),
+      );
       // The package expires on the earlier of the two dates, as the rules
       // compute it.
       final expires = _date(
@@ -475,15 +480,16 @@ class _UseSomeDialogState extends State<_UseSomeDialog> {
   }
 
   void _submit() {
-    final text = _days.text.trim();
-    final days = int.tryParse(text);
-    if (text.isNotEmpty && (days == null || days < 1)) {
+    final days = parseShelfLifeDays(_days.text);
+    if (!days.valid) {
       setState(
-        () => _error = AppLocalizations.of(context)!.openedShelfLifeTooShort,
+        () => _error = AppLocalizations.of(
+          context,
+        )!.shelfLifeDaysRange(maxShelfLifeDays),
       );
       return;
     }
-    Navigator.of(context).pop<_ShelfLife>((days: days));
+    Navigator.of(context).pop<_ShelfLife>((days: days.days));
   }
 
   @override

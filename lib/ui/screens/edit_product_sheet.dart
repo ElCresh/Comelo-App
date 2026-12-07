@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/pantry_item.dart';
+import '../../domain/shelf_life.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pantry/actions.dart';
 import '../../pantry/pantry_view.dart';
@@ -132,16 +133,11 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet> {
   _Checked<int?> _checkDays(
     AppLocalizations l10n,
     TextEditingController controller,
-    String field,
   ) {
-    final text = _optional(controller);
-    if (text == null) return (value: null, error: null);
-    final days = int.tryParse(text);
+    final days = parseShelfLifeDays(controller.text);
     return (
-      value: days,
-      error: days != null && isValidProductField(field, days)
-          ? null
-          : l10n.openedShelfLifeTooShort,
+      value: days.days,
+      error: days.valid ? null : l10n.shelfLifeDaysRange(maxShelfLifeDays),
     );
   }
 
@@ -153,8 +149,8 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet> {
     final brand = _checkText(l10n, _brand, 'brand');
     final package = _checkText(l10n, _package, 'package_description');
     final barcode = _checkBarcode(l10n);
-    final typical = _checkDays(l10n, _typicalDays, 'typical_shelf_life_days');
-    final opened = _checkDays(l10n, _openedDays, 'opened_shelf_life_days');
+    final typical = _checkDays(l10n, _typicalDays);
+    final opened = _checkDays(l10n, _openedDays);
     final errors = [
       name.error,
       brand.error,
@@ -253,9 +249,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet> {
               label: l10n.keepsClosedDaysLabel,
               controller: _typicalDays,
               keyboardType: TextInputType.number,
-              error: error(
-                _checkDays(l10n, _typicalDays, 'typical_shelf_life_days'),
-              ),
+              error: error(_checkDays(l10n, _typicalDays)),
               onChanged: _refresh,
             ),
             second: NoteField(
@@ -263,9 +257,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet> {
               controller: _openedDays,
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
-              error: error(
-                _checkDays(l10n, _openedDays, 'opened_shelf_life_days'),
-              ),
+              error: error(_checkDays(l10n, _openedDays)),
               onChanged: _refresh,
             ),
           ),

@@ -342,7 +342,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get openedShelfLifeLabel => 'Giorni dopo l’apertura';
 
   @override
-  String get openedShelfLifeTooShort => 'Almeno 1 giorno.';
+  String shelfLifeDaysRange(int max) {
+    return 'Da 1 a $max giorni.';
+  }
 
   @override
   String get openIt => 'Aprila';

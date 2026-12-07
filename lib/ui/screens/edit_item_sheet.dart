@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/pantry_item.dart';
+import '../../domain/shelf_life.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pantry/actions.dart';
-import '../../sync/rules/operation_validators.dart';
 import '../../sync/rules/state.dart';
 import '../theme/comelo_theme.dart';
 import '../format/numeric_dates.dart';
@@ -98,19 +98,8 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
     _ => null,
   };
 
-  /// The days once opened typed; null for none. Not valid when it is not a
-  /// number the contract takes.
-  ({int? days, bool valid}) get _days {
-    final text = _openedDays.text.trim();
-    if (text.isEmpty) return (days: null, valid: true);
-    final days = int.tryParse(text);
-    return (
-      days: days,
-      valid:
-          days != null &&
-          isValidItemUpdateField('opened_shelf_life_days', days),
-    );
-  }
+  /// The days once opened typed; null for none.
+  ShelfLifeText get _days => parseShelfLifeDays(_openedDays.text);
 
   Future<void> _save(PantryItem row) async {
     final start = _start;
@@ -197,7 +186,7 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
                 error: _showErrors && !_days.valid
-                    ? l10n.openedShelfLifeTooShort
+                    ? l10n.shelfLifeDaysRange(maxShelfLifeDays)
                     : null,
                 onChanged: (_) => setState(() {}),
               ),

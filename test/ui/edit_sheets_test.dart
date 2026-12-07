@@ -16,6 +16,7 @@ import 'package:comelo/ui/screens/home_screen.dart';
 import 'package:comelo/ui/theme/comelo_theme.dart';
 import 'package:comelo/ui/widgets/item_sheet.dart';
 import 'package:comelo/ui/widgets/note_field.dart';
+import 'package:comelo/ui/widgets/note_pad.dart';
 import 'package:comelo/ui/widgets/shape_picker.dart';
 import 'package:comelo/ui/widgets/showcase_shelf.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -175,6 +176,7 @@ void main() {
     Locale device = const Locale('en', 'GB'),
     double scale = 1,
     Size size = const Size(390, 844),
+    SyncState? initial,
   }) async {
     // The order of numeric dates follows the device, not the app language.
     tester.platformDispatcher.localeTestValue = device;
@@ -188,7 +190,7 @@ void main() {
       await store.claimFor(_account.userId);
       await store.saveAccount(_account, _settings);
       await store.replaceHouseholds(await _FakeAccountApi().households());
-      await store.replaceServerState(home, state(), 1);
+      await store.replaceServerState(home, initial ?? state(), 1);
     });
     final tokens = MemoryTokenStore();
     await tester.runAsync(() => tokens.write('token-saved'));
@@ -404,7 +406,85 @@ void main() {
       await type(tester, 'Keeps opened (days)', '0');
       await tapAndSettle(tester, button('Save'));
 
-      expect(find.text('At least 1 day.'), findsOneWidget);
+      expect(find.text('From 1 to 3650 days.'), findsOneWidget);
+      expect(await queued(tester), isEmpty);
+    });
+
+    testSheet('days once opened over 3650 are refused, without crashing', (
+      tester,
+    ) async {
+      await start(tester);
+      await editItem(tester, 'Milk');
+      await type(tester, 'Keeps opened (days)', '999999999');
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Once opened it expires'), findsNothing);
+      await tapAndSettle(tester, button('Save'));
+      expect(find.text('From 1 to 3650 days.'), findsOneWidget);
+
+      await type(tester, 'Keeps opened (days)', '3651');
+      await tapAndSettle(tester, button('Save'));
+      expect(find.text('From 1 to 3650 days.'), findsOneWidget);
+
+      await type(tester, 'Keeps opened (days)', 'abc');
+      await tapAndSettle(tester, button('Save'));
+      expect(find.text('From 1 to 3650 days.'), findsOneWidget);
+      expect(await queued(tester), isEmpty);
+
+      await type(tester, 'Keeps opened (days)', '3650');
+      expect(
+        find.text('Once opened it expires on December 2, 2036'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testSheet('a server value of days out of range does not crash', (
+      tester,
+    ) async {
+      // Written by another client that does not bound the days.
+      final initial = state();
+      final items = [
+        for (final i in initial.items)
+          i.id == id(22)
+              ? ItemRow(
+                  id: i.id,
+                  productId: i.productId,
+                  placeId: i.placeId,
+                  count: i.count,
+                  expiryDate: i.expiryDate,
+                  expiryMonthOnly: i.expiryMonthOnly,
+                  openedOn: i.openedOn,
+                  openedShelfLifeDays: 999999999,
+                  closed: i.closed,
+                  createdAt: i.createdAt,
+                )
+              : i,
+      ];
+      await start(
+        tester,
+        initial: SyncState(
+          places: initial.places,
+          products: initial.products,
+          items: items,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final milk = find.descendant(
+        of: find.byType(NotePad),
+        matching: find.text('Milk'),
+      );
+      expect(milk, findsOneWidget);
+
+      await tapAndSettle(tester, milk);
+      expect(find.byType(ItemSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tapAndSettle(tester, button('Edit'));
+      expect(find.byType(EditItemSheet), findsOneWidget);
+      expect(fieldText(tester, 'Keeps opened (days)'), '999999999');
+      expect(tester.takeException(), isNull);
+      await tapAndSettle(tester, button('Save'));
+      expect(find.text('From 1 to 3650 days.'), findsOneWidget);
       expect(await queued(tester), isEmpty);
     });
 
@@ -517,6 +597,18 @@ void main() {
         'typical_shelf_life_days': 30,
         'opened_shelf_life_days': 7,
       });
+    });
+
+    testSheet('days over 3650 are refused on both fields', (tester) async {
+      await start(tester);
+      await editProduct(tester, 'Butter');
+      await type(tester, 'Keeps closed (days)', '3651');
+      await type(tester, 'Keeps opened (days)', '999999999');
+      await tapAndSettle(tester, productButton('Save'));
+
+      expect(find.text('From 1 to 3650 days.'), findsNWidgets(2));
+      expect(find.byType(EditProductSheet), findsOneWidget);
+      expect(await queued(tester), isEmpty);
     });
 
     testSheet('a store barcode is refused on the field', (tester) async {

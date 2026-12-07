@@ -91,7 +91,7 @@
   "delete": "Elimina",
   "useSomeLead": "Una confezione risulterà aperta. Quanti giorni dura dopo l’apertura?",
   "openedShelfLifeLabel": "Giorni dopo l’apertura",
-  "openedShelfLifeTooShort": "Almeno 1 giorno.",
+  "shelfLifeDaysRange": "Da 1 a {max} giorni.",
   "openIt": "Aprila",
   "openedOnDay": "{day, select, 1{Aperto l’{date}} 8{Aperto l’{date}} 11{Aperto l’{date}} other{Aperto il {date}}}",
   "openedKeeps": "Dopo l’apertura dura {days, plural, =1{1 giorno} other{{days} giorni}}: scade {day, select, 1{l’{date}} 8{l’{date}} 11{l’{date}} other{il {date}}}.",

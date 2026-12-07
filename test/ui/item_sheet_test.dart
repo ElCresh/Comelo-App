@@ -422,7 +422,25 @@ void main() {
     await tester.pump();
     await tapAndSettle(tester, find.text('Open it'));
 
-    expect(find.text('At least 1 day.'), findsOneWidget);
+    expect(find.text('From 1 to 3650 days.'), findsOneWidget);
+    expect(await queued(tester), isEmpty);
+  });
+
+  testSheet('Use some refuses more than 3650 days and text', (tester) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+    await tapAndSettle(tester, button('Use some'));
+
+    final field = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    for (final text in ['999999999', '3651', 'abc']) {
+      await tester.enterText(field, text);
+      await tester.pump();
+      await tapAndSettle(tester, find.text('Open it'));
+      expect(find.text('From 1 to 3650 days.'), findsOneWidget);
+    }
     expect(await queued(tester), isEmpty);
   });
 

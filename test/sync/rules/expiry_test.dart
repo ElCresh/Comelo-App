@@ -31,4 +31,19 @@ Future<void> main() async {
       );
     });
   }
+
+  test('days out of range from another client do not throw', () {
+    expect(
+      effectiveExpiry(openedOn: '2026-12-05', openedShelfLifeDays: 999999999),
+      '2036-12-02',
+    );
+    expect(
+      effectiveExpiry(
+        expiryDate: '2027-01-10',
+        openedOn: '2026-12-05',
+        openedShelfLifeDays: 999999999,
+      ),
+      '2027-01-10',
+    );
+  });
 }
