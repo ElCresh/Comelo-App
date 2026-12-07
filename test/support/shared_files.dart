@@ -32,3 +32,17 @@ Future<Uri?> _resolveFromPackageConfig(String name) async {
   }
   return null;
 }
+
+/// Names of the sync fixtures in `api/fixtures/sync/` of [root], without the
+/// `.json` extension and without `fixture.schema.json`, sorted.
+List<String> syncFixtureNames(Directory root) {
+  final dir = Directory('${root.path}/api/fixtures/sync');
+  return [
+        for (final entity in dir.listSync())
+          if (entity is File) entity.uri.pathSegments.last,
+      ]
+      .where((name) => name.endsWith('.json') && name != 'fixture.schema.json')
+      .map((name) => name.substring(0, name.length - '.json'.length))
+      .toList()
+    ..sort();
+}
