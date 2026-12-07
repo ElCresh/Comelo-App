@@ -191,12 +191,16 @@ class _FakeEngine implements SyncEngine {
   _FakeEngine(this.result);
 
   HouseholdSyncResult result;
+  final List<String> synced = [];
 
   @override
   Stream<List<OperationOutcome>> get outcomes => const Stream.empty();
 
   @override
-  Future<HouseholdSyncResult> syncHousehold(String householdId) async => result;
+  Future<HouseholdSyncResult> syncHousehold(String householdId) async {
+    synced.add(householdId);
+    return result;
+  }
 }
 
 void main() {
@@ -352,6 +356,43 @@ void main() {
       expect(await store.ownerUserId(), anna.userId);
       expect(state(), isA<SignedInState>());
       expect(scheduler.starts, 1);
+    });
+
+    test(
+      'account data missing after sign-in is fetched before a sync',
+      () async {
+        final engine = _FakeEngine(Synced(DateTime.utc(2026, 12, 7)));
+        container = makeContainer(engine: engine);
+        api.accountDataFailure = const NetworkFailure();
+
+        await session().signIn(anna.email, 'secret-password');
+        await pumpEventQueue();
+
+        expect(await store.account(), isNull);
+        expect(engine.synced, isEmpty);
+
+        api.accountDataFailure = null;
+        await container.read(syncSchedulerProvider).syncAll();
+
+        expect((await store.account())?.userId, anna.userId);
+        expect([
+          for (final h in await store.watchHouseholds().first) h.id,
+        ], unorderedEquals([home, beach]));
+        expect(engine.synced, unorderedEquals([home, beach]));
+        expect(state(), isA<SignedInState>());
+      },
+    );
+
+    test('a 401 while fetching missing account data signs out', () async {
+      api.accountDataFailure = const NetworkFailure();
+      await session().signIn(anna.email, 'secret-password');
+
+      api.accountDataFailure = const UnauthenticatedFailure();
+      await session().ensureAccountData();
+      await pumpEventQueue();
+
+      expect((state() as SignedOutState).expired, isTrue);
+      expect(await tokens.read(), isNull);
     });
   });
 
@@ -510,6 +551,38 @@ void main() {
   });
 
   group('restore', () {
+    test('with a token but no account, offline, keeps the token', () async {
+      await tokens.write('token-saved');
+      api.failure = const NetworkFailure();
+
+      await session().restore();
+
+      expect(state(), isA<SignedOutState>());
+      expect((state() as SignedOutState).expired, isFalse);
+      expect(await tokens.read(), 'token-saved');
+    });
+
+    test('with a token but no account, a 401 clears the token', () async {
+      await tokens.write('token-saved');
+      api.failure = const UnauthenticatedFailure();
+
+      await session().restore();
+
+      expect((state() as SignedOutState).expired, isTrue);
+      expect(await tokens.read(), isNull);
+    });
+
+    test('with a token but no account, online, signs in', () async {
+      await tokens.write('token-saved');
+      api.current = anna;
+
+      await session().restore();
+
+      expect((state() as SignedInState).account.userId, anna.userId);
+      expect((await store.account())?.userId, anna.userId);
+      expect(scheduler.starts, 1);
+    });
+
     test('with a token and local data, without network', () async {
       await store.claimFor(anna.userId);
       await store.saveAccount(anna, romeSettings);

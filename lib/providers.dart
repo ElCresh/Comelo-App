@@ -70,9 +70,13 @@ final syncSchedulerProvider = Provider<SyncScheduler>((ref) {
   final results = ref.watch(_syncResultsControllerProvider);
   final scheduler = SyncScheduler(
     engine: ref.watch(syncEngineProvider),
-    households: () async => [
-      for (final household in await store.watchHouseholds().first) household.id,
-    ],
+    households: () async {
+      await ref.read(sessionProvider.notifier).ensureAccountData();
+      return [
+        for (final household in await store.watchHouseholds().first)
+          household.id,
+      ];
+    },
     onResult: (result) {
       if (result is SyncSignedOut) {
         ref.read(sessionProvider.notifier).onUnauthenticated();

@@ -126,19 +126,49 @@ class SessionController extends Notifier<SessionState> {
       return;
     }
     // The account was not stored when the token was issued: fetch it now.
+    final AccountInfo me;
     try {
-      final me = await _api.me();
-      await _store.claimFor(me.userId);
-      state = SignedInState(me);
-      await _saveAccountData(me);
-      _startSync();
+      me = await _api.me();
     } on UnauthenticatedFailure {
       await _tokens.clear();
       state = const SignedOutState(expired: true);
+      return;
     } on ApiFailure catch (e) {
+      // The token is kept: the next launch or sign-in tries again.
       _log('The account could not be fetched', e);
-      await _tokens.clear();
       state = const SignedOutState();
+      return;
+    }
+    await _store.claimFor(me.userId);
+    state = SignedInState(me);
+    try {
+      await _saveAccountData(me);
+    } on ApiFailure catch (e) {
+      _log('The account data could not be fetched', e);
+    }
+    _startSync();
+  }
+
+  /// Fetches and stores settings and households if the sign-in could not
+  /// store them; called before every sync of all households.
+  Future<void> ensureAccountData() {
+    return _ensuring ??= _ensureAccountData().whenComplete(
+      () => _ensuring = null,
+    );
+  }
+
+  Future<void>? _ensuring;
+
+  Future<void> _ensureAccountData() async {
+    final current = state;
+    if (current is! SignedInState) return;
+    if (await _store.account() != null) return;
+    try {
+      await _saveAccountData(current.account);
+    } on UnauthenticatedFailure {
+      onUnauthenticated();
+    } on ApiFailure catch (e) {
+      _log('The account data could not be fetched', e);
     }
   }
 
