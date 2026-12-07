@@ -13,6 +13,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Gradle dependencies come from Maven Central, which may answer 429.
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -43,6 +45,17 @@ jobs:
           flutter-version: '3.41.9'
           cache: true
       - run: flutter pub get
+      - name: Read the generator version and checksum
+        id: generator
+        run: |
+          echo "version=$(sed -n 's/^GENERATOR_VERSION=//p' tool/generate_api.sh)" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sed -n 's/^GENERATOR_SHA256=//p' tool/generate_api.sh)" >> "$GITHUB_OUTPUT"
+      # The jar comes from Maven Central, which may answer 429. The script
+      # checks the checksum of a restored jar as of a downloaded one.
+      - uses: actions/cache@v4
+        with:
+          path: .dart_tool/openapi-generator
+          key: openapi-generator-${{ steps.generator.outputs.version }}-${{ steps.generator.outputs.sha256 }}
       - run: bash tool/generate_api.sh
       - name: The committed client matches the contract
         run: |
