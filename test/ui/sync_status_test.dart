@@ -104,6 +104,18 @@ void main() {
       results.record(home, const SyncHouseholdGone(home, 'Home'));
       expect(c.read(lastSyncResultsProvider).containsKey(home), isFalse);
     });
+
+    test('a household gone told by the session has no result', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c
+          .read(lastSyncResultsProvider.notifier)
+          .record(home, const SyncOffline());
+
+      c.read(reportSyncResultProvider)(const SyncHouseholdGone(home, 'Home'));
+
+      expect(c.read(lastSyncResultsProvider).containsKey(home), isFalse);
+    });
   });
 
   group('PantryStore.watchLastSyncedAt', () {
@@ -196,11 +208,20 @@ void main() {
       expect(find.text('Not synced'), findsOneWidget);
     });
 
-    testStatus('a tap syncs every household', (tester) async {
+    testStatus('a tap anywhere on the strip syncs every household', (
+      tester,
+    ) async {
       await start(tester, lastSyncedAt: '2026-12-07T09:55:00.000Z');
       await tester.tap(find.byType(SyncStatus));
       await tester.pump();
       expect(scheduler.syncAllCalls, 1);
+
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(SyncStatus)) + const Offset(4, 4),
+      );
+      await tester.pump();
+      expect(scheduler.syncAllCalls, 2);
+      expect(tester.getSize(find.byType(SyncStatus)).height, greaterThan(47));
     });
   });
 }

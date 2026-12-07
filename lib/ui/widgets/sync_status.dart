@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../theme/comelo_theme.dart';
+import 'textured_surface.dart';
 
 /// How long ago something happened: minutes under an hour (at least one),
 /// then hours under a day, then days.
@@ -25,8 +26,9 @@ final lastSyncedAtProvider = StreamProvider.autoDispose
           ref.watch(pantryStoreProvider).watchLastSyncedAt(householdId),
     );
 
-/// Tells that the household could not be synced, and since when; a tap
-/// tries again.
+/// A strip under the title bar telling that the household could not be
+/// synced, and since when; a tap anywhere on it tries again. The text grows
+/// with the text size of the device and wraps.
 class SyncStatus extends ConsumerStatefulWidget {
   const SyncStatus({super.key, required this.householdId});
 
@@ -60,7 +62,7 @@ class _SyncStatusState extends ConsumerState<SyncStatus> {
     final text = at == null
         ? l10n.notSynced
         : l10n.notSyncedFor(syncAge(l10n, now.difference(at)));
-    final color = ComeloColors.cream.withValues(alpha: 0.8);
+    final color = ComeloColors.cream.withValues(alpha: 0.85);
     return Tooltip(
       message: l10n.syncNow,
       excludeFromSemantics: true,
@@ -70,25 +72,38 @@ class _SyncStatusState extends ConsumerState<SyncStatus> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => unawaited(ref.read(syncSchedulerProvider).syncAll()),
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.3,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.cloud_off_outlined, size: 14, color: color),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: bodyStyle(
-                      color: color,
-                      size: 12,
-                    ).copyWith(shadows: engravedOnDark, height: 1.2),
-                  ),
+          // A thin board under the title bar, of the same wood.
+          child: TexturedSurface(
+            texture: 'wood-dark',
+            top: ComeloColors.woodDarkBottom,
+            bottom: ComeloColors.woodDarkBottom,
+            tint: 0.42,
+            turnGrain: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
                 ),
-              ],
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.cloud_off_outlined, size: 16, color: color),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        text,
+                        textAlign: TextAlign.center,
+                        style: bodyStyle(
+                          color: color,
+                          size: 13,
+                        ).copyWith(shadows: engravedOnDark, height: 1.25),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

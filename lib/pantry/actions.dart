@@ -13,7 +13,6 @@ import '../providers.dart';
 import '../sync/engine/sync_scheduler.dart';
 import '../sync/rules/operation_validators.dart';
 import '../sync/rules/state.dart';
-import 'notices.dart';
 import 'pantry_view.dart';
 
 const _uuid = Uuid();
@@ -165,19 +164,13 @@ class PantryActions {
     required SyncScheduler scheduler,
     required this.householdId,
     DateTime Function() clock = DateTime.now,
-    void Function(List<String> ids)? onQueued,
   }) : _store = store,
        _scheduler = scheduler,
-       _clock = clock,
-       _onQueued = onQueued;
+       _clock = clock;
 
   final PantryStore _store;
   final SyncScheduler _scheduler;
   final DateTime Function() _clock;
-
-  /// Told the ids of the operations about to be queued, before any of them
-  /// can be sent.
-  final void Function(List<String> ids)? _onQueued;
   final String householdId;
 
   Future<void> _last = Future.value();
@@ -395,13 +388,11 @@ class PantryActions {
         throw ArgumentError.value(op.toJson(), 'operation', 'not valid');
       }
     }
-    final ids = [for (final op in ops) op.id];
-    _onQueued?.call(ids);
     for (final op in ops) {
       await _store.enqueue(householdId, op);
     }
     _scheduler.requestSoon(householdId);
-    return ids;
+    return [for (final op in ops) op.id];
   }
 
   Future<SyncState> _shown() async {
@@ -435,6 +426,5 @@ final pantryActionsProvider = Provider<PantryActions>((ref) {
     scheduler: ref.watch(syncSchedulerProvider),
     householdId: household.id,
     clock: ref.watch(clockProvider),
-    onQueued: ref.watch(ownOperationsProvider).addAll,
   );
 });

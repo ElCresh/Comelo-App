@@ -21,7 +21,7 @@ class UseSoonScreen extends StatelessWidget {
     this.thresholdDays = 7,
     this.onRefresh,
     this.barActions = const [],
-    this.barStatus,
+    this.status,
   });
 
   final List<Place> places;
@@ -35,8 +35,9 @@ class UseSoonScreen extends StatelessWidget {
   /// Buttons at the right end of the title bar.
   final List<Widget> barActions;
 
-  /// A line under the title, such as the sync status.
-  final Widget? barStatus;
+  /// A strip at the top of the page, under the title bar, such as the sync
+  /// status.
+  final Widget? status;
 
   @override
   Widget build(BuildContext context) {
@@ -51,57 +52,68 @@ class UseSoonScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: WoodBar(
-        title: l10n.useSoonTitle,
-        actions: barActions,
-        status: barStatus,
-      ),
-      body: _refreshable(
-        CustomScrollView(
-          // Scrollable even when the content fits, so it can be pulled down.
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: ClampingScrollPhysics(),
+      appBar: WoodBar(title: l10n.useSoonTitle, actions: barActions),
+      body: _withStatus(
+        _refreshable(
+          CustomScrollView(
+            // Scrollable even when the content fits, so it can be pulled down.
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: ClampingScrollPhysics(),
+            ),
+            slivers: [
+              SliverToBoxAdapter(
+                child: typing
+                    ? const SizedBox.shrink()
+                    : ShowcaseShelf(
+                        items: items,
+                        now: now,
+                        thresholdDays: thresholdDays,
+                        onItemTap: open,
+                      ),
+              ),
+              SliverLayoutBuilder(
+                builder: (context, constraints) {
+                  // The pad fills the space under the shelf. When that is too
+                  // short (landscape, large text) the pad takes the whole screen
+                  // and the shelf scrolls away above it, so nothing overflows.
+                  final viewport = constraints.viewportMainAxisExtent;
+                  final rest = viewport - constraints.precedingScrollExtent;
+                  final height = rest >= padMin
+                      ? rest
+                      : math.max(viewport, padMin);
+                  return SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: height,
+                      child: NotePad(
+                        places: places,
+                        items: items,
+                        now: now,
+                        thresholdDays: thresholdDays,
+                        onItemTap: open,
+                        compact: typing,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
-          slivers: [
-            SliverToBoxAdapter(
-              child: typing
-                  ? const SizedBox.shrink()
-                  : ShowcaseShelf(
-                      items: items,
-                      now: now,
-                      thresholdDays: thresholdDays,
-                      onItemTap: open,
-                    ),
-            ),
-            SliverLayoutBuilder(
-              builder: (context, constraints) {
-                // The pad fills the space under the shelf. When that is too
-                // short (landscape, large text) the pad takes the whole screen
-                // and the shelf scrolls away above it, so nothing overflows.
-                final viewport = constraints.viewportMainAxisExtent;
-                final rest = viewport - constraints.precedingScrollExtent;
-                final height = rest >= padMin
-                    ? rest
-                    : math.max(viewport, padMin);
-                return SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: height,
-                    child: NotePad(
-                      places: places,
-                      items: items,
-                      now: now,
-                      thresholdDays: thresholdDays,
-                      onItemTap: open,
-                      compact: typing,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
         ),
       ),
     );
+  }
+
+  Widget _withStatus(Widget child) {
+    final strip = status;
+    return strip == null
+        ? child
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              strip,
+              Expanded(child: child),
+            ],
+          );
   }
 
   Widget _refreshable(Widget child) {

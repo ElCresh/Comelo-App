@@ -5,7 +5,6 @@ import 'package:comelo/data/shown_state.dart';
 import 'package:comelo/domain/pantry_item.dart';
 import 'package:comelo/domain/place.dart';
 import 'package:comelo/pantry/actions.dart';
-import 'package:comelo/pantry/notices.dart';
 import 'package:comelo/pantry/pantry_view.dart';
 import 'package:comelo/providers.dart';
 import 'package:comelo/sync/engine/sync_scheduler.dart';
@@ -553,26 +552,6 @@ void main() {
 
       expect((await queue()).single.data['item_id'], id(20));
       expect(scheduler.requested, [home]);
-    });
-
-    test('records the ids it queues as made on this phone', () async {
-      final c = ProviderContainer(
-        overrides: [
-          pantryStoreProvider.overrideWithValue(store),
-          syncSchedulerProvider.overrideWithValue(scheduler),
-          clockProvider.overrideWithValue(() => now),
-        ],
-      );
-      addTearDown(c.dispose);
-      await c.read(activeHouseholdProvider.future);
-
-      final ids = await c
-          .read(pantryActionsProvider)
-          .consume(await fridgeRow(), 1);
-
-      final own = c.read(ownOperationsProvider);
-      expect(own.take(ids.single), isTrue);
-      expect(own.take(id(99)), isFalse);
     });
   });
 }

@@ -127,21 +127,4 @@ void main() {
       });
     });
   }
-
-  group('OwnOperations', () {
-    test('takes an id queued here once', () {
-      final own = OwnOperations()..addAll(['a', 'b']);
-      expect(own.take('a'), isTrue);
-      expect(own.take('a'), isFalse);
-      expect(own.take('c'), isFalse);
-      expect(own.take('b'), isTrue);
-    });
-
-    test('forgets the oldest ids past its limit', () {
-      final own = OwnOperations(limit: 2)..addAll(['a', 'b', 'c']);
-      expect(own.take('a'), isFalse);
-      expect(own.take('b'), isTrue);
-      expect(own.take('c'), isTrue);
-    });
-  });
 }

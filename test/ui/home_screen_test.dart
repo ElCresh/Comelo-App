@@ -8,8 +8,6 @@ import 'package:comelo/data/account_models.dart';
 import 'package:comelo/data/database.dart';
 import 'package:comelo/data/pantry_store.dart';
 import 'package:comelo/l10n/app_localizations.dart';
-import 'package:comelo/pantry/actions.dart';
-import 'package:comelo/pantry/notices.dart';
 import 'package:comelo/pantry/pantry_view.dart';
 import 'package:comelo/providers.dart';
 import 'package:comelo/sync/engine/sync_engine.dart';
@@ -24,6 +22,7 @@ import 'package:comelo/ui/widgets/sync_status.dart';
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -215,6 +214,7 @@ void main() {
   Future<void> seed(
     WidgetTester tester, {
     List<HouseholdInfo> households = const [],
+    List<PendingOperation> queued = const [],
   }) => tester.runAsync(() async {
     db = AppDatabase(NativeDatabase.memory());
     store = PantryStore(db);
@@ -228,6 +228,9 @@ void main() {
         1,
       );
     }
+    for (final op in queued) {
+      await store.enqueue(home, op);
+    }
   });
 
   Future<void> start(
@@ -236,12 +239,13 @@ void main() {
     Locale locale = const Locale('en'),
     double scale = 1,
     bool wholeApp = false,
+    List<PendingOperation> queued = const [],
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final stored = households ?? [household(home, 'Home')];
-    await seed(tester, households: stored);
+    await seed(tester, households: stored, queued: queued);
     engine = _FakeEngine();
     api = _FakeAccountApi(stored);
     tokens = MemoryTokenStore();
@@ -632,9 +636,6 @@ void main() {
     expect(find.text('You are not part of any household yet.'), findsOneWidget);
   });
 
-  ProviderContainer container(WidgetTester tester) =>
-      ProviderScope.containerOf(tester.element(find.byType(HomeScreen)));
-
   Future<void> setLastSyncedAt(
     WidgetTester tester,
     String householdId,
@@ -644,20 +645,22 @@ void main() {
         .write(HouseholdsCompanion(lastSyncedAt: Value(at.toIso8601String()))),
   );
 
-  testHome('a notice of an operation queued here shows', (tester) async {
-    await start(tester);
-    final c = container(tester);
-    final ids = (await tester.runAsync(() async {
-      final shown = await c.read(shownStateProvider(home).future);
-      final yogurt = pantryView(
-        shown,
-      ).items.singleWhere((row) => row.productId == id(10));
-      return c.read(pantryActionsProvider).consume(yogurt, 2);
-    }))!;
+  testHome('a notice of an operation queued before a restart shows', (
+    tester,
+  ) async {
+    // Consumed offline, then the app was closed: the operation is in the
+    // queue of the database the new run opens.
+    final consume = PendingOperation(
+      id: id(90),
+      type: 'item.consume',
+      occurredAt: '2026-12-07T09:00:00Z',
+      data: {'item_id': id(20), 'count': 2},
+    );
+    await start(tester, queued: [consume]);
 
     engine.tell([
       OperationOutcome(
-        operationId: ids.single,
+        operationId: consume.id,
         status: OperationStatus.reduced,
         reason: 'insufficient_count',
       ),
@@ -670,25 +673,35 @@ void main() {
       ),
       findsOneWidget,
     );
-    // The notice is shown once: the id is no longer waited for.
-    expect(c.read(ownOperationsProvider).take(ids.single), isFalse);
   });
 
-  testHome('a notice of an operation of another phone does not show', (
+  testHome('the notices of one request show together, once each', (
     tester,
   ) async {
     await start(tester);
 
     engine.tell([
+      for (final n in [91, 92])
+        OperationOutcome(
+          operationId: id(n),
+          status: OperationStatus.rejected,
+          reason: 'unknown_item',
+        ),
       OperationOutcome(
-        operationId: id(99),
+        operationId: id(93),
         status: OperationStatus.rejected,
-        reason: 'unknown_item',
+        reason: 'same_place',
       ),
     ]);
     await settle(tester);
 
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+      find.text(
+        'This product is no longer in the pantry.\nIt is already in that place.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testHome('the bar tells when the household is not synced', (tester) async {
@@ -738,17 +751,21 @@ void main() {
         await setLastSyncedAt(
           tester,
           home,
-          now.subtract(const Duration(hours: 3)),
+          now.subtract(const Duration(days: 12)),
         );
         engine.onSync = (_) async => const SyncOffline();
         await pull(tester, find.byType(ShowcaseShelf));
 
         final l10n = await AppLocalizations.delegate.load(locale);
         expect(find.byType(SyncStatus), findsOneWidget);
-        expect(
-          find.text(l10n.notSyncedFor(syncAge(l10n, const Duration(hours: 3)))),
-          findsOneWidget,
+        // The whole text shows, at the scale asked for.
+        final text = find.text(
+          l10n.notSyncedFor(syncAge(l10n, const Duration(days: 12))),
         );
+        expect(text, findsOneWidget);
+        final paragraph = tester.renderObject<RenderParagraph>(text);
+        expect(paragraph.didExceedMaxLines, isFalse);
+        expect(paragraph.textScaler, const TextScaler.linear(2));
         expect(find.byTooltip(l10n.changeHousehold), findsOneWidget);
         expect(find.byTooltip(l10n.menu), findsOneWidget);
         expect(tester.takeException(), isNull);

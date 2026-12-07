@@ -25,8 +25,8 @@ const _defaultThresholdDays = 7;
 ///
 /// Every household is synced on a pull and when the app comes back to the
 /// foreground; the periodic syncs stop while the app is in the background.
-/// The operations queued on this phone that the server reduced or rejected
-/// are told in a snack bar.
+/// The operations of this phone that the server reduced or rejected are
+/// told in a snack bar.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -67,15 +67,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await ref.read(syncSchedulerProvider).syncAll();
   }
 
-  /// Tells the outcomes of the operations queued on this phone, one snack
-  /// bar per answered request.
+  /// Tells the reduced and rejected outcomes of one answered request in one
+  /// snack bar. The engine sends only the queue of this phone, so every
+  /// outcome is of an operation made here, also before a restart.
   void _showNotices(List<OperationOutcome> outcomes) {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    final own = ref.read(ownOperationsProvider);
     final notices = <String>{
-      for (final outcome in outcomes)
-        if (own.take(outcome.operationId)) ?noticeFor(l10n, outcome),
+      for (final outcome in outcomes) ?noticeFor(l10n, outcome),
     };
     if (notices.isEmpty) return;
     ScaffoldMessenger.maybeOf(
@@ -144,7 +143,7 @@ class _Pantry extends ConsumerWidget {
         if (households.length > 1) const _PickerButton(),
         const _MenuButton(),
       ],
-      barStatus: offline ? SyncStatus(householdId: household.id) : null,
+      status: offline ? SyncStatus(householdId: household.id) : null,
     );
   }
 }

@@ -77,6 +77,11 @@ final reportSyncResultProvider = Provider<void Function(HouseholdSyncResult)>((
 ) {
   final results = ref.watch(_syncResultsControllerProvider);
   return (result) {
+    if (result is SyncHouseholdGone) {
+      ref
+          .read(lastSyncResultsProvider.notifier)
+          .record(result.householdId, result);
+    }
     if (!results.isClosed) results.add(result);
   };
 });

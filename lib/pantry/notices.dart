@@ -1,8 +1,6 @@
 // What the person is told about an operation the server did not apply as
 // sent. The texts are the ones of the web (OperationNotice).
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../l10n/app_localizations.dart';
 import '../sync/rules/state.dart';
 
@@ -35,28 +33,3 @@ String? noticeFor(AppLocalizations l10n, OperationOutcome outcome) {
       };
   }
 }
-
-/// The ids of the operations queued on this phone while the app runs, in
-/// the order queued, so only their outcomes are told: the outcomes of
-/// operations made on other phones of the household are not news here.
-///
-/// The server tells only the operations it reduced or rejected; the ids of
-/// the others are never taken, so past [limit] the oldest are forgotten.
-class OwnOperations {
-  OwnOperations({this.limit = 1000});
-
-  final int limit;
-  final _ids = <String>{};
-
-  void addAll(Iterable<String> ids) {
-    _ids.addAll(ids);
-    while (_ids.length > limit) {
-      _ids.remove(_ids.first);
-    }
-  }
-
-  /// Whether [id] was queued here; it is then forgotten.
-  bool take(String id) => _ids.remove(id);
-}
-
-final ownOperationsProvider = Provider<OwnOperations>((ref) => OwnOperations());
