@@ -407,7 +407,7 @@ abstract class AppLocalizations {
   /// No description provided for @noHouseholdsLead.
   ///
   /// In en, this message translates to:
-  /// **'When you join one, its pantry will show up here.'**
+  /// **'Create a household here, or open the invitation link a member sent you.'**
   String get noHouseholdsLead;
 
   /// No description provided for @itemCount.
@@ -1567,6 +1567,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Everything within the showcase days'**
   String get settingsScopeThreshold;
+
+  /// No description provided for @householdsYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your households'**
+  String get householdsYours;
+
+  /// No description provided for @householdsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a household to see its members, invitations and notifications.'**
+  String get householdsLead;
+
+  /// No description provided for @householdsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not belong to any household yet. Create one below, or open an invitation link.'**
+  String get householdsNone;
+
+  /// No description provided for @householdsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'+ New household'**
+  String get householdsNew;
+
+  /// No description provided for @householdsJoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To join someone else\'s household, open the invitation link they sent you.'**
+  String get householdsJoinHint;
+
+  /// No description provided for @householdRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get householdRoleOwner;
+
+  /// No description provided for @householdRoleMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get householdRoleMember;
+
+  /// No description provided for @householdMemberCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 member} other{{count} members}}'**
+  String householdMemberCount(int count);
+
+  /// No description provided for @householdSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} · {members}'**
+  String householdSummary(String role, String members);
+
+  /// No description provided for @householdNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New household'**
+  String get householdNewTitle;
+
+  /// No description provided for @householdName.
+  ///
+  /// In en, this message translates to:
+  /// **'Household name'**
+  String get householdName;
+
+  /// No description provided for @householdCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create the household'**
+  String get householdCreate;
+
+  /// No description provided for @householdCreateFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your first household'**
+  String get householdCreateFirst;
+
+  /// No description provided for @householdNameSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get householdNameSection;
+
+  /// No description provided for @householdMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get householdMembers;
+
+  /// No description provided for @householdYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get householdYou;
+
+  /// No description provided for @householdMemberSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {date}'**
+  String householdMemberSince(String date);
+
+  /// No description provided for @householdOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner can rename the household, invite and remove members.'**
+  String get householdOwnerOnly;
+
+  /// No description provided for @householdMakeOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Make owner'**
+  String get householdMakeOwner;
+
+  /// No description provided for @householdRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get householdRemove;
+
+  /// No description provided for @householdInvitations.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations'**
+  String get householdInvitations;
+
+  /// No description provided for @householdInvitationsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a link and send it to the person you want to invite: it works once and expires after 7 days.'**
+  String get householdInvitationsLead;
+
+  /// No description provided for @householdInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite someone'**
+  String get householdInvite;
+
+  /// No description provided for @householdInviteText.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {household} on Comelo: {url}'**
+  String householdInviteText(String household, String url);
+
+  /// No description provided for @householdPendingInvitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending invitation'**
+  String get householdPendingInvitation;
+
+  /// No description provided for @householdInvitationExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires on {date} at {time}'**
+  String householdInvitationExpires(String date, String time);
+
+  /// No description provided for @householdCancelInvitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel invitation'**
+  String get householdCancelInvitation;
+
+  /// No description provided for @householdMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute notifications for this household'**
+  String get householdMute;
+
+  /// No description provided for @householdMuteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you are affected; the other members keep theirs.'**
+  String get householdMuteHint;
+
+  /// No description provided for @householdLeaveOrDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave or delete'**
+  String get householdLeaveOrDelete;
+
+  /// No description provided for @householdLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave household'**
+  String get householdLeave;
+
+  /// No description provided for @householdDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete household'**
+  String get householdDelete;
+
+  /// No description provided for @householdDeleteLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the household'**
+  String get householdDeleteLast;
+
+  /// No description provided for @householdLastMember.
+  ///
+  /// In en, this message translates to:
+  /// **'You are the only member, so you cannot leave. Use \"Delete the household\" instead.'**
+  String get householdLastMember;
+
+  /// No description provided for @householdMemberLeaveLead.
+  ///
+  /// In en, this message translates to:
+  /// **'You lose access to everything in it. To come back you need a new invitation.'**
+  String get householdMemberLeaveLead;
+
+  /// No description provided for @householdNextOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'If you leave, the new owner will be: {name}.'**
+  String householdNextOwner(String name);
+
+  /// No description provided for @householdLeaveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this household?'**
+  String get householdLeaveQuestion;
+
+  /// No description provided for @householdLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {household}? You lose access to everything in it.'**
+  String householdLeaveBody(String household);
+
+  /// No description provided for @householdLeaveBodyOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {household}? You lose access to everything in it. {name} becomes the owner.'**
+  String householdLeaveBodyOwner(String household, String name);
+
+  /// No description provided for @householdDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this household?'**
+  String get householdDeleteQuestion;
+
+  /// No description provided for @householdDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {household}? All its members lose access and everything in it is deleted. This cannot be undone.'**
+  String householdDeleteBody(String household);
+
+  /// No description provided for @householdRemoveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this member?'**
+  String get householdRemoveQuestion;
+
+  /// No description provided for @householdRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from {household}? They lose access to everything in it.'**
+  String householdRemoveBody(String name, String household);
+
+  /// No description provided for @householdMakeOwnerQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this person the owner?'**
+  String get householdMakeOwnerQuestion;
+
+  /// No description provided for @householdMakeOwnerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Make {name} the owner of {household}? You become a regular member and cannot undo it yourself.'**
+  String householdMakeOwnerBody(String name, String household);
+
+  /// No description provided for @householdOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs a connection. Nothing has changed: try again when you are online.'**
+  String get householdOffline;
+
+  /// No description provided for @householdFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It did not work, and nothing has changed. Try again.'**
+  String get householdFailed;
+
+  /// No description provided for @householdLoadOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The members can be seen only with a connection.'**
+  String get householdLoadOffline;
+
+  /// No description provided for @householdNotMember.
+  ///
+  /// In en, this message translates to:
+  /// **'You are no longer a member of this household.'**
+  String get householdNotMember;
+
+  /// No description provided for @householdForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner of the household can do this.'**
+  String get householdForbidden;
+
+  /// No description provided for @householdErrorName.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is not valid.'**
+  String get householdErrorName;
+
+  /// No description provided for @householdInvitationGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation is no longer valid.'**
+  String get householdInvitationGone;
 }
 
 class _AppLocalizationsDelegate

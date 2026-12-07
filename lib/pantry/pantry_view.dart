@@ -208,8 +208,9 @@ final accountNowProvider = Provider.autoDispose<DateTime>((ref) {
 const activeHouseholdKey = 'active_household';
 
 /// The household whose pantry is shown: the one chosen, else the first by
-/// name. When the chosen household goes away the first one left is shown.
-/// Null when the person has no household.
+/// name. When the chosen household goes away (left, deleted, or the person
+/// removed from it) the choice is forgotten and the first one left by name
+/// is shown. Null when the person has no household.
 class ActiveHouseholdController extends StreamNotifier<HouseholdInfo?> {
   String? _chosen;
   List<HouseholdInfo> _households = const [];
@@ -220,6 +221,12 @@ class ActiveHouseholdController extends StreamNotifier<HouseholdInfo?> {
     _chosen = await store.preference(activeHouseholdKey);
     await for (final households in store.watchHouseholds()) {
       _households = households;
+      final chosen = _chosen;
+      if (chosen != null && !households.any((h) => h.id == chosen)) {
+        // Gone: a household that comes back later is not chosen again.
+        _chosen = null;
+        await store.setPreference(activeHouseholdKey, null);
+      }
       yield _pick();
     }
   }

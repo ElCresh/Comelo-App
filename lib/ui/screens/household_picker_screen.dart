@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pantry/pantry_view.dart';
 import '../widgets/household_label.dart';
+import '../widgets/item_sheet.dart';
 import '../widgets/pinned_note.dart';
 import 'auth/auth_note.dart';
+import 'settings/households_section.dart';
 
 /// Small turns, repeated, so the labels look stuck on by hand.
 const _tilts = [-0.008, 0.006, -0.004, 0.009];
 
 /// The households of the person written on labels, the one in use on a
-/// post-it; choosing one shows its pantry.
+/// post-it; choosing one shows its pantry. A new household can be created
+/// here too, which is the only way on when none is left.
 class HouseholdPickerScreen extends ConsumerWidget {
   const HouseholdPickerScreen({super.key});
 
@@ -23,7 +26,9 @@ class HouseholdPickerScreen extends ConsumerWidget {
     return AuthNote(
       children: [
         NoteTitle(l10n.chooseHousehold, size: 28),
-        NoteLead(l10n.chooseHouseholdLead),
+        NoteLead(
+          households.isEmpty ? l10n.noHouseholdsLead : l10n.chooseHouseholdLead,
+        ),
         const SizedBox(height: 4),
         for (final (i, household) in households.indexed)
           HouseholdLabel(
@@ -36,6 +41,20 @@ class HouseholdPickerScreen extends ConsumerWidget {
               Navigator.of(context).pop();
             },
           ),
+        const SizedBox(height: 4),
+        ComeloRaisedButton(
+          key: const ValueKey('picker-new-household'),
+          label: households.isEmpty
+              ? l10n.householdCreateFirst
+              : l10n.householdsNew,
+          primary: households.isEmpty,
+          onPressed: () async {
+            final navigator = Navigator.of(context);
+            final created = await showCreateHouseholdSheet(context);
+            // With none before, the new one is the one shown.
+            if (created && households.isEmpty) navigator.pop();
+          },
+        ),
       ],
     );
   }

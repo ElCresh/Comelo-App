@@ -1015,6 +1015,9 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final l10n = await AppLocalizations.delegate.load(locale);
+      expect(find.text(l10n.householdCreateFirst), findsOneWidget);
+      await tester.ensureVisible(find.text(l10n.signOut));
+      await settle(tester);
       await tester.tap(find.text(l10n.signOut));
       await settle(tester);
       expect(find.text(l10n.signOutQuestion), findsOneWidget);

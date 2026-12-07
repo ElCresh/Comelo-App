@@ -7,6 +7,7 @@ import 'package:comelo/providers.dart';
 import 'package:comelo/sync/rules/state.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
@@ -26,6 +27,8 @@ class SettingsApp {
     Brightness brightness = Brightness.light,
     AppSettings settings = pantrySettings,
     bool wholeApp = false,
+    List<HouseholdInfo>? households,
+    List<Override> overrides = const [],
   }) async {
     api = SettingsAccountApi(settings);
     await app.start(
@@ -38,11 +41,13 @@ class SettingsApp {
       brightness: brightness,
       settings: settings,
       wholeApp: wholeApp,
+      households: households,
       overrides: [
         openUrlProvider.overrideWithValue((uri) async {
           opened.add(uri);
           return true;
         }),
+        ...overrides,
       ],
     );
   }

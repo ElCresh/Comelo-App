@@ -321,3 +321,108 @@ String? otherFieldsError(
     l10n.settingsErrorField,
   _ => null,
 };
+
+/// A switch carved into the paper: on, the groove is dark wood and the
+/// knob slides right. The whole line toggles it; [hint], if any, is
+/// written under it.
+class SettingsSwitch extends StatelessWidget {
+  const SettingsSwitch({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.hint,
+  });
+
+  final String label;
+  final bool value;
+
+  /// Null disables the switch, for example while a request is in flight.
+  final ValueChanged<bool>? onChanged;
+
+  /// Muted text under the label.
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final onChanged = this.onChanged;
+    final hint = this.hint;
+    final text = Text(label, style: bodyStyle(weight: FontWeight.w600));
+    return Semantics(
+      toggled: value,
+      enabled: onChanged != null,
+      label: label,
+      hint: hint,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onChanged == null ? null : () => onChanged(!value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              Expanded(
+                child: hint == null
+                    ? text
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          text,
+                          const SizedBox(height: 2),
+                          SettingsLead(hint, size: 13),
+                        ],
+                      ),
+              ),
+              const SizedBox(width: 12),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: 52,
+                height: 32,
+                padding: const EdgeInsets.all(3),
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: value
+                      ? Color.alphaBlend(
+                          palette.woodVeil,
+                          ComeloColors.woodDarkTop,
+                        )
+                      : palette.label,
+                  border: Border.all(
+                    color: value
+                        ? ComeloColors.barEdgeDark
+                        : palette.ink.withValues(alpha: 0.45),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: ComeloColors.padButtonHighlight,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: ComeloColors.sheetButtonBorder),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        ComeloColors.sheetButtonTop,
+                        ComeloColors.sheetButtonBottom,
+                      ],
+                    ),
+                    boxShadow: [ComeloShadows.raised.toBoxShadow()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -28,8 +28,8 @@ abstract interface class HouseholdApi {
   /// `removeMember`; with the own [userId] the person leaves.
   Future<void> removeMember(String id, int userId);
 
-  /// `transferOwnership`.
-  Future<void> transferOwnership(String id, int userId);
+  /// `transferOwnership`: the household with the new role of the person.
+  Future<HouseholdInfo> transferOwnership(String id, int userId);
 
   /// `listInvitations`: pending invitations, without url and token.
   Future<List<InvitationInfo>> invitations(String id);
@@ -117,13 +117,14 @@ class GeneratedHouseholdApi implements HouseholdApi {
   }
 
   @override
-  Future<void> transferOwnership(String id, int userId) async {
-    await _call(
+  Future<HouseholdInfo> transferOwnership(String id, int userId) async {
+    final response = await _call(
       () => _api.getHouseholdsApi().transferOwnership(
         householdId: id,
         ownerTransfer: gen.OwnerTransfer((b) => b..userId = userId),
       ),
     );
+    return _household(_required(response.data));
   }
 
   @override

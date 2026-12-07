@@ -197,7 +197,7 @@ class _PreferencesSectionState extends ConsumerState<PreferencesSection> {
           heading: l10n.settingsNotifications,
           children: [
             SettingsLead(l10n.settingsNotificationsLead),
-            _PaperSwitch(
+            SettingsSwitch(
               label: l10n.settingsDailyNotification,
               value: form.notificationsEnabled,
               onChanged: (on) =>
@@ -463,89 +463,6 @@ class _DaysStepper extends StatelessWidget {
         const SizedBox(height: 6),
         SheetHint(l10n.settingsShowcaseHint),
       ],
-    );
-  }
-}
-
-/// A switch carved into the paper: on, the groove is dark wood and the
-/// knob slides right. The whole line toggles it.
-class _PaperSwitch extends StatelessWidget {
-  const _PaperSwitch({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Semantics(
-      toggled: value,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onChanged(!value),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(label, style: bodyStyle(weight: FontWeight.w600)),
-              ),
-              const SizedBox(width: 12),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 120),
-                width: 52,
-                height: 32,
-                padding: const EdgeInsets.all(3),
-                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: value
-                      ? Color.alphaBlend(
-                          palette.woodVeil,
-                          ComeloColors.woodDarkTop,
-                        )
-                      : palette.label,
-                  border: Border.all(
-                    color: value
-                        ? ComeloColors.barEdgeDark
-                        : palette.ink.withValues(alpha: 0.45),
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: ComeloColors.padButtonHighlight,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: ComeloColors.sheetButtonBorder),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        ComeloColors.sheetButtonTop,
-                        ComeloColors.sheetButtonBottom,
-                      ],
-                    ),
-                    boxShadow: [ComeloShadows.raised.toBoxShadow()],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

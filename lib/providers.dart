@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'account/session.dart';
@@ -125,6 +126,18 @@ class HouseholdGoneNotices extends Notifier<List<SyncHouseholdGone>> {
     return waiting;
   }
 
+  /// The person left or deleted [householdId] on this device: a sync that
+  /// finds it gone does not tell it.
+  void leftHere(String householdId) {
+    _told.add(householdId);
+    if (state.any((gone) => gone.householdId == householdId)) {
+      state = [
+        for (final gone in state)
+          if (gone.householdId != householdId) gone,
+      ];
+    }
+  }
+
   /// [householdIds] are households of the person again: if they go away
   /// once more, that is told.
   void stillMember(Iterable<String> householdIds) =>
@@ -194,6 +207,14 @@ final sessionProvider = NotifierProvider<SessionController, SessionState>(
 /// a failed request, when the screens that need it ask (`invalidate`).
 final instanceProvider = FutureProvider<InstanceInfo>(
   (ref) => ref.watch(accountApiProvider).instance(),
+);
+
+/// Opens the share sheet of the system with [text].
+typedef TextSharer = Future<void> Function(String text);
+
+final shareProvider = Provider<TextSharer>(
+  (ref) =>
+      (text) => SharePlus.instance.share(ShareParams(text: text)),
 );
 
 /// Opens a web page outside the app; answers whether it could.

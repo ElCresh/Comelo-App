@@ -125,7 +125,7 @@ Future<void> settle(WidgetTester tester) async {
 /// drawn in the light of [brightness]; with [wholeApp] the whole app is
 /// started instead, following the device and the [settings] of the account.
 /// [home] replaces the home screen when the whole app is not started; [api]
-/// replaces the account calls.
+/// replaces the account calls; [households] the households stored.
 class PantryApp {
   late AppDatabase db;
   late PantryStore store;
@@ -143,6 +143,7 @@ class PantryApp {
     bool wholeApp = false,
     Widget home = const HomeScreen(),
     AccountApi? api,
+    List<HouseholdInfo>? households,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -152,7 +153,9 @@ class PantryApp {
       store = PantryStore(db);
       await store.claimFor(pantryAccount.userId);
       await store.saveAccount(pantryAccount, settings);
-      await store.replaceHouseholds(await PantryAccountApi().households());
+      await store.replaceHouseholds(
+        households ?? await PantryAccountApi().households(),
+      );
       await store.replaceServerState(pantryHome, state, 1);
     });
     final tokens = MemoryTokenStore();

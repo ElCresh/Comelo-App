@@ -12,6 +12,7 @@ import '../../widgets/paper_sheet.dart';
 import '../../widgets/textured_surface.dart';
 import 'account_section.dart';
 import 'appearance_section.dart';
+import 'households_section.dart';
 import 'preferences_section.dart';
 import 'security_section.dart';
 import 'settings_page.dart';
@@ -130,14 +131,9 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// Opens the households of the person. For now a page with only the title.
-void openHouseholdsSection(BuildContext context) {
-  final l10n = AppLocalizations.of(context)!;
-  pushSettingsPage(
-    context,
-    SettingsPage(title: l10n.settingsHouseholds, children: const []),
-  );
-}
+/// Opens the households of the person.
+void openHouseholdsSection(BuildContext context) =>
+    pushSettingsPage(context, const HouseholdsSection());
 
 /// The name of the appearance of [settings].
 String appearanceName(AppLocalizations l10n, AppSettings settings) =>

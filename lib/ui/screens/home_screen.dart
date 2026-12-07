@@ -21,6 +21,7 @@ import 'add/add_product_screen.dart';
 import 'auth/auth_note.dart';
 import 'edit_item_sheet.dart';
 import 'household_picker_screen.dart';
+import 'settings/households_section.dart';
 import 'settings/settings_page.dart';
 import 'settings/settings_screen.dart';
 import 'use_soon_screen.dart';
@@ -301,7 +302,8 @@ class _LoadFailed extends StatelessWidget {
   }
 }
 
-/// Shown while the person belongs to no household.
+/// Shown while the person belongs to no household: the way to create the
+/// first one.
 class _NoHouseholds extends ConsumerWidget {
   const _NoHouseholds({required this.onRefresh});
 
@@ -316,6 +318,13 @@ class _NoHouseholds extends ConsumerWidget {
       children: [
         NoteTitle(l10n.noHouseholds),
         NoteLead(l10n.noHouseholdsLead),
+        const SizedBox(height: 8),
+        ComeloRaisedButton(
+          key: const ValueKey('create-first-household'),
+          label: l10n.householdCreateFirst,
+          primary: true,
+          onPressed: () => showCreateHouseholdSheet(context),
+        ),
         const SizedBox(height: 8),
         Center(
           child: NoteLink(

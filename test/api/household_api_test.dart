@@ -159,8 +159,9 @@ void main() {
 
     await a.delete(_hid);
     await a.removeMember(_hid, 7);
-    await a.transferOwnership(_hid, 8);
+    final transferred = await a.transferOwnership(_hid, 8);
     await a.revokeInvitation(_hid, 'i1');
+    expect(transferred.id, _hid);
     expect(adapter.sent['POST /api/v1/households/$_hid/owner'], {'user_id': 8});
   });
 

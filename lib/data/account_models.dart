@@ -106,6 +106,19 @@ class HouseholdInfo {
   final bool notificationsMuted;
   final int memberCount;
 
+  HouseholdInfo copyWith({
+    String? name,
+    String? role,
+    bool? notificationsMuted,
+    int? memberCount,
+  }) => HouseholdInfo(
+    id: id,
+    name: name ?? this.name,
+    role: role ?? this.role,
+    notificationsMuted: notificationsMuted ?? this.notificationsMuted,
+    memberCount: memberCount ?? this.memberCount,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is HouseholdInfo &&

@@ -176,7 +176,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noHouseholdsLead =>
-      'When you join one, its pantry will show up here.';
+      'Create a household here, or open the invitation link a member sent you.';
 
   @override
   String itemCount(int count) {
@@ -898,4 +898,201 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsScopeThreshold => 'Everything within the showcase days';
+
+  @override
+  String get householdsYours => 'Your households';
+
+  @override
+  String get householdsLead =>
+      'Tap a household to see its members, invitations and notifications.';
+
+  @override
+  String get householdsNone =>
+      'You do not belong to any household yet. Create one below, or open an invitation link.';
+
+  @override
+  String get householdsNew => '+ New household';
+
+  @override
+  String get householdsJoinHint =>
+      'To join someone else\'s household, open the invitation link they sent you.';
+
+  @override
+  String get householdRoleOwner => 'Owner';
+
+  @override
+  String get householdRoleMember => 'Member';
+
+  @override
+  String householdMemberCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count members',
+      one: '1 member',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String householdSummary(String role, String members) {
+    return '$role · $members';
+  }
+
+  @override
+  String get householdNewTitle => 'New household';
+
+  @override
+  String get householdName => 'Household name';
+
+  @override
+  String get householdCreate => 'Create the household';
+
+  @override
+  String get householdCreateFirst => 'Create your first household';
+
+  @override
+  String get householdNameSection => 'Name';
+
+  @override
+  String get householdMembers => 'Members';
+
+  @override
+  String get householdYou => 'You';
+
+  @override
+  String householdMemberSince(String date) {
+    return 'since $date';
+  }
+
+  @override
+  String get householdOwnerOnly =>
+      'Only the owner can rename the household, invite and remove members.';
+
+  @override
+  String get householdMakeOwner => 'Make owner';
+
+  @override
+  String get householdRemove => 'Remove';
+
+  @override
+  String get householdInvitations => 'Invitations';
+
+  @override
+  String get householdInvitationsLead =>
+      'Create a link and send it to the person you want to invite: it works once and expires after 7 days.';
+
+  @override
+  String get householdInvite => 'Invite someone';
+
+  @override
+  String householdInviteText(String household, String url) {
+    return 'Join $household on Comelo: $url';
+  }
+
+  @override
+  String get householdPendingInvitation => 'Pending invitation';
+
+  @override
+  String householdInvitationExpires(String date, String time) {
+    return 'Expires on $date at $time';
+  }
+
+  @override
+  String get householdCancelInvitation => 'Cancel invitation';
+
+  @override
+  String get householdMute => 'Mute notifications for this household';
+
+  @override
+  String get householdMuteHint =>
+      'Only you are affected; the other members keep theirs.';
+
+  @override
+  String get householdLeaveOrDelete => 'Leave or delete';
+
+  @override
+  String get householdLeave => 'Leave household';
+
+  @override
+  String get householdDelete => 'Delete household';
+
+  @override
+  String get householdDeleteLast => 'Delete the household';
+
+  @override
+  String get householdLastMember =>
+      'You are the only member, so you cannot leave. Use \"Delete the household\" instead.';
+
+  @override
+  String get householdMemberLeaveLead =>
+      'You lose access to everything in it. To come back you need a new invitation.';
+
+  @override
+  String householdNextOwner(String name) {
+    return 'If you leave, the new owner will be: $name.';
+  }
+
+  @override
+  String get householdLeaveQuestion => 'Leave this household?';
+
+  @override
+  String householdLeaveBody(String household) {
+    return 'Leave $household? You lose access to everything in it.';
+  }
+
+  @override
+  String householdLeaveBodyOwner(String household, String name) {
+    return 'Leave $household? You lose access to everything in it. $name becomes the owner.';
+  }
+
+  @override
+  String get householdDeleteQuestion => 'Delete this household?';
+
+  @override
+  String householdDeleteBody(String household) {
+    return 'Delete $household? All its members lose access and everything in it is deleted. This cannot be undone.';
+  }
+
+  @override
+  String get householdRemoveQuestion => 'Remove this member?';
+
+  @override
+  String householdRemoveBody(String name, String household) {
+    return 'Remove $name from $household? They lose access to everything in it.';
+  }
+
+  @override
+  String get householdMakeOwnerQuestion => 'Make this person the owner?';
+
+  @override
+  String householdMakeOwnerBody(String name, String household) {
+    return 'Make $name the owner of $household? You become a regular member and cannot undo it yourself.';
+  }
+
+  @override
+  String get householdOffline =>
+      'This needs a connection. Nothing has changed: try again when you are online.';
+
+  @override
+  String get householdFailed =>
+      'It did not work, and nothing has changed. Try again.';
+
+  @override
+  String get householdLoadOffline =>
+      'The members can be seen only with a connection.';
+
+  @override
+  String get householdNotMember =>
+      'You are no longer a member of this household.';
+
+  @override
+  String get householdForbidden =>
+      'Only the owner of the household can do this.';
+
+  @override
+  String get householdErrorName => 'The name is not valid.';
+
+  @override
+  String get householdInvitationGone => 'This invitation is no longer valid.';
 }

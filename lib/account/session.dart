@@ -351,6 +351,31 @@ class SessionController extends Notifier<SessionState> {
     return write;
   }
 
+  /// Counts the household changes stored with [storeHouseholdChange]: a
+  /// list of households fetched before the last one is older than what is
+  /// stored.
+  int _householdChanges = 0;
+
+  /// Stores [household], or removes the household [removedId], as the
+  /// server answered a change made in [generation], after the account
+  /// writes already started. Nothing is stored, and false is answered, if
+  /// that session is over. Throws if the device cannot store it.
+  Future<bool> storeHouseholdChange({
+    HouseholdInfo? household,
+    String? removedId,
+    required int generation,
+  }) {
+    final write = _accountWrites.then((_) async {
+      if (generation != _generation) return false;
+      if (household != null) await _store.upsertHousehold(household);
+      if (removedId != null) await _store.removeHousehold(removedId);
+      _householdChanges++;
+      return true;
+    });
+    _accountWrites = write.then((_) {}, onError: (Object _) {});
+    return write;
+  }
+
   /// A 401 to a request started in [generation]: it ends the session only
   /// if that is still the current one.
   void unauthenticatedIn(int generation) => _unauthenticatedIn(generation);
@@ -404,6 +429,7 @@ class SessionController extends Notifier<SessionState> {
   }) async {
     final generation = _generation;
     final changes = changesSince ?? _accountChanges;
+    final householdChanges = _householdChanges;
     final settings = await _api.settings();
     final households = await _api.households();
     final write = _accountWrites.then((_) async {
@@ -411,6 +437,9 @@ class SessionController extends Notifier<SessionState> {
       if (changes == _accountChanges) {
         await _store.saveAccount(account, settings);
       }
+      // A household changed here after the list was fetched: the list is
+      // older than what is stored, and the next refresh brings it.
+      if (householdChanges != _householdChanges) return;
       final removed = await _store.replaceHouseholds(households);
       _accountFetchedAt = ref.read(clockProvider)();
       ref.read(householdGoneNoticesProvider.notifier).stillMember([
