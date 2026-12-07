@@ -124,6 +124,22 @@ String? _dateLocale(Locale locale) {
 
 final _registered = <String>{};
 
+/// The intl locale of dates written with words, such as "21 December 2027"
+/// or "Dec 21": the [device] locale, region included, when it speaks the
+/// language of the [app]; else the locale of the app.
+String writtenDateLocale(Locale? device, Locale app) =>
+    (device != null && device.languageCode == app.languageCode
+        ? _dateLocale(device)
+        : null) ??
+    _dateLocale(app) ??
+    app.toLanguageTag();
+
+/// The intl locale of dates written with words on the device of [context].
+String writtenDateLocaleOf(BuildContext context) => writtenDateLocale(
+  View.maybeOf(context)?.platformDispatcher.locale,
+  Localizations.localeOf(context),
+);
+
 /// Dates written with digits only, in the order of the device locale,
 /// region included: 21/12/2027 in Italy and the United Kingdom, 12/21/2027
 /// in the United States, 21.12.2027 in Germany. The language of the words

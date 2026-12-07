@@ -96,7 +96,7 @@ void main() {
 
     final value = values.last as ExpiryMonth;
     expect((value.year, value.month), (2027, 2));
-    expect(find.text('Valid until February 28, 2027'), findsOneWidget);
+    expect(find.text('Valid until 28 February 2027'), findsOneWidget);
   });
 
   testWidgets('a month 13 does not exist', (tester) async {
@@ -158,6 +158,20 @@ void main() {
 
     expect(fieldText(tester), '24/12/2026');
     expect((values.last as ExpiryDay).date, DateTime(2026, 12, 24));
+  });
+
+  testWidgets('the calendar opens without typing in the app order', (
+    tester,
+  ) async {
+    await start(tester, initialValue: ExpiryDay(DateTime(2026, 12, 21)));
+    await tester.tap(find.byTooltip('Pick a date'));
+    await tester.pumpAndSettle();
+
+    final dialog = tester.widget<DatePickerDialog>(
+      find.byType(DatePickerDialog),
+    );
+    expect(dialog.initialEntryMode, DatePickerEntryMode.calendarOnly);
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
   });
 
   for (final locale in const [Locale('en'), Locale('it')]) {

@@ -2,6 +2,7 @@ import 'package:comelo/l10n/app_localizations.dart';
 import 'package:comelo/ui/format/numeric_dates.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 void main() {
   final en = lookupAppLocalizations(const Locale('en'));
@@ -80,5 +81,40 @@ void main() {
       expect(d.parseDay(text), isA<NotADate>(), reason: text);
     }
     expect(d.parseMonth('2027'), isA<NotADate>());
+  });
+
+  group('written dates', () {
+    final date = DateTime(2027, 12, 21);
+    String written(Locale? device, Locale app) =>
+        DateFormat.yMMMMd(writtenDateLocale(device, app)).format(date);
+    String short(Locale? device, Locale app) =>
+        DateFormat.MMMd(writtenDateLocale(device, app)).format(date);
+
+    test('follow the device region when its language is the app one', () {
+      const en = Locale('en');
+      expect(written(const Locale('en', 'GB'), en), '21 December 2027');
+      expect(short(const Locale('en', 'GB'), en), '21 Dec');
+      expect(written(const Locale('en', 'US'), en), 'December 21, 2027');
+      expect(short(const Locale('en', 'US'), en), 'Dec 21');
+    });
+
+    test('it_IT stays Italian', () {
+      expect(
+        written(const Locale('it', 'IT'), const Locale('it')),
+        '21 dicembre 2027',
+      );
+    });
+
+    test('use the app language when the device speaks another', () {
+      expect(
+        written(const Locale('it', 'IT'), const Locale('en')),
+        'December 21, 2027',
+      );
+      expect(
+        written(const Locale('en', 'GB'), const Locale('it')),
+        '21 dicembre 2027',
+      );
+      expect(written(null, const Locale('en')), 'December 21, 2027');
+    });
   });
 }

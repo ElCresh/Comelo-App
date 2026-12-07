@@ -5,6 +5,7 @@ import '../../domain/pantry_item.dart';
 import '../../domain/urgency.dart';
 import '../../l10n/app_localizations.dart';
 import '../format/due_label.dart';
+import '../format/numeric_dates.dart';
 import '../theme/comelo_theme.dart';
 import 'package_item.dart';
 import 'textured_surface.dart';
@@ -34,7 +35,7 @@ class ShowcaseShelf extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toLanguageTag();
+    final locale = writtenDateLocaleOf(context);
     final shown = showcaseItems(items, now: now, thresholdDays: thresholdDays);
     final itemSize = PackageItem.sizeFor(MediaQuery.textScalerOf(context));
     final standLine = _below + _plankFront + _plankTop / 2;

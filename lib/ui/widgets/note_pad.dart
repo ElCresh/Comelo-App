@@ -8,6 +8,7 @@ import '../../domain/place.dart';
 import '../../domain/urgency.dart';
 import '../../l10n/app_localizations.dart';
 import '../format/due_label.dart';
+import '../format/numeric_dates.dart';
 import '../screens/places_sheet.dart';
 import '../theme/comelo_theme.dart';
 import 'item_sheet.dart';
@@ -248,7 +249,7 @@ class _NotePadState extends State<NotePad> {
                           ),
                           due: dueLabel(
                             l10n,
-                            Localizations.localeOf(context).toLanguageTag(),
+                            writtenDateLocaleOf(context),
                             item.expiry,
                             now: widget.now,
                             thresholdDays: widget.thresholdDays,

@@ -397,7 +397,7 @@ void main() {
       expect(fieldText(tester, 'Opened on'), '05/12/2026');
       expect(fieldText(tester, 'Keeps opened (days)'), '3');
       expect(
-        find.text('Once opened it expires on December 8, 2026'),
+        find.text('Once opened it expires on 8 December 2026'),
         findsOneWidget,
       );
     });
@@ -407,7 +407,7 @@ void main() {
       await editItem(tester, 'Milk');
       await type(tester, 'Keeps opened (days)', '5');
       expect(
-        find.text('Once opened it expires on December 10, 2026'),
+        find.text('Once opened it expires on 10 December 2026'),
         findsOneWidget,
       );
       await tapAndSettle(tester, button('Save'));
@@ -448,7 +448,7 @@ void main() {
 
       await type(tester, 'Keeps opened (days)', '3650');
       expect(
-        find.text('Once opened it expires on December 2, 2036'),
+        find.text('Once opened it expires on 2 December 2036'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -531,6 +531,22 @@ void main() {
       final ops = await queued(tester);
       expect(ops.single.data, {'item_id': id(22), 'opened_on': '2026-12-06'});
     });
+  });
+
+  group('written dates follow the device', () {
+    for (final (device, app, expected) in const [
+      (Locale('en', 'GB'), Locale('en'), '8 December 2026'),
+      (Locale('en', 'US'), Locale('en'), 'December 8, 2026'),
+      (Locale('it', 'IT'), Locale('it'), '8 dicembre 2026'),
+    ]) {
+      testSheet('$device: the expiry once opened reads $expected', (
+        tester,
+      ) async {
+        await start(tester, locale: app, device: device);
+        await editItem(tester, 'Milk', it: app.languageCode == 'it');
+        expect(find.textContaining(expected), findsOneWidget);
+      });
+    }
   });
 
   group('the product', () {

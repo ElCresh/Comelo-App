@@ -109,6 +109,9 @@ class _ExpiryFieldState extends State<ExpiryField> {
       initialDate: initial,
       firstDate: first,
       lastDate: last,
+      // Typing in the picker would follow the app language, not the order
+      // of the device; days are typed in the field instead.
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
     );
     if (picked == null || !mounted) return;
     _day.text = _dates.formatDay(picked);
@@ -127,7 +130,7 @@ class _ExpiryFieldState extends State<ExpiryField> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toLanguageTag();
+    final locale = writtenDateLocaleOf(context);
     final value = _value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

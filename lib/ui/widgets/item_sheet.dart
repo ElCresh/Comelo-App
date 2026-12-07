@@ -13,6 +13,7 @@ import '../../pantry/pantry_view.dart';
 import '../../sync/rules/expiry.dart';
 import '../../sync/rules/state.dart';
 import '../format/due_label.dart';
+import '../format/numeric_dates.dart';
 import '../screens/move_sheet.dart';
 import '../theme/comelo_theme.dart';
 import 'count_stepper.dart';
@@ -266,7 +267,7 @@ class _Details extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toLanguageTag();
+    final locale = writtenDateLocaleOf(context);
     final row = data.row;
     final expiry = row.expiry;
     final urgency = urgencyOf(
@@ -331,7 +332,7 @@ class _OpenedNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toLanguageTag();
+    final locale = writtenDateLocaleOf(context);
     String format(DateTime d) =>
         (d.year == now.year
                 ? DateFormat.MMMMd(locale)

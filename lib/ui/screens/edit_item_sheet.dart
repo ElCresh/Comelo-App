@@ -222,7 +222,7 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
       return null;
     }
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toLanguageTag();
+    final locale = writtenDateLocaleOf(context);
     final opened = openedOn.date;
     final expires = DateTime(
       opened.year,
