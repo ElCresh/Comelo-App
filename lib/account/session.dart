@@ -87,9 +87,14 @@ final class RegisterInvalid extends RegisterOutcome {
   final Map<String, List<String>> fields;
 }
 
-/// The server could not be reached, refused for now or failed.
+/// The server could not be reached or failed.
 final class RegisterOffline extends RegisterOutcome {
   const RegisterOffline();
+}
+
+/// The server refused for now: too many attempts (429).
+final class RegisterRateLimited extends RegisterOutcome {
+  const RegisterRateLimited();
 }
 
 /// The name of the token created on a device of [platform].
@@ -282,6 +287,8 @@ class SessionController extends Notifier<SessionState> {
         return const RegistrationClosed();
       }
       return const RegisterOffline();
+    } on RateLimitedFailure {
+      return const RegisterRateLimited();
     } on ApiFailure {
       return const RegisterOffline();
     }

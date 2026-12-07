@@ -43,6 +43,7 @@
   "haveAccountSignIn": "Already have an account? Sign in",
   "sourceCode": "Source code",
   "noConnection": "No connection. Try again.",
+  "linkOpenFailed": "The page could not be opened.",
   "tooManyAttempts": "Too many attempts, try again shortly.",
   "householdInUse": "In use",
   "serverUnreachable": "Could not reach the server.",

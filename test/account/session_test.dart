@@ -641,6 +641,16 @@ void main() {
         isA<RegisterOffline>(),
       );
     });
+
+    test('429 is too many attempts, not offline', () async {
+      api.tokenFailure = (_) => const RateLimitedFailure(Duration(seconds: 60));
+
+      expect(
+        await session().register('Carla', 'carla@example.com', kTestPassword),
+        isA<RegisterRateLimited>(),
+      );
+      expect(await tokens.read(), isNull);
+    });
   });
 
   group('after a 401', () {

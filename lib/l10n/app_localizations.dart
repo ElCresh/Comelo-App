@@ -326,6 +326,12 @@ abstract class AppLocalizations {
   /// **'No connection. Try again.'**
   String get noConnection;
 
+  /// No description provided for @linkOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The page could not be opened.'**
+  String get linkOpenFailed;
+
   /// No description provided for @tooManyAttempts.
   ///
   /// In en, this message translates to:

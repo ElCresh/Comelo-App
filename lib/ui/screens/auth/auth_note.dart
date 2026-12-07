@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,7 +45,33 @@ class SourceCodeLink extends ConsumerWidget {
     return NoteLink(
       AppLocalizations.of(context)!.sourceCode,
       size: 13,
-      onTap: () => ref.read(openUrlProvider)(Uri.parse(source)),
+      onTap: () => openOutside(context, ref, sourceCodeUri(source)),
     );
   }
+}
+
+/// The page of [url], told by the server, if it is a web page (http or
+/// https); else the source of this app.
+Uri sourceCodeUri(String url) {
+  final uri = Uri.tryParse(url);
+  final web = uri != null && (uri.isScheme('http') || uri.isScheme('https'));
+  return web && uri.host.isNotEmpty ? uri : Uri.parse(comeloAppSource);
+}
+
+/// Opens [uri] outside the app; says so in a snack bar if it could not.
+Future<void> openOutside(BuildContext context, WidgetRef ref, Uri uri) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final failed = AppLocalizations.of(context)!.linkOpenFailed;
+  bool opened;
+  try {
+    opened = await ref.read(openUrlProvider)(uri);
+  } catch (e, stack) {
+    developer.log(
+      'A link could not be opened (${e.runtimeType})',
+      name: 'comelo.links',
+      stackTrace: stack,
+    );
+    opened = false;
+  }
+  if (!opened) messenger?.showSnackBar(SnackBar(content: Text(failed)));
 }

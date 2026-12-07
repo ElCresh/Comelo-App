@@ -13,6 +13,7 @@ import 'package:comelo/ui/theme/comelo_theme.dart';
 import 'package:comelo/ui/widgets/item_sheet.dart';
 import 'package:comelo/ui/widgets/note_field.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,6 +47,7 @@ void main() {
     Object? instance = _open,
     Locale locale = const Locale('it'),
     double scale = 1,
+    UrlOpener? opener,
   }) async {
     phone(tester);
     await tester.pumpWidget(
@@ -60,10 +62,13 @@ void main() {
               _ => Future<InstanceInfo>.error(instance),
             },
           ),
-          openUrlProvider.overrideWithValue((uri) async {
-            opened.add(uri);
-            return true;
-          }),
+          openUrlProvider.overrideWithValue(
+            opener ??
+                (uri) async {
+                  opened.add(uri);
+                  return true;
+                },
+          ),
         ],
         child: MaterialApp(
           theme: comeloTheme(),
@@ -243,6 +248,44 @@ void main() {
       await show(tester, const SignInScreen(), instance: Exception('offline'));
       await tapText(tester, 'Codice sorgente');
       expect(opened, [Uri.parse(comeloAppSource)]);
+    });
+  });
+
+  group('links', () {
+    for (final source in [
+      'javascript:alert(1)',
+      'file:///etc/passwd',
+      'intent://scan/#Intent;scheme=zxing;end',
+      'not a url',
+    ]) {
+      testWidgets('a source not on http or https opens the app source: '
+          '$source', (tester) async {
+        await show(
+          tester,
+          const WelcomeScreen(),
+          instance: InstanceInfo(registrationOpen: true, sourceUrl: source),
+        );
+        await tapText(tester, 'Codice sorgente');
+        expect(opened, [Uri.parse(comeloAppSource)]);
+      });
+    }
+
+    testWidgets('a link that cannot be opened says so', (tester) async {
+      await show(tester, const WelcomeScreen(), opener: (_) async => false);
+      await tapText(tester, 'Codice sorgente');
+      expect(find.text('Impossibile aprire la pagina.'), findsOneWidget);
+    });
+
+    testWidgets('a link whose opening fails says so', (tester) async {
+      await show(
+        tester,
+        const SignInScreen(),
+        opener: (_) async =>
+            throw PlatformException(code: 'ACTIVITY_NOT_FOUND'),
+      );
+      await tapText(tester, 'Password dimenticata?');
+      expect(find.text('Impossibile aprire la pagina.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -511,6 +554,16 @@ void main() {
       expect(textOf(tester, 'Nome'), 'Andrea');
       expect(textOf(tester, 'Indirizzo email'), 'andrea@esempio.it');
       expect(textOf(tester, 'Password'), kTestPassword);
+    });
+
+    testWidgets('429: too many attempts', (tester) async {
+      session.onRegister = (_) async => const RegisterRateLimited();
+      await show(tester, const RegisterScreen());
+      await fill(tester);
+      await tester.tap(button('Crea account'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Troppi tentativi, riprova tra poco.'), findsOneWidget);
     });
 
     testWidgets('"Hai già un account? Accedi" opens sign in', (tester) async {

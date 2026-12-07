@@ -72,6 +72,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           _error = l10n.registrationClosed;
         case RegisterOffline():
           _error = l10n.noConnection;
+        case RegisterRateLimited():
+          _error = l10n.tooManyAttempts;
       }
     });
   }

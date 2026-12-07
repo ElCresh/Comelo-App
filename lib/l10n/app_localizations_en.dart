@@ -132,6 +132,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noConnection => 'No connection. Try again.';
 
   @override
+  String get linkOpenFailed => 'The page could not be opened.';
+
+  @override
   String get tooManyAttempts => 'Too many attempts, try again shortly.';
 
   @override

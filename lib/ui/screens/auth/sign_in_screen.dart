@@ -103,7 +103,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ),
           NoteLink(
             l10n.forgotPassword,
-            onTap: () => ref.read(openUrlProvider)(webPage('/forgot-password')),
+            onTap: () => openOutside(context, ref, webPage('/forgot-password')),
           ),
         ],
       ),

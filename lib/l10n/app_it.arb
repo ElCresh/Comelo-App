@@ -38,6 +38,7 @@
   "haveAccountSignIn": "Hai già un account? Accedi",
   "sourceCode": "Codice sorgente",
   "noConnection": "Nessuna connessione. Riprova.",
+  "linkOpenFailed": "Impossibile aprire la pagina.",
   "tooManyAttempts": "Troppi tentativi, riprova tra poco.",
   "householdInUse": "In uso",
   "serverUnreachable": "Impossibile raggiungere il server.",

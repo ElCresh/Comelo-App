@@ -133,6 +133,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noConnection => 'Nessuna connessione. Riprova.';
 
   @override
+  String get linkOpenFailed => 'Impossibile aprire la pagina.';
+
+  @override
   String get tooManyAttempts => 'Troppi tentativi, riprova tra poco.';
 
   @override
