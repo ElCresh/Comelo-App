@@ -618,4 +618,66 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scannerUnavailable =>
       'The camera cannot be used right now. Type the code by hand.';
+
+  @override
+  String get placesTitle => 'Places';
+
+  @override
+  String get placesReorderBefore => 'Drag';
+
+  @override
+  String get placesReorderAfter => 'to change the order of the pad.';
+
+  @override
+  String placeProductCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+      zero: 'empty',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String placeMove(String name) {
+    return 'Move $name';
+  }
+
+  @override
+  String placeEdit(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get placeNameLabel => 'Name';
+
+  @override
+  String get placeTypeLabel => 'Type';
+
+  @override
+  String get placeTypeFridge => 'Fridge';
+
+  @override
+  String get placeTypeFreezer => 'Freezer';
+
+  @override
+  String get placeTypePantry => 'Pantry';
+
+  @override
+  String get placeTypeOther => 'Other';
+
+  @override
+  String get placeNew => '+ New place';
+
+  @override
+  String placeDeleteEmpty(String name) {
+    return 'Only an empty place can be deleted: $name has no products.';
+  }
+
+  @override
+  String placeDeleteNotEmpty(String name) {
+    return 'Only an empty place can be deleted: first move or use the products in $name.';
+  }
 }

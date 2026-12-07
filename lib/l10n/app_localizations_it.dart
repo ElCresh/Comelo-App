@@ -649,4 +649,66 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get scannerUnavailable =>
       'Ora la fotocamera non si può usare. Scrivi il codice a mano.';
+
+  @override
+  String get placesTitle => 'Posti';
+
+  @override
+  String get placesReorderBefore => 'Trascina';
+
+  @override
+  String get placesReorderAfter => 'per cambiare l’ordine del blocco.';
+
+  @override
+  String placeProductCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count prodotti',
+      one: '1 prodotto',
+      zero: 'vuoto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String placeMove(String name) {
+    return 'Sposta $name';
+  }
+
+  @override
+  String placeEdit(String name) {
+    return 'Modifica $name';
+  }
+
+  @override
+  String get placeNameLabel => 'Nome';
+
+  @override
+  String get placeTypeLabel => 'Tipo';
+
+  @override
+  String get placeTypeFridge => 'Frigo';
+
+  @override
+  String get placeTypeFreezer => 'Freezer';
+
+  @override
+  String get placeTypePantry => 'Dispensa';
+
+  @override
+  String get placeTypeOther => 'Altro';
+
+  @override
+  String get placeNew => '+ Nuovo posto';
+
+  @override
+  String placeDeleteEmpty(String name) {
+    return 'Si può eliminare solo un posto vuoto: $name non ha prodotti.';
+  }
+
+  @override
+  String placeDeleteNotEmpty(String name) {
+    return 'Si può eliminare solo un posto vuoto: prima sposta o usa i prodotti di $name.';
+  }
 }

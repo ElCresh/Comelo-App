@@ -16,8 +16,8 @@ import '../../widgets/expiry_field.dart';
 import '../../widgets/item_sheet.dart';
 import '../../widgets/note_field.dart';
 import '../../widgets/paper_sheet.dart';
+import '../../widgets/place_tag.dart';
 import '../../widgets/shape_picker.dart';
-import '../move_sheet.dart';
 
 /// The product chosen on the add screen.
 sealed class AddChoice {

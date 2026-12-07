@@ -1117,6 +1117,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The camera cannot be used right now. Type the code by hand.'**
   String get scannerUnavailable;
+
+  /// No description provided for @placesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get placesTitle;
+
+  /// No description provided for @placesReorderBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag'**
+  String get placesReorderBefore;
+
+  /// No description provided for @placesReorderAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'to change the order of the pad.'**
+  String get placesReorderAfter;
+
+  /// No description provided for @placeProductCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{empty} =1{1 product} other{{count} products}}'**
+  String placeProductCount(int count);
+
+  /// No description provided for @placeMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name}'**
+  String placeMove(String name);
+
+  /// No description provided for @placeEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String placeEdit(String name);
+
+  /// No description provided for @placeNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get placeNameLabel;
+
+  /// No description provided for @placeTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get placeTypeLabel;
+
+  /// No description provided for @placeTypeFridge.
+  ///
+  /// In en, this message translates to:
+  /// **'Fridge'**
+  String get placeTypeFridge;
+
+  /// No description provided for @placeTypeFreezer.
+  ///
+  /// In en, this message translates to:
+  /// **'Freezer'**
+  String get placeTypeFreezer;
+
+  /// No description provided for @placeTypePantry.
+  ///
+  /// In en, this message translates to:
+  /// **'Pantry'**
+  String get placeTypePantry;
+
+  /// No description provided for @placeTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get placeTypeOther;
+
+  /// No description provided for @placeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'+ New place'**
+  String get placeNew;
+
+  /// No description provided for @placeDeleteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an empty place can be deleted: {name} has no products.'**
+  String placeDeleteEmpty(String name);
+
+  /// No description provided for @placeDeleteNotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an empty place can be deleted: first move or use the products in {name}.'**
+  String placeDeleteNotEmpty(String name);
 }
 
 class _AppLocalizationsDelegate

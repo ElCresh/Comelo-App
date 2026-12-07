@@ -8,10 +8,12 @@ import '../../domain/place.dart';
 import '../../domain/urgency.dart';
 import '../../l10n/app_localizations.dart';
 import '../format/due_label.dart';
+import '../screens/places_sheet.dart';
 import '../theme/comelo_theme.dart';
 import 'item_sheet.dart';
 import 'package_item.dart';
 import 'paper_sheet.dart';
+import 'place_tag.dart';
 import 'textured_surface.dart';
 
 /// The pad: the whole pantry written on ruled paper, divided by place, with
@@ -515,6 +517,7 @@ class _PadSearchFieldState extends State<PadSearchField> {
 }
 
 /// A divider glued across the pad; its material depends on the place type.
+/// A tap opens the places.
 class _PlaceDivider extends StatelessWidget {
   const _PlaceDivider({
     super.key,
@@ -562,21 +565,12 @@ class _PlaceDivider extends StatelessWidget {
         );
       case PlaceType.fridge:
       case PlaceType.other:
-        text = ComeloColors.ink;
+        text = placeTextColor(place.type);
         shadows = engravedOnLight;
-        surface = (child) => DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                ComeloColors.label,
-                Color.lerp(ComeloColors.label, ComeloColors.labelBorder, 0.45)!,
-              ],
-            ),
-          ),
-          child: _edge(child, ComeloColors.labelBorder, radius),
+        surface = (child) => placeSurface(
+          place.type,
+          radius,
+          _edge(child, placeEdge(place.type), radius),
         );
     }
 
@@ -586,36 +580,41 @@ class _PlaceDivider extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
         child: Semantics(
           header: true,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              boxShadow: [ComeloShadows.raised.toBoxShadow()],
-            ),
-            child: surface(
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        place.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: titleStyle(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => showPlacesSheet(context),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                boxShadow: [ComeloShadows.raised.toBoxShadow()],
+              ),
+              child: surface(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          place.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: titleStyle(
+                            color: text,
+                            size: ComeloSizes.padText + 1,
+                          ).copyWith(shadows: shadows),
+                        ),
+                      ),
+                      Text(
+                        '$count',
+                        style: bodyStyle(
                           color: text,
-                          size: ComeloSizes.padText + 1,
+                          size: 13,
+                          weight: FontWeight.w600,
                         ).copyWith(shadows: shadows),
                       ),
-                    ),
-                    Text(
-                      '$count',
-                      style: bodyStyle(
-                        color: text,
-                        size: 13,
-                        weight: FontWeight.w600,
-                      ).copyWith(shadows: shadows),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

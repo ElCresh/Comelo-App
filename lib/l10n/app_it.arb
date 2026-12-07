@@ -168,5 +168,20 @@
   "scannerByHand": "Scrivi il codice a mano",
   "scannerTorch": "Torcia",
   "scannerDenied": "Comelo non può usare la fotocamera. Consentila nelle impostazioni del telefono, oppure scrivi il codice a mano.",
-  "scannerUnavailable": "Ora la fotocamera non si può usare. Scrivi il codice a mano."
+  "scannerUnavailable": "Ora la fotocamera non si può usare. Scrivi il codice a mano.",
+  "placesTitle": "Posti",
+  "placesReorderBefore": "Trascina",
+  "placesReorderAfter": "per cambiare l’ordine del blocco.",
+  "placeProductCount": "{count, plural, =0{vuoto} =1{1 prodotto} other{{count} prodotti}}",
+  "placeMove": "Sposta {name}",
+  "placeEdit": "Modifica {name}",
+  "placeNameLabel": "Nome",
+  "placeTypeLabel": "Tipo",
+  "placeTypeFridge": "Frigo",
+  "placeTypeFreezer": "Freezer",
+  "placeTypePantry": "Dispensa",
+  "placeTypeOther": "Altro",
+  "placeNew": "+ Nuovo posto",
+  "placeDeleteEmpty": "Si può eliminare solo un posto vuoto: {name} non ha prodotti.",
+  "placeDeleteNotEmpty": "Si può eliminare solo un posto vuoto: prima sposta o usa i prodotti di {name}."
 }

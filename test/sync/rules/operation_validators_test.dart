@@ -140,5 +140,10 @@ void main() {
     expect(isValidItemUpdateField('opened_shelf_life_days', 1), isTrue);
     expect(isValidItemUpdateField('opened_shelf_life_days', 0), isFalse);
     expect(isValidItemUpdateField('opened_on', '2026-02-30'), isFalse);
+    expect(isValidPlaceField('name', 'p' * 100), isTrue);
+    expect(isValidPlaceField('name', 'p' * 101), isFalse);
+    expect(isValidPlaceField('name', ''), isFalse);
+    expect(isValidPlaceField('type', 'other'), isTrue);
+    expect(isValidPlaceField('type', 'cellar'), isFalse);
   });
 }

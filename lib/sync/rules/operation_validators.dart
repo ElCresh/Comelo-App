@@ -151,15 +151,14 @@ final _placeCreateData = _object(
   required: ['place_id', 'name', 'type', 'position'],
 );
 
-final _placeUpdateData = _object(
-  {
-    'place_id': _uuidString,
-    'name': _string(minLength: 1, maxLength: 100),
-    'type': _oneOf(_placeTypes),
-    'position': _integer(),
-  },
-  required: ['place_id'],
-);
+final _placeFields = <String, _Check>{
+  'place_id': _uuidString,
+  'name': _string(minLength: 1, maxLength: 100),
+  'type': _oneOf(_placeTypes),
+  'position': _integer(),
+};
+
+final _placeUpdateData = _object(_placeFields, required: ['place_id']);
 
 final _placeDeleteData = _object(
   {'place_id': _uuidString},
@@ -273,6 +272,11 @@ bool isValidOperation(Map<String, Object?> operation) =>
 /// a form checks one field before building the operation.
 bool isValidProductField(String name, Object? value) =>
     _productFields[name]?.call(value) ?? false;
+
+/// Whether [value] is valid for the field [name] of PlaceUpdateData, as
+/// a form checks one field before building the operation.
+bool isValidPlaceField(String name, Object? value) =>
+    _placeFields[name]?.call(value) ?? false;
 
 /// Whether [value] is valid for the field [name] of ItemUpdateData.
 bool isValidItemUpdateField(String name, Object? value) =>
