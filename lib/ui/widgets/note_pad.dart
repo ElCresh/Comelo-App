@@ -26,7 +26,7 @@ class NotePad extends StatefulWidget {
     required this.now,
     required this.thresholdDays,
     required this.onItemTap,
-    this.onSearchChanged,
+    this.search,
     this.onAdd,
     this.compact = false,
   });
@@ -37,8 +37,9 @@ class NotePad extends StatefulWidget {
   final int thresholdDays;
   final ValueChanged<PantryItem> onItemTap;
 
-  /// Called with the text of the search field as it changes.
-  final ValueChanged<String>? onSearchChanged;
+  /// The text of the search field, held by the screen when the query also
+  /// filters something outside the pad; without it the pad holds its own.
+  final TextEditingController? search;
 
   /// Called by the "Add" button beside the search field; without it there
   /// is no button.
@@ -105,13 +106,17 @@ const double padMarginX = 38;
 
 class _NotePadState extends State<NotePad> {
   final _scroll = ScrollController();
-  final _search = TextEditingController();
-  String _query = '';
+  TextEditingController? _ownSearch;
+
+  TextEditingController get _search =>
+      widget.search ?? (_ownSearch ??= TextEditingController());
+
+  String get _query => _search.text;
 
   @override
   void dispose() {
     _scroll.dispose();
-    _search.dispose();
+    _ownSearch?.dispose();
     super.dispose();
   }
 
@@ -192,10 +197,7 @@ class _NotePadState extends State<NotePad> {
           search: PadSearchField(
             controller: _search,
             hint: l10n.searchHint,
-            onChanged: (value) {
-              setState(() => _query = value);
-              widget.onSearchChanged?.call(value);
-            },
+            onChanged: (_) => setState(() {}),
           ),
           trailing: widget.onAdd == null
               ? null

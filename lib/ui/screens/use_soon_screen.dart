@@ -53,7 +53,23 @@ class UseSoonScreen extends StatefulWidget {
 }
 
 class _UseSoonScreenState extends State<UseSoonScreen> {
-  String _query = '';
+  /// The text of the pad's search field; the only holder of the query,
+  /// which filters both the shelf and the pad.
+  final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _search.addListener(_searchChanged);
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _searchChanged() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +104,7 @@ class _UseSoonScreenState extends State<UseSoonScreen> {
                     : ShowcaseShelf(
                         items: [
                           for (final i in items)
-                            if (matchesSearch(i, _query)) i,
+                            if (matchesSearch(i, _search.text)) i,
                         ],
                         now: now,
                         thresholdDays: thresholdDays,
@@ -114,8 +130,7 @@ class _UseSoonScreenState extends State<UseSoonScreen> {
                         now: now,
                         thresholdDays: thresholdDays,
                         onItemTap: open,
-                        onSearchChanged: (value) =>
-                            setState(() => _query = value),
+                        search: _search,
                         onAdd: widget.onAdd,
                         compact: typing,
                       ),
@@ -130,17 +145,18 @@ class _UseSoonScreenState extends State<UseSoonScreen> {
     );
   }
 
+  /// The page under the status strip. The tree keeps its shape whether the
+  /// strip shows or not, so the page below (search text, focus, scroll) is
+  /// not rebuilt from scratch when the sync status comes and goes.
   Widget _withStatus(Widget child) {
     final strip = widget.status;
-    return strip == null
-        ? child
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              strip,
-              Expanded(child: child),
-            ],
-          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ?strip,
+        Expanded(key: const ValueKey('page'), child: child),
+      ],
+    );
   }
 
   Widget _refreshable(Widget child) {

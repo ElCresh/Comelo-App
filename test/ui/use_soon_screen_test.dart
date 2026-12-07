@@ -228,6 +228,68 @@ void main() {
     expect(tapped.last.name, 'Riso carnaroli');
   });
 
+  testWidgets('the status strip coming and going keeps the search', (
+    tester,
+  ) async {
+    setSurface(tester, const Size(360, 800));
+    final items = [
+      item('a', 'Yogurt', 'fridge-kitchen', 1),
+      item('b', 'Uova', 'fridge-kitchen', 2),
+    ];
+    Widget? status;
+    late StateSetter setStatus;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: comeloTheme(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('it'),
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            setStatus = setState;
+            return UseSoonScreen(
+              places: mockPlaces,
+              items: items,
+              now: now,
+              thresholdDays: threshold,
+              status: status,
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'yog');
+    await tester.pumpAndSettle();
+
+    Finder onShelf(String name) => find.descendant(
+      of: find.byType(ShowcaseShelf),
+      matching: find.text(name),
+    );
+    void expectSearchKept() {
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, 'yog');
+      final editable = tester.state<EditableTextState>(
+        find.byType(EditableText),
+      );
+      expect(editable.widget.focusNode.hasFocus, isTrue);
+      expect(onShelf('Yogurt'), findsOneWidget);
+      expect(onShelf('Uova'), findsNothing);
+    }
+
+    expectSearchKept();
+    for (final strip in [
+      const SizedBox(key: ValueKey('offline'), height: 48),
+      null,
+      const SizedBox(key: ValueKey('offline'), height: 48),
+    ]) {
+      setStatus(() => status = strip);
+      await tester.pumpAndSettle();
+      expectSearchKept();
+    }
+  });
+
   testWidgets('search filters the pad', (tester) async {
     setSurface(tester, const Size(360, 3000));
     final items = mockItems(now);
