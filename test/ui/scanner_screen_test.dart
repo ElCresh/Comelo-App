@@ -258,6 +258,32 @@ void main() {
     expect(camera.torchToggles, 1);
   });
 
+  final leaveWays = <String, Future<void> Function(WidgetTester)>{
+    'the close button': (tester) => tester.tap(find.byTooltip('Close')),
+    'the by-hand button': (tester) =>
+        tester.tap(button('Type the code by hand')),
+    'system back': (tester) async {
+      await tester.binding.handlePopRoute();
+    },
+  };
+  for (final MapEntry(key: way, value: leave) in leaveWays.entries) {
+    testScan('leaving by $way while the code read shows keeps the add page', (
+      tester,
+    ) async {
+      await start(tester);
+      await openScanner(tester);
+      camera.read(newBarcode);
+      await tester.pump(const Duration(milliseconds: 200));
+      await leave(tester);
+      await settle(tester);
+
+      expect(find.byType(ScannerScreen), findsNothing);
+      expect(find.byType(AddProductScreen), findsOneWidget);
+      expect(searchText(tester), isEmpty);
+      expect(lookup.barcodeCalls, isEmpty);
+    });
+  }
+
   testScan('closing the scanner goes back to the add page as it was', (
     tester,
   ) async {

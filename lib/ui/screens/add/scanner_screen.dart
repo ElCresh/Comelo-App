@@ -143,7 +143,11 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     if (normalizeBarcode(code.value) == null) return;
     setState(() => _code = code.value);
     _close = Timer(_shownFor, () {
-      if (mounted) Navigator.of(context).pop(code.value);
+      // Left meanwhile (close, by hand, system back): the route is on its
+      // way out but still mounted, and a pop would close the page below.
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop(code.value);
+      }
     });
   }
 
