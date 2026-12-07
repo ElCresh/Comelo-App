@@ -46,6 +46,9 @@ class SyncedEngine implements SyncEngine {
   @override
   Future<HouseholdSyncResult> syncHousehold(String householdId) async =>
       Synced(DateTime.utc(2026, 12, 7));
+
+  @override
+  Future<void> dispose() async {}
 }
 
 class PantryAccountApi implements AccountApi {

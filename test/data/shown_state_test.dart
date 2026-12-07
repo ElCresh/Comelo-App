@@ -213,6 +213,50 @@ void main() {
       await next.cancel();
     });
 
+    test('changes of another household do not emit', () async {
+      const beach = 'aaaaaaaa-0000-4000-8000-000000000002';
+      await store.replaceHouseholds([
+        for (final (id, name) in [(home, 'Home'), (beach, 'Beach')])
+          HouseholdInfo(
+            id: id,
+            name: name,
+            role: 'owner',
+            notificationsMuted: false,
+            memberCount: 1,
+          ),
+      ]);
+      await store.replaceServerState(beach, sixOfMilk(), 1);
+      final counts = <int>[];
+      final subscription = watchShownState(
+        store,
+        home,
+        clock: () => DateTime.utc(2026, 12, 6, 9),
+      ).listen((state) => counts.add(state.items.single.count));
+      await pumpEventQueue();
+      expect(counts, [6]);
+
+      await store.enqueue(
+        beach,
+        op(30, 'item.consume', {'item_id': id(20), 'count': 2}),
+      );
+      await store.replaceServerState(beach, sixOfMilk(), 2);
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
+      expect(counts, [6]);
+
+      await store.enqueue(
+        home,
+        op(31, 'item.consume', {'item_id': id(20), 'count': 1}),
+      );
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
+      expect(counts, [6, 5]);
+
+      await subscription.cancel();
+    });
+
     test('a sync step shows no state between its writes', () async {
       await store.enqueue(
         home,

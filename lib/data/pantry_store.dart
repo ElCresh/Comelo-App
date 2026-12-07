@@ -383,9 +383,25 @@ class PantryStore {
     });
   }
 
+  /// The server state and the whole queue of [householdId], as
+  /// [stateAndQueue]: once on listen, then whenever either of them
+  /// changes. A change of another household is read but not emitted.
+  Stream<({SyncState server, List<PendingOperation> queue})> watchChanges(
+    String householdId,
+  ) => _watchPantryTables()
+      .asyncMap((_) => stateAndQueue(householdId))
+      .distinct((a, b) => _stateAndQueueJson(a) == _stateAndQueueJson(b));
+
+  static String _stateAndQueueJson(
+    ({SyncState server, List<PendingOperation> queue}) value,
+  ) => jsonEncode([
+    value.server.toJson(),
+    for (final op in value.queue) op.toJson(),
+  ]);
+
   /// Emits when the server state or the queue of any household changes,
   /// and once on listen.
-  Stream<void> watchChanges() => _db
+  Stream<void> _watchPantryTables() => _db
       .customSelect(
         'SELECT 1',
         readsFrom: {

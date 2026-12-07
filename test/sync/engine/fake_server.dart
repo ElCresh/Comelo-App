@@ -38,6 +38,19 @@ class FakeSyncServer implements SyncApi {
   /// answered.
   Future<void> Function()? duringNextRequest;
 
+  /// The next sync request applies its operations but answers without
+  /// their results, as a faulty server would.
+  bool dropNextResults = false;
+
+  /// Thrown instead of answering by the sync requests, counted from 1 from
+  /// now, given to [failOnRequest].
+  final Map<int, Object> _failOn = {};
+  int _received = 0;
+
+  /// The [n]-th sync request from now (1 is the next one) throws [error]
+  /// before anything is applied: a cycle of several requests stops midway.
+  void failOnRequest(int n, Object error) => _failOn[_received + n] = error;
+
   SyncState get state => _history[_cursor]!;
   int get cursor => _cursor;
 
@@ -87,6 +100,9 @@ class FakeSyncServer implements SyncApi {
     List<PendingOperation> operations,
   ) async {
     _throwIfProgrammed();
+    _received++;
+    final error = _failOn.remove(_received);
+    if (error != null) throw error;
     if (!_history.containsKey(cursor)) {
       throw const ValidationFailure('invalid_cursor', {
         'cursor': ['The cursor is not valid for this household.'],
@@ -108,8 +124,10 @@ class FakeSyncServer implements SyncApi {
       failAfterApply = null;
       throw lost;
     }
+    final dropped = dropNextResults;
+    dropNextResults = false;
     return (
-      results: out.results,
+      results: dropped ? const <OperationOutcome>[] : out.results,
       changes: _changesAfter(cursor),
       cursor: _cursor,
     );

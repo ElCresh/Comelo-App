@@ -44,16 +44,27 @@ final class SyncHouseholdGone extends HouseholdSyncResult {
   final String? householdName;
 }
 
+/// Writes a sync problem to the log of the app; replaced in tests.
+typedef SyncLog = void Function(String message, Object error, StackTrace stack);
+
+void _developerLog(String message, Object error, StackTrace stack) => developer
+    .log(message, name: 'comelo.sync', error: error, stackTrace: stack);
+
 class SyncEngine {
-  SyncEngine({required PantryStore store, required SyncApi api})
-    : _store = store,
-      _api = api;
+  SyncEngine({
+    required PantryStore store,
+    required SyncApi api,
+    SyncLog log = _developerLog,
+  }) : _store = store,
+       _api = api,
+       _log = log;
 
   /// The most operations the contract accepts in one request.
   static const batchSize = 500;
 
   final PantryStore _store;
   final SyncApi _api;
+  final SyncLog _log;
   final _outcomes = StreamController<List<OperationOutcome>>.broadcast();
 
   /// The `reduced` and `rejected` results of each answered request.
@@ -93,15 +104,21 @@ class SyncEngine {
     } on ValidationFailure catch (e, stack) {
       // Only a wrong envelope or a cursor refused right after a snapshot
       // get here; the queue is kept for the next attempt.
-      developer.log(
-        'Sync of $householdId refused',
-        name: 'comelo.sync',
-        error: e,
-        stackTrace: stack,
-      );
+      _log('Sync of $householdId refused', e, stack);
+      return const SyncOffline();
+    } on _Unanswered catch (e, stack) {
+      _log('Sync of $householdId left operations unanswered', e, stack);
+      return const SyncOffline();
+    } catch (e, stack) {
+      // A response that cannot be read, or the database failing: the step
+      // was not stored and the queue is kept for the next attempt.
+      _log('Sync of $householdId failed', e, stack);
       return const SyncOffline();
     }
   }
+
+  /// Closes [outcomes]; the engine is not used after.
+  Future<void> dispose() => _outcomes.close();
 
   Future<void> _loadSnapshot(String householdId) async {
     final snapshot = await _api.snapshot(householdId);
@@ -140,11 +157,29 @@ class SyncEngine {
               result.status == OperationStatus.rejected)
             result,
       ];
-      if (notable.isNotEmpty) _outcomes.add(List.unmodifiable(notable));
+      if (notable.isNotEmpty && !_outcomes.isClosed) {
+        _outcomes.add(List.unmodifiable(notable));
+      }
 
-      // A full request may have left more of the queue behind; a request
-      // that dropped nothing would send the same operations again.
-      if (batch.length < batchSize || response.results.isEmpty) return;
+      // Operations sent without a result stay queued: the queue is not
+      // sent, and sending them again would answer the same.
+      final answered = {for (final r in response.results) r.operationId};
+      final unanswered = batch.where((op) => !answered.contains(op.id));
+      if (unanswered.isNotEmpty) throw _Unanswered(unanswered.length);
+
+      // A full request may have left more of the queue behind.
+      if (batch.length < batchSize) return;
     }
   }
+}
+
+/// The server answered a sync request without the result of some of the
+/// operations sent.
+class _Unanswered implements Exception {
+  const _Unanswered(this.count);
+
+  final int count;
+
+  @override
+  String toString() => '$count operations sent had no result';
 }

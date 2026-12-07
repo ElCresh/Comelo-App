@@ -144,6 +144,9 @@ class _FakeEngine implements SyncEngine {
     synced.add(householdId);
     return await onSync?.call(householdId) ?? Synced(DateTime.utc(2026, 12, 7));
   }
+
+  @override
+  Future<void> dispose() async {}
 }
 
 /// The active household, whose first [failures] reads fail.

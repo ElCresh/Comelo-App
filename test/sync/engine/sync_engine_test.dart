@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comelo/api/api_error.dart';
 import 'package:comelo/data/account_models.dart';
 import 'package:comelo/data/database.dart';
@@ -85,6 +87,7 @@ void main() {
   late PantryStore store;
   late FakeSyncServer server;
   late SyncEngine engine;
+  late List<(String, Object)> logged;
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
@@ -100,7 +103,12 @@ void main() {
       ),
     ]);
     server = FakeSyncServer(serverStart(), cursor: 5);
-    engine = SyncEngine(store: store, api: server);
+    logged = [];
+    engine = SyncEngine(
+      store: store,
+      api: server,
+      log: (message, error, _) => logged.add((message, error)),
+    );
   });
 
   tearDown(() => db.close());
@@ -194,6 +202,68 @@ void main() {
     expect(server.requests[3].last.id, id(2199));
     expect(await store.pending(home, limit: null), isEmpty);
     expect(shownItem(await shown(), 20)!.count, 800);
+  });
+
+  test(
+    'a failure midway keeps what was answered and the rest queued',
+    () async {
+      server.resetTo(
+        SyncState(
+          places: serverStart().places,
+          products: serverStart().products,
+          items: [item(20, productId: 10, count: 2000)],
+        ),
+        cursor: 5,
+      );
+      await engine.syncHousehold(home);
+      for (var n = 0; n < 1200; n++) {
+        await store.enqueue(home, consume(1000 + n, 20, 1));
+      }
+      server.failOnRequest(2, const NetworkFailure());
+
+      expect(await engine.syncHousehold(home), isA<SyncOffline>());
+
+      // The first 500 were answered and stored with their cursor.
+      expect(server.requests.skip(1).map((r) => r.length), [500]);
+      final left = await store.pending(home, limit: null);
+      expect(left, hasLength(700));
+      expect(left.first.id, id(1500));
+      expect(await store.cursor(home), server.cursor);
+      expect(shownItem(await shown(), 20)!.count, 800);
+      expect(server.state.items.single.count, 1500);
+
+      expect(await engine.syncHousehold(home), isA<Synced>());
+      expect(await store.pending(home, limit: null), isEmpty);
+      expect(server.state.items.single.count, 800);
+      expect(shownItem(await shown(), 20)!.count, 800);
+    },
+  );
+
+  test(
+    'an answer without the results of the operations sent is offline',
+    () async {
+      await engine.syncHousehold(home);
+      await store.enqueue(home, consume(60, 20, 1));
+      server.dropNextResults = true;
+
+      expect(await engine.syncHousehold(home), isA<SyncOffline>());
+      expect((await store.pending(home)).map((o) => o.id), [id(60)]);
+      expect(logged, isNotEmpty);
+
+      // Sent again, the operation is a duplicate and leaves the queue.
+      expect(await engine.syncHousehold(home), isA<Synced>());
+      expect(await store.pending(home), isEmpty);
+      expect(server.state.items.first.count, 3);
+    },
+  );
+
+  test('dispose closes the outcomes', () async {
+    final done = Completer<void>();
+    engine.outcomes.listen(null, onDone: done.complete);
+
+    await engine.dispose();
+
+    await done.future.timeout(const Duration(seconds: 1));
   });
 
   test('an operation made during the request stays queued and shown', () async {
@@ -428,6 +498,19 @@ void main() {
       expect(await store.cursor(home), isNull);
       expect((await store.serverState(home)).toJson(), SyncState().toJson());
     });
+
+    for (final (name, error) in [
+      ('a state error', StateError('broken')),
+      ('a format error', const FormatException('broken')),
+    ]) {
+      test('$name is offline, logged, and changes nothing', () async {
+        server.failOnRequest(1, error);
+
+        expect(await engine.syncHousehold(home), isA<SyncOffline>());
+        expect(logged.single.$2, same(error));
+        await expectUnchanged();
+      });
+    }
 
     for (final (name, failure) in [
       ('no network', const NetworkFailure()),

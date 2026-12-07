@@ -234,6 +234,9 @@ class _FakeEngine implements SyncEngine {
     synced.add(householdId);
     return await onSync?.call(householdId) ?? result;
   }
+
+  @override
+  Future<void> dispose() async {}
 }
 
 void main() {

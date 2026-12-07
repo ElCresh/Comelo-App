@@ -40,6 +40,9 @@ class _FakeEngine implements SyncEngine {
       if (!done.isCompleted) done.complete(const SyncOffline());
     }
   }
+
+  @override
+  Future<void> dispose() async {}
 }
 
 void main() {
@@ -231,4 +234,7 @@ class _ThrowingEngine implements SyncEngine {
     calls++;
     throw StateError('database closed');
   }
+
+  @override
+  Future<void> dispose() async {}
 }

@@ -56,12 +56,14 @@ final productLookupApiProvider = Provider<ProductLookupApi>(
   (ref) => GeneratedProductLookupApi(ref.watch(apiProvider)),
 );
 
-final syncEngineProvider = Provider<SyncEngine>(
-  (ref) => SyncEngine(
+final syncEngineProvider = Provider<SyncEngine>((ref) {
+  final engine = SyncEngine(
     store: ref.watch(pantryStoreProvider),
     api: GeneratedSyncApi(ref.watch(apiProvider)),
-  ),
-);
+  );
+  ref.onDispose(() => unawaited(engine.dispose()));
+  return engine;
+});
 
 /// Every result of a household sync, for the screens to react to.
 final _syncResultsControllerProvider =

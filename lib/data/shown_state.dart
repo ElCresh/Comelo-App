@@ -25,13 +25,18 @@ SyncState shownState(
   ], now: now).state;
 }
 
-/// The shown state of a household, computed again whenever the server state
-/// or the queue changes.
+/// The shown state of a household, computed again whenever its server
+/// state or its queue changes.
 Stream<SyncState> watchShownState(
   PantryStore store,
   String householdId, {
   DateTime Function() clock = DateTime.now,
-}) => store.watchChanges().asyncMap((_) async {
-  final (:server, :queue) = await store.stateAndQueue(householdId);
-  return shownState(server, queue, now: clock().toUtc().toIso8601String());
-});
+}) => store
+    .watchChanges(householdId)
+    .map(
+      (changed) => shownState(
+        changed.server,
+        changed.queue,
+        now: clock().toUtc().toIso8601String(),
+      ),
+    );
