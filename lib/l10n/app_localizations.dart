@@ -1063,6 +1063,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add'**
   String get addAction;
+
+  /// No description provided for @scanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a barcode'**
+  String get scanAction;
+
+  /// No description provided for @scannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code'**
+  String get scannerTitle;
+
+  /// No description provided for @scannerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame the barcode'**
+  String get scannerHint;
+
+  /// No description provided for @scannerCodeRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Code read'**
+  String get scannerCodeRead;
+
+  /// No description provided for @scannerOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the add page…'**
+  String get scannerOpening;
+
+  /// No description provided for @scannerByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the code by hand'**
+  String get scannerByHand;
+
+  /// No description provided for @scannerTorch.
+  ///
+  /// In en, this message translates to:
+  /// **'Torch'**
+  String get scannerTorch;
+
+  /// No description provided for @scannerDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Comelo cannot use the camera. Allow it in the phone settings, or type the code by hand.'**
+  String get scannerDenied;
+
+  /// No description provided for @scannerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera cannot be used right now. Type the code by hand.'**
+  String get scannerUnavailable;
 }
 
 class _AppLocalizationsDelegate

@@ -159,5 +159,14 @@
   "placeLabel": "Posto",
   "addPlaceProposed": "Proposto: dove l’hai messo l’ultima volta",
   "addNoPlace": "Non c’è ancora un posto dove metterlo: aggiungi prima un posto.",
-  "addAction": "Aggiungi"
+  "addAction": "Aggiungi",
+  "scanAction": "Leggi un codice a barre",
+  "scannerTitle": "Leggi il codice",
+  "scannerHint": "Inquadra il codice a barre",
+  "scannerCodeRead": "Codice letto",
+  "scannerOpening": "Apro l’aggiunta…",
+  "scannerByHand": "Scrivi il codice a mano",
+  "scannerTorch": "Torcia",
+  "scannerDenied": "Comelo non può usare la fotocamera. Consentila nelle impostazioni del telefono, oppure scrivi il codice a mano.",
+  "scannerUnavailable": "Ora la fotocamera non si può usare. Scrivi il codice a mano."
 }

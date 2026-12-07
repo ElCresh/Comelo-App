@@ -20,6 +20,7 @@ import '../../widgets/shape_picker.dart';
 import '../../widgets/textured_surface.dart';
 import '../../widgets/wood_bar.dart';
 import 'add_item_form.dart';
+import 'scanner_screen.dart';
 
 /// Opens the page that adds a product to the pantry. A [scannedCode] fills
 /// the search field and is looked up at once.
@@ -103,13 +104,23 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   String? get _typedCode =>
       isRestrictedBarcode(_query) ? null : normalizeBarcode(_query);
 
-  void _changed(String _) {
+  void _changed(String _) => _textChanged(_lookupDelay);
+
+  void _textChanged(Duration lookupDelay) {
     // Results of another text go away; typed again, it is asked again.
     setState(() {
       if (_off?.text != _query) _off = null;
       if (_lookup?.code != _typedCode) _lookup = null;
     });
-    _scheduleLookup(_lookupDelay);
+    _scheduleLookup(lookupDelay);
+  }
+
+  /// A code read by the scanner replaces the text and is looked up at once.
+  Future<void> _scan() async {
+    final code = await showScanner(context);
+    if (code == null || !mounted) return;
+    _text.text = code;
+    _textChanged(Duration.zero);
   }
 
   void _scheduleLookup(Duration delay) {
@@ -203,6 +214,13 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
               hint: l10n.addSearchHint,
               autofocus: widget.scannedCode == null,
               onChanged: _changed,
+            ),
+            trailing: ComeloRaisedButton.icon(
+              key: const ValueKey('add-scan'),
+              icon: Icons.qr_code_scanner,
+              semanticLabel: l10n.scanAction,
+              minHeight: 42,
+              onPressed: _scan,
             ),
           ),
           Expanded(

@@ -589,4 +589,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addAction => 'Add';
+
+  @override
+  String get scanAction => 'Scan a barcode';
+
+  @override
+  String get scannerTitle => 'Scan the code';
+
+  @override
+  String get scannerHint => 'Frame the barcode';
+
+  @override
+  String get scannerCodeRead => 'Code read';
+
+  @override
+  String get scannerOpening => 'Opening the add page…';
+
+  @override
+  String get scannerByHand => 'Type the code by hand';
+
+  @override
+  String get scannerTorch => 'Torch';
+
+  @override
+  String get scannerDenied =>
+      'Comelo cannot use the camera. Allow it in the phone settings, or type the code by hand.';
+
+  @override
+  String get scannerUnavailable =>
+      'The camera cannot be used right now. Type the code by hand.';
 }

@@ -527,9 +527,22 @@ class ComeloRaisedButton extends StatefulWidget {
     this.primary = false,
     this.semanticLabel,
     this.minHeight = 46,
-  });
+  }) : icon = null;
+
+  /// A square button with [icon]; [semanticLabel] says what it does.
+  const ComeloRaisedButton.icon({
+    super.key,
+    required IconData this.icon,
+    required String this.semanticLabel,
+    required this.onPressed,
+    this.minHeight = 46,
+  }) : label = '',
+       primary = false;
 
   final String label;
+
+  /// Drawn instead of [label].
+  final IconData? icon;
 
   /// Null disables the button, for example while a request is in flight.
   final VoidCallback? onPressed;
@@ -584,7 +597,11 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
           opacity: enabled ? 1 : 0.6,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 80),
-            constraints: BoxConstraints(minHeight: widget.minHeight),
+            constraints: BoxConstraints(
+              minHeight: widget.minHeight,
+              // An icon button is square.
+              minWidth: widget.icon == null ? 0 : widget.minHeight,
+            ),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             decoration: BoxDecoration(
@@ -604,15 +621,18 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
                   ? const []
                   : [ComeloShadows.raised.toBoxShadow()],
             ),
-            child: Text(
-              widget.label,
-              textAlign: TextAlign.center,
-              style: bodyStyle(
-                color: primary ? ComeloColors.cream : ComeloColors.ink,
-                size: ComeloSizes.body,
-                weight: FontWeight.w600,
-              ).copyWith(shadows: primary ? engravedOnDark : engravedOnLight),
-            ),
+            child: switch (widget.icon) {
+              final icon? => Icon(icon, size: 22, color: ComeloColors.ink),
+              null => Text(
+                widget.label,
+                textAlign: TextAlign.center,
+                style: bodyStyle(
+                  color: primary ? ComeloColors.cream : ComeloColors.ink,
+                  size: ComeloSizes.body,
+                  weight: FontWeight.w600,
+                ).copyWith(shadows: primary ? engravedOnDark : engravedOnLight),
+              ),
+            },
           ),
         ),
       ),

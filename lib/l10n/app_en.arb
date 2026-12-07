@@ -182,5 +182,14 @@
   "placeLabel": "Place",
   "addPlaceProposed": "Proposed: where you put it last time",
   "addNoPlace": "There is no place to put it yet: add a place first.",
-  "addAction": "Add"
+  "addAction": "Add",
+  "scanAction": "Scan a barcode",
+  "scannerTitle": "Scan the code",
+  "scannerHint": "Frame the barcode",
+  "scannerCodeRead": "Code read",
+  "scannerOpening": "Opening the add page…",
+  "scannerByHand": "Type the code by hand",
+  "scannerTorch": "Torch",
+  "scannerDenied": "Comelo cannot use the camera. Allow it in the phone settings, or type the code by hand.",
+  "scannerUnavailable": "The camera cannot be used right now. Type the code by hand."
 }

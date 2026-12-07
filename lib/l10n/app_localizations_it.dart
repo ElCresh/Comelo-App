@@ -620,4 +620,33 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get addAction => 'Aggiungi';
+
+  @override
+  String get scanAction => 'Leggi un codice a barre';
+
+  @override
+  String get scannerTitle => 'Leggi il codice';
+
+  @override
+  String get scannerHint => 'Inquadra il codice a barre';
+
+  @override
+  String get scannerCodeRead => 'Codice letto';
+
+  @override
+  String get scannerOpening => 'Apro l’aggiunta…';
+
+  @override
+  String get scannerByHand => 'Scrivi il codice a mano';
+
+  @override
+  String get scannerTorch => 'Torcia';
+
+  @override
+  String get scannerDenied =>
+      'Comelo non può usare la fotocamera. Consentila nelle impostazioni del telefono, oppure scrivi il codice a mano.';
+
+  @override
+  String get scannerUnavailable =>
+      'Ora la fotocamera non si può usare. Scrivi il codice a mano.';
 }

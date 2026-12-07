@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
+import '../support/fake_lookup.dart';
 import '../support/pantry_app.dart';
 import '../sync/engine/fake_server.dart';
 
@@ -95,29 +96,6 @@ SyncState state() => SyncState(
     item(21, 12, 3, '2026-12-01T08:00:00Z'),
   ],
 );
-
-/// Open Food Facts as the tests want it; records every call.
-class FakeLookup implements ProductLookupApi {
-  final barcodeCalls = <String>[];
-  final nameCalls = <String>[];
-  Map<String, BarcodeResult> barcodes = {};
-  List<ProductProposal> proposals = [];
-  LookupFailure? failure;
-
-  @override
-  Future<BarcodeResult> barcode(String code) async {
-    barcodeCalls.add(code);
-    if (failure case final f?) throw f;
-    return barcodes[code] ?? BarcodeResult(barcode: code, found: false);
-  }
-
-  @override
-  Future<List<ProductProposal>> byName(String q) async {
-    nameCalls.add(q);
-    if (failure case final f?) throw f;
-    return proposals;
-  }
-}
 
 const offProposals = [
   ProductProposal(
