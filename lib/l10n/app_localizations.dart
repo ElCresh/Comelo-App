@@ -187,6 +187,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No products found'**
   String get searchNoResults;
+
+  /// No description provided for @welcomeTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'The pantry and the expiry dates, under control.'**
+  String get welcomeTagline;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @registrationClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration is closed on this server.'**
+  String get registrationClosed;
+
+  /// No description provided for @sessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended. Sign in again.'**
+  String get sessionExpired;
+
+  /// No description provided for @signInLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and password.'**
+  String get signInLead;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get emailLabel;
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// No description provided for @invalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password'**
+  String get invalidCredentials;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot your password?'**
+  String get forgotPassword;
+
+  /// No description provided for @twoFactorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in code'**
+  String get twoFactorTitle;
+
+  /// No description provided for @twoFactorLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code shown by your authenticator app.'**
+  String get twoFactorLead;
+
+  /// No description provided for @twoFactorAppCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticator app code'**
+  String get twoFactorAppCodeLabel;
+
+  /// No description provided for @twoFactorRecoveryCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code'**
+  String get twoFactorRecoveryCodeLabel;
+
+  /// No description provided for @useRecoveryCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a recovery code'**
+  String get useRecoveryCode;
+
+  /// No description provided for @useAppCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the app code'**
+  String get useAppCode;
+
+  /// No description provided for @invalidTwoFactorCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong code'**
+  String get invalidTwoFactorCode;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// No description provided for @registerLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your details to create an account.'**
+  String get registerLead;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nameLabel;
+
+  /// No description provided for @haveAccountSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get haveAccountSignIn;
+
+  /// No description provided for @sourceCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get sourceCode;
+
+  /// No description provided for @noConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Try again.'**
+  String get noConnection;
+
+  /// No description provided for @tooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts, try again shortly.'**
+  String get tooManyAttempts;
+
+  /// No description provided for @householdInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get householdInUse;
 }
 
 class _AppLocalizationsDelegate

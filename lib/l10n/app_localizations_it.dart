@@ -60,4 +60,81 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get searchNoResults => 'Nessun prodotto trovato';
+
+  @override
+  String get welcomeTagline => 'La dispensa e le scadenze, sotto controllo.';
+
+  @override
+  String get signIn => 'Accedi';
+
+  @override
+  String get createAccount => 'Crea account';
+
+  @override
+  String get registrationClosed =>
+      'Su questo server le registrazioni sono chiuse.';
+
+  @override
+  String get sessionExpired => 'La sessione è scaduta. Accedi di nuovo.';
+
+  @override
+  String get signInLead => 'Inserisci la tua email e la password.';
+
+  @override
+  String get emailLabel => 'Indirizzo email';
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String get invalidCredentials => 'Email o password non corretti';
+
+  @override
+  String get forgotPassword => 'Password dimenticata?';
+
+  @override
+  String get twoFactorTitle => 'Codice di accesso';
+
+  @override
+  String get twoFactorLead =>
+      'Inserisci il codice mostrato dalla tua app di autenticazione.';
+
+  @override
+  String get twoFactorAppCodeLabel => 'Codice dell\'app di autenticazione';
+
+  @override
+  String get twoFactorRecoveryCodeLabel => 'Codice di recupero';
+
+  @override
+  String get useRecoveryCode => 'Usa un codice di recupero';
+
+  @override
+  String get useAppCode => 'Usa il codice dell\'app';
+
+  @override
+  String get invalidTwoFactorCode => 'Codice non corretto';
+
+  @override
+  String get confirm => 'Conferma';
+
+  @override
+  String get registerLead => 'Inserisci i tuoi dati per creare un account.';
+
+  @override
+  String get nameLabel => 'Nome';
+
+  @override
+  String get haveAccountSignIn => 'Hai già un account? Accedi';
+
+  @override
+  String get sourceCode => 'Codice sorgente';
+
+  @override
+  String get noConnection => 'Nessuna connessione. Riprova.';
+
+  @override
+  String get tooManyAttempts => 'Troppi tentativi, riprova tra poco.';
+
+  @override
+  String get householdInUse => 'In uso';
 }

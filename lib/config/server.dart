@@ -21,3 +21,7 @@ String apiBaseUrl(String server) {
 
 /// Absolute URI of a page on the web site; [path] starts with `/`.
 Uri webPage(String path) => Uri.parse('$comeloWeb$path');
+
+/// Where the source code of this app is published; shown when the server
+/// cannot tell where its own source is.
+const String comeloAppSource = 'https://github.com/ElCresh/Comelo-App';

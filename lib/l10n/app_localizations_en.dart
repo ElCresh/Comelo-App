@@ -60,4 +60,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchNoResults => 'No products found';
+
+  @override
+  String get welcomeTagline =>
+      'The pantry and the expiry dates, under control.';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get registrationClosed => 'Registration is closed on this server.';
+
+  @override
+  String get sessionExpired => 'Your session has ended. Sign in again.';
+
+  @override
+  String get signInLead => 'Enter your email and password.';
+
+  @override
+  String get emailLabel => 'Email address';
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String get invalidCredentials => 'Wrong email or password';
+
+  @override
+  String get forgotPassword => 'Forgot your password?';
+
+  @override
+  String get twoFactorTitle => 'Sign-in code';
+
+  @override
+  String get twoFactorLead => 'Enter the code shown by your authenticator app.';
+
+  @override
+  String get twoFactorAppCodeLabel => 'Authenticator app code';
+
+  @override
+  String get twoFactorRecoveryCodeLabel => 'Recovery code';
+
+  @override
+  String get useRecoveryCode => 'Use a recovery code';
+
+  @override
+  String get useAppCode => 'Use the app code';
+
+  @override
+  String get invalidTwoFactorCode => 'Wrong code';
+
+  @override
+  String get confirm => 'Confirm';
+
+  @override
+  String get registerLead => 'Enter your details to create an account.';
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get haveAccountSignIn => 'Already have an account? Sign in';
+
+  @override
+  String get sourceCode => 'Source code';
+
+  @override
+  String get noConnection => 'No connection. Try again.';
+
+  @override
+  String get tooManyAttempts => 'Too many attempts, try again shortly.';
+
+  @override
+  String get householdInUse => 'In use';
 }

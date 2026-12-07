@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../account/session.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../providers.dart';
+import '../../widgets/item_sheet.dart';
+import '../../widgets/note_field.dart';
+import '../../widgets/pinned_note.dart';
+import 'auth_note.dart';
+import 'sign_in_screen.dart';
+
+/// Name, email and password for a new account.
+class RegisterScreen extends ConsumerStatefulWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
+  static const _shownFields = {'name', 'email', 'password'};
+
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _busy = false;
+
+  /// The messages of the server, already in the language of the device,
+  /// for the fields on this screen.
+  Map<String, String> _fieldErrors = const {};
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() {
+      _busy = true;
+      _fieldErrors = const {};
+      _error = null;
+    });
+    final outcome = await ref
+        .read(sessionProvider.notifier)
+        .register(_name.text.trim(), _email.text.trim(), _password.text);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      switch (outcome) {
+        case Registered():
+          break;
+        case RegisterInvalid(:final fields):
+          _fieldErrors = {
+            for (final MapEntry(:key, :value) in fields.entries)
+              if (_shownFields.contains(key) && value.isNotEmpty)
+                key: value.first,
+          };
+          // A field this screen does not show: its message stands alone.
+          final others = [
+            for (final MapEntry(:key, :value) in fields.entries)
+              if (!_shownFields.contains(key)) ...value,
+          ];
+          if (others.isNotEmpty) _error = others.join('\n');
+        case RegistrationClosed():
+          _error = l10n.registrationClosed;
+        case RegisterOffline():
+          _error = l10n.noConnection;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AutofillGroup(
+      child: AuthNote(
+        children: [
+          NoteTitle(l10n.createAccount),
+          NoteLead(l10n.registerLead),
+          NoteField(
+            label: l10n.nameLabel,
+            controller: _name,
+            error: _fieldErrors['name'],
+            keyboardType: TextInputType.name,
+            autofillHints: const [AutofillHints.name],
+          ),
+          NoteField(
+            label: l10n.emailLabel,
+            controller: _email,
+            error: _fieldErrors['email'],
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+          ),
+          NoteField(
+            label: l10n.passwordLabel,
+            controller: _password,
+            error: _fieldErrors['password'],
+            obscureText: true,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.newPassword],
+            onSubmitted: (_) => _submit(),
+          ),
+          if (_error case final error?) NoteError(error),
+          ComeloRaisedButton(
+            label: l10n.createAccount,
+            primary: true,
+            onPressed: _busy ? null : _submit,
+          ),
+          NoteLink(
+            l10n.haveAccountSignIn,
+            onTap: () => Navigator.of(context).pushReplacement(
+              MaterialPageRoute<void>(builder: (_) => const SignInScreen()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

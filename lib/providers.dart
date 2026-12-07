@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'account/session.dart';
 import 'account/token_store.dart';
@@ -95,4 +96,12 @@ final sessionProvider = NotifierProvider<SessionController, SessionState>(
 /// What the server tells about itself; fetched once per launch.
 final instanceProvider = FutureProvider<InstanceInfo>(
   (ref) => ref.watch(accountApiProvider).instance(),
+);
+
+/// Opens a web page outside the app; answers whether it could.
+typedef UrlOpener = Future<bool> Function(Uri uri);
+
+final openUrlProvider = Provider<UrlOpener>(
+  (ref) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
 );

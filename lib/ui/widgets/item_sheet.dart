@@ -160,7 +160,9 @@ class ComeloRaisedButton extends StatefulWidget {
   });
 
   final String label;
-  final VoidCallback onPressed;
+
+  /// Null disables the button, for example while a request is in flight.
+  final VoidCallback? onPressed;
 
   /// Primary buttons are made of dark wood with cream lettering, the others
   /// of card.
@@ -189,44 +191,49 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
         ? [Color.lerp(bottom, Colors.black, 0.12)!, top]
         : [Color.lerp(top, Colors.white, 0.35)!, top, bottom];
     final stops = _pressed ? [0.0, 1.0] : [0.0, 0.06, 1.0];
+    final enabled = widget.onPressed != null;
 
     return Semantics(
       button: true,
+      enabled: enabled,
       child: GestureDetector(
-        onTapDown: (_) => _set(true),
-        onTapUp: (_) => _set(false),
-        onTapCancel: () => _set(false),
+        onTapDown: enabled ? (_) => _set(true) : null,
+        onTapUp: enabled ? (_) => _set(false) : null,
+        onTapCancel: enabled ? () => _set(false) : null,
         onTap: widget.onPressed,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 80),
-          constraints: const BoxConstraints(minHeight: 46),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(
-              color: primary
-                  ? const Color(0xFF2A190B)
-                  : const Color(0xFFB3A57F),
+        child: Opacity(
+          opacity: enabled ? 1 : 0.6,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 80),
+            constraints: const BoxConstraints(minHeight: 46),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(
+                color: primary
+                    ? const Color(0xFF2A190B)
+                    : const Color(0xFFB3A57F),
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: colors,
+                stops: stops,
+              ),
+              boxShadow: _pressed
+                  ? const []
+                  : [ComeloShadows.raised.toBoxShadow()],
             ),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: colors,
-              stops: stops,
+            child: Text(
+              widget.label,
+              textAlign: TextAlign.center,
+              style: bodyStyle(
+                color: primary ? ComeloColors.cream : ComeloColors.ink,
+                size: ComeloSizes.body,
+                weight: FontWeight.w600,
+              ).copyWith(shadows: primary ? engravedOnDark : engravedOnLight),
             ),
-            boxShadow: _pressed
-                ? const []
-                : [ComeloShadows.raised.toBoxShadow()],
-          ),
-          child: Text(
-            widget.label,
-            textAlign: TextAlign.center,
-            style: bodyStyle(
-              color: primary ? ComeloColors.cream : ComeloColors.ink,
-              size: ComeloSizes.body,
-              weight: FontWeight.w600,
-            ).copyWith(shadows: primary ? engravedOnDark : engravedOnLight),
           ),
         ),
       ),

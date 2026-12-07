@@ -1,27 +1,16 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-import 'l10n/app_localizations.dart';
-import 'prototype/mock_pantry.dart';
-import 'ui/screens/use_soon_screen.dart';
-import 'ui/theme/comelo_theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app.dart';
+import 'providers.dart';
 
 void main() {
-  runApp(const ComeloApp());
-}
-
-class ComeloApp extends StatelessWidget {
-  const ComeloApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
-    return MaterialApp(
-      title: 'Comelo',
-      theme: comeloTheme(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      // English first: it is the fallback for unsupported locales.
-      supportedLocales: const [Locale('en'), Locale('it')],
-      home: UseSoonScreen(places: mockPlaces, items: mockItems(now), now: now),
-    );
-  }
+  WidgetsFlutterBinding.ensureInitialized();
+  final container = ProviderContainer();
+  unawaited(container.read(sessionProvider.notifier).restore());
+  runApp(
+    UncontrolledProviderScope(container: container, child: const ComeloApp()),
+  );
 }
