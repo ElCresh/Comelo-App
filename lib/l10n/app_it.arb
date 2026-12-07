@@ -1,0 +1,18 @@
+{
+  "@@locale": "it",
+  "useSoonTitle": "Da usare presto",
+  "wholePantry": "Tutta la dispensa",
+  "showcaseEmpty": "Niente da consumare a breve",
+  "expired": "Scaduto",
+  "today": "Oggi",
+  "tomorrow": "Domani",
+  "inDays": "{count, plural, =1{tra 1 giorno} other{tra {count} giorni}}",
+  "noDate": "Senza data",
+  "searchHint": "Cerca un prodotto…",
+  "actionUsedUp": "Consumato",
+  "actionUseSome": "Usane una parte",
+  "actionThrownAway": "Buttato",
+  "actionMove": "Sposta",
+  "actionEdit": "Modifica",
+  "searchNoResults": "Nessun prodotto trovato"
+}

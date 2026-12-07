@@ -1,10 +1,10 @@
-# Entro App
+# Comelo App
 
-Mobile app for Entro, an open source, self-hosted pantry and food expiry manager.
+Mobile app for Comelo, an open source, self-hosted pantry and food expiry manager.
 
 Built with Flutter. Android is the published target; iOS is built but not distributed.
 
-- Android application ID / iOS bundle ID: `com.andreacrescentini.entro`
+- Android application ID / iOS bundle ID: `com.andreacrescentini.comelo`
 
 ## Requirements
 
