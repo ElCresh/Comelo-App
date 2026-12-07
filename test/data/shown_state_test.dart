@@ -212,5 +212,76 @@ void main() {
       await subscription.cancel();
       await next.cancel();
     });
+
+    test('a sync step shows no state between its writes', () async {
+      await store.enqueue(
+        home,
+        op(30, 'item.consume', {'item_id': id(20), 'count': 2}),
+      );
+      final counts = <int>[];
+      final subscription = watchShownState(
+        store,
+        home,
+        clock: () => DateTime.utc(2026, 12, 6, 9),
+      ).listen((state) => counts.add(state.items.single.count));
+      await pumpEventQueue();
+      expect(counts, [4]);
+
+      // The server consumed 2: the operation leaves the queue and the item
+      // becomes 4 in the same step.
+      await store.commitSync(
+        home,
+        droppedOperationIds: [id(30)],
+        changes: SyncChangesData(
+          places: const [],
+          products: const [],
+          items: [item(20, productId: 10, placeId: 1, count: 4)],
+          productAliases: const [],
+          deletedPlaceIds: const [],
+        ),
+        cursor: 2,
+      );
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
+
+      expect(counts.toSet(), {4});
+      expect(counts.length, greaterThan(1));
+      expect(await store.pending(home), isEmpty);
+      expect(await store.cursor(home), 2);
+
+      await subscription.cancel();
+    });
+
+    test(
+      'a read made during a sync step sees it whole or not at all',
+      () async {
+        await store.enqueue(
+          home,
+          op(30, 'item.consume', {'item_id': id(20), 'count': 2}),
+        );
+
+        final step = store.commitSync(
+          home,
+          droppedOperationIds: [id(30)],
+          changes: SyncChangesData(
+            places: const [],
+            products: const [],
+            items: [item(20, productId: 10, placeId: 1, count: 4)],
+            productAliases: const [],
+            deletedPlaceIds: const [],
+          ),
+          cursor: 2,
+        );
+        final seen = <int>[];
+        for (var n = 0; n < 20; n++) {
+          final (:server, :queue) = await store.stateAndQueue(home);
+          seen.add(shownState(server, queue, now: now).items.single.count);
+        }
+        await step;
+
+        expect(seen.toSet(), {4});
+      },
+    );
   });
 }

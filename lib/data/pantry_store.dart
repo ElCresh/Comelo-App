@@ -326,6 +326,46 @@ class PantryStore {
     return row?.cursor;
   }
 
+  /// The server state and the whole queue of a household, read together in
+  /// one transaction.
+  Future<({SyncState server, List<PendingOperation> queue})> stateAndQueue(
+    String householdId,
+  ) => _db.transaction(
+    () async => (
+      server: await serverState(householdId),
+      queue: await pending(householdId, limit: null),
+    ),
+  );
+
+  /// Stores one sync step in one transaction: drops the operations the
+  /// server answered, applies [changes] or replaces the state with
+  /// [snapshot] (at most one of them), saves [cursor] and rewrites the
+  /// queue with [aliases]. Watchers see the state before or after the
+  /// step, never in between.
+  Future<void> commitSync(
+    String householdId, {
+    required Iterable<String> droppedOperationIds,
+    SyncChangesData? changes,
+    SyncState? snapshot,
+    required int cursor,
+    List<ProductAliasRow> aliases = const [],
+  }) {
+    if (changes != null && snapshot != null) {
+      throw ArgumentError('Give changes or a snapshot, not both');
+    }
+    return _db.transaction(() async {
+      await dropPending(droppedOperationIds);
+      if (snapshot != null) {
+        await replaceServerState(householdId, snapshot, cursor);
+      } else if (changes != null) {
+        await applyChanges(householdId, changes, cursor);
+      } else {
+        await _saveCursor(householdId, cursor);
+      }
+      await remapPending(householdId, aliases);
+    });
+  }
+
   /// Emits when the server state or the queue of any household changes,
   /// and once on listen.
   Stream<void> watchChanges() => _db

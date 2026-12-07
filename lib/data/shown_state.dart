@@ -32,7 +32,6 @@ Stream<SyncState> watchShownState(
   String householdId, {
   DateTime Function() clock = DateTime.now,
 }) => store.watchChanges().asyncMap((_) async {
-  final server = await store.serverState(householdId);
-  final queue = await store.pending(householdId, limit: null);
+  final (:server, :queue) = await store.stateAndQueue(householdId);
   return shownState(server, queue, now: clock().toUtc().toIso8601String());
 });

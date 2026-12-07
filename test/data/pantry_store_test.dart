@@ -402,6 +402,120 @@ void main() {
     }
     expect(await store.ownerUserId(), isNull);
   });
+
+  group('commitSync', () {
+    test('drops answered operations, applies changes and remaps', () async {
+      await store.replaceServerState(home, homeState(), 41);
+      await store.enqueue(
+        home,
+        op(30, 'item.consume', {'item_id': id(20), 'count': 1}),
+      );
+      await store.enqueue(
+        home,
+        op(31, 'product.update', {'product_id': id(14), 'name': 'Milk'}),
+      );
+
+      await store.commitSync(
+        home,
+        droppedOperationIds: [id(30)],
+        changes: SyncChangesData(
+          places: const [],
+          products: const [],
+          items: [item(20, productId: 10, placeId: 1, count: 1)],
+          productAliases: [
+            ProductAliasRow(oldProductId: id(14), productId: id(10)),
+          ],
+          deletedPlaceIds: const [],
+        ),
+        cursor: 42,
+        aliases: [ProductAliasRow(oldProductId: id(14), productId: id(10))],
+      );
+
+      final (:server, :queue) = await store.stateAndQueue(home);
+      expect(server.items.firstWhere((i) => i.id == id(20)).count, 1);
+      expect(server.productAliases.map((a) => a.oldProductId), [
+        id(12),
+        id(14),
+      ]);
+      expect(queue.single.id, id(31));
+      expect(queue.single.data['product_id'], id(10));
+      expect(await store.cursor(home), 42);
+    });
+
+    test('replaces the state with a snapshot', () async {
+      await store.replaceServerState(home, homeState(), 41);
+      final next = SyncState(places: [place(4, 'Freezer', 0)]);
+
+      await store.commitSync(
+        home,
+        droppedOperationIds: const [],
+        snapshot: next,
+        cursor: 50,
+      );
+
+      expect((await store.serverState(home)).toJson(), next.toJson());
+      expect(await store.cursor(home), 50);
+    });
+
+    test('saves the cursor alone when nothing changed', () async {
+      await store.replaceServerState(home, homeState(), 41);
+      await store.commitSync(home, droppedOperationIds: const [], cursor: 45);
+      expect(await store.cursor(home), 45);
+      expect((await store.serverState(home)).toJson(), homeState().toJson());
+    });
+
+    test('writes nothing if a part of the step fails', () async {
+      await store.replaceServerState(home, homeState(), 41);
+      await store.enqueue(
+        home,
+        op(30, 'item.consume', {'item_id': id(20), 'count': 1}),
+      );
+
+      await expectLater(
+        store.commitSync(
+          'aaaaaaaa-0000-4000-8000-000000000099',
+          droppedOperationIds: [id(30)],
+          snapshot: SyncState(),
+          cursor: 1,
+        ),
+        throwsStateError,
+      );
+
+      expect(await store.pending(home), hasLength(1));
+    });
+
+    test('refuses changes and a snapshot together', () {
+      expect(
+        () => store.commitSync(
+          home,
+          droppedOperationIds: const [],
+          changes: SyncChangesData(
+            places: const [],
+            products: const [],
+            items: const [],
+            productAliases: const [],
+            deletedPlaceIds: const [],
+          ),
+          snapshot: SyncState(),
+          cursor: 1,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  test('stateAndQueue reads the state and the whole queue', () async {
+    await store.replaceServerState(home, homeState(), 41);
+    for (var n = 0; n < 3; n++) {
+      await store.enqueue(
+        home,
+        op(30 + n, 'item.consume', {'item_id': id(20), 'count': 1}),
+      );
+    }
+    final (:server, :queue) = await store.stateAndQueue(home);
+    expect(server.toJson(), homeState().toJson());
+    expect(queue.map((o) => o.id), [id(30), id(31), id(32)]);
+  });
 }
 
 const settings = AppSettings(
