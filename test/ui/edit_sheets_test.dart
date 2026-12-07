@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show FileSystemException;
 
 import 'package:comelo/account/session.dart';
 import 'package:comelo/account/token_store.dart';
@@ -7,6 +8,7 @@ import 'package:comelo/data/account_models.dart';
 import 'package:comelo/data/database.dart';
 import 'package:comelo/data/pantry_store.dart';
 import 'package:comelo/l10n/app_localizations.dart';
+import 'package:comelo/pantry/actions.dart';
 import 'package:comelo/providers.dart';
 import 'package:comelo/sync/engine/sync_engine.dart';
 import 'package:comelo/sync/rules/state.dart';
@@ -154,6 +156,18 @@ class _FakeAccountApi implements AccountApi {
   ];
 }
 
+/// Pantry actions that fail for a reason other than a changed row, such as
+/// a full disk.
+class _FailingActions implements PantryActions {
+  int calls = 0;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    calls++;
+    return Future<List<String>>.error(const FileSystemException('disk full'));
+  }
+}
+
 /// Lets the database answer, then the screen draw what it answered.
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 20; i++) {
@@ -177,6 +191,7 @@ void main() {
     double scale = 1,
     Size size = const Size(390, 844),
     SyncState? initial,
+    List<Override> overrides = const [],
   }) async {
     // The order of numeric dates follows the device, not the app language.
     tester.platformDispatcher.localeTestValue = device;
@@ -205,6 +220,7 @@ void main() {
           accountApiProvider.overrideWithValue(_FakeAccountApi()),
           tokenStoreProvider.overrideWithValue(tokens),
           clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 7, 10)),
+          ...overrides,
         ],
         child: MaterialApp(
           theme: comeloTheme(),
@@ -674,6 +690,74 @@ void main() {
         isSemantics(isSelected: false),
       );
       handle.dispose();
+    });
+  });
+
+  group('when an action fails', () {
+    bool enabled(WidgetTester tester, Finder finder) =>
+        tester.widget<ComeloRaisedButton>(finder).onPressed != null;
+
+    testSheet('a failure other than a changed row leaves the sheets usable', (
+      tester,
+    ) async {
+      final failing = _FailingActions();
+      await start(
+        tester,
+        overrides: [pantryActionsProvider.overrideWithValue(failing)],
+      );
+      await tapAndSettle(tester, onShelf('Butter'));
+      await tapAndSettle(tester, button('Used up'));
+      expect(failing.calls, 1);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ItemSheet), findsOneWidget);
+      expect(enabled(tester, button('Used up')), isTrue);
+
+      await tapAndSettle(tester, button('Edit'));
+      await type(tester, 'Day', '11/12/2026');
+      await tapAndSettle(tester, button('Save'));
+      expect(failing.calls, 2);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(EditItemSheet), findsOneWidget);
+      expect(enabled(tester, button('Save')), isTrue);
+
+      await tapAndSettle(tester, productLink());
+      await type(tester, 'Brand', 'Other');
+      await tapAndSettle(tester, productButton('Save'));
+      expect(failing.calls, 3);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(EditProductSheet), findsOneWidget);
+      expect(enabled(tester, productButton('Save')), isTrue);
+    });
+
+    testSheet('removing the active household closes the open sheets', (
+      tester,
+    ) async {
+      await start(tester);
+      await editProduct(tester, 'Butter');
+      expect(find.byType(EditProductSheet), findsOneWidget);
+      expect(find.byType(EditItemSheet), findsOneWidget);
+
+      await tester.runAsync(() => store.replaceHouseholds(const []));
+      await settle(tester);
+
+      expect(find.byType(EditProductSheet), findsNothing);
+      expect(find.byType(EditItemSheet), findsNothing);
+      expect(find.byType(ItemSheet), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testSheet('removing the active household closes the item sheet', (
+      tester,
+    ) async {
+      await start(tester);
+      await tapAndSettle(tester, onShelf('Butter'));
+      expect(find.byType(ItemSheet), findsOneWidget);
+
+      await tester.runAsync(() => store.replaceHouseholds(const []));
+      await settle(tester);
+
+      expect(find.byType(ItemSheet), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -15,6 +15,7 @@ import '../widgets/item_sheet.dart';
 import '../widgets/note_field.dart';
 import '../widgets/paper_sheet.dart';
 import '../widgets/shape_picker.dart';
+import '../widgets/sheet_state.dart';
 
 /// Opens the form of the product [productId], which applies to all its
 /// packages.
@@ -50,7 +51,8 @@ String? _optional(TextEditingController controller) {
 /// A field checked before saving: the value to send, or the error to show.
 typedef _Checked<T> = ({T value, String? error});
 
-class _EditProductSheetState extends ConsumerState<EditProductSheet> {
+class _EditProductSheetState extends ConsumerState<EditProductSheet>
+    with SheetState<EditProductSheet> {
   ProductRow? _start;
   final _name = TextEditingController();
   final _brand = TextEditingController();
@@ -62,8 +64,6 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet> {
   /// The shape picked; null while the one of the product stands.
   PackageShape? _shape;
   bool _showErrors = false;
-  bool _busy = false;
-  bool _closed = false;
 
   @override
   void dispose() {
@@ -88,12 +88,6 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet> {
     _barcode.text = product.barcode ?? '';
     _typicalDays.text = product.typicalShelfLifeDays?.toString() ?? '';
     _openedDays.text = product.openedShelfLifeDays?.toString() ?? '';
-  }
-
-  void _close() {
-    if (_closed || !mounted) return;
-    _closed = true;
-    Navigator.of(context).pop();
   }
 
   _Checked<String> _checkName(AppLocalizations l10n) {
@@ -143,7 +137,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet> {
 
   Future<void> _save() async {
     final start = _start;
-    if (start == null || _busy) return;
+    if (start == null || busy) return;
     final l10n = AppLocalizations.of(context)!;
     final name = _checkName(l10n);
     final brand = _checkText(l10n, _brand, 'brand');
@@ -177,15 +171,15 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet> {
           ? null
           : Field(shape),
     );
-    setState(() => _busy = true);
-    await ref.read(pantryActionsProvider).updateProduct(start.id, changes);
-    _close();
+    final outcome = await runAction((a) => a.updateProduct(start.id, changes));
+    // After an unexpected failure the form stays, usable again.
+    if (outcome != SheetActionOutcome.failed) closeSheet();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final householdId = ref.watch(activeHouseholdProvider).valueOrNull?.id;
+    final householdId = watchHouseholdId();
     final shown = householdId == null
         ? null
         : ref.watch(shownStateProvider(householdId)).valueOrNull;
@@ -193,11 +187,11 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet> {
         .where((p) => p.id == widget.productId)
         .firstOrNull;
     if (shown != null && product == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _close());
+      WidgetsBinding.instance.addPostFrameCallback((_) => closeSheet());
     }
     if (_start == null && product != null) _startFrom(product);
     final start = _start;
-    final enabled = !_busy;
+    final enabled = !busy;
     String? error(_Checked<Object?> checked) =>
         _showErrors ? checked.error : null;
 
@@ -272,7 +266,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet> {
           SheetPair(
             first: ComeloRaisedButton(
               label: l10n.cancel,
-              onPressed: enabled ? _close : null,
+              onPressed: enabled ? closeSheet : null,
             ),
             second: ComeloRaisedButton(
               label: l10n.save,

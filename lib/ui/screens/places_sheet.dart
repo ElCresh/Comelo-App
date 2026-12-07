@@ -15,6 +15,7 @@ import '../widgets/item_sheet.dart';
 import '../widgets/note_field.dart';
 import '../widgets/paper_sheet.dart';
 import '../widgets/place_tag.dart';
+import '../widgets/sheet_state.dart';
 
 /// Opens the places of the household: their order on the pad, their names
 /// and types, a new place.
@@ -34,14 +35,14 @@ class PlacesSheet extends ConsumerStatefulWidget {
   ConsumerState<PlacesSheet> createState() => _PlacesSheetState();
 }
 
-class _PlacesSheetState extends ConsumerState<PlacesSheet> {
+class _PlacesSheetState extends ConsumerState<PlacesSheet>
+    with SheetState<PlacesSheet> {
   final _name = TextEditingController();
 
   /// The place open for editing, [_newPlace] for a new one, else null.
   String? _editing;
   PlaceType _type = PlaceType.other;
   bool _showErrors = false;
-  bool _busy = false;
 
   /// The order of a drag, kept until the shown state follows it.
   List<String>? _order;
@@ -74,16 +75,14 @@ class _PlacesSheetState extends ConsumerState<PlacesSheet> {
   }
 
   Future<void> _save(Place? place) async {
-    if (_busy) return;
+    if (busy) return;
     final l10n = AppLocalizations.of(context)!;
     if (_nameError(l10n) != null) {
       setState(() => _showErrors = true);
       return;
     }
     final name = _name.text.trim();
-    final actions = ref.read(pantryActionsProvider);
-    setState(() => _busy = true);
-    try {
+    final outcome = await runAction((actions) async {
       if (place == null) {
         await actions.createPlace(name, _type);
       } else {
@@ -93,26 +92,24 @@ class _PlacesSheetState extends ConsumerState<PlacesSheet> {
           type: _type == place.type ? null : _type,
         );
       }
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-        _closeEditor();
-      }
-    }
+    });
+    _afterEdit(outcome);
   }
 
   Future<void> _delete(Place place) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await ref.read(pantryActionsProvider).deletePlace(place.id);
-    } on StateError {
-      // Something was put in it meanwhile: it stays.
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
+    // A place that something was put in meanwhile stays (invalid).
+    _afterEdit(await runAction((actions) => actions.deletePlace(place.id)));
+  }
+
+  /// Closes the editor once its action is queued or can no longer be; after
+  /// an unexpected failure it stays open, usable again.
+  void _afterEdit(SheetActionOutcome outcome) {
+    if (!mounted) return;
+    switch (outcome) {
+      case SheetActionOutcome.done || SheetActionOutcome.invalid:
         _closeEditor();
-      }
+      case SheetActionOutcome.failed || SheetActionOutcome.skipped:
+        break;
     }
   }
 
@@ -157,7 +154,7 @@ class _PlacesSheetState extends ConsumerState<PlacesSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final householdId = ref.watch(activeHouseholdProvider).valueOrNull?.id;
+    final householdId = watchHouseholdId();
     final shown = householdId == null
         ? null
         : ref.watch(shownStateProvider(householdId)).valueOrNull;
@@ -186,7 +183,7 @@ class _PlacesSheetState extends ConsumerState<PlacesSheet> {
       name: _name,
       type: _type,
       nameError: _showErrors ? _nameError(l10n) : null,
-      enabled: !_busy,
+      enabled: !busy,
       onNameChanged: (_) {
         if (_showErrors) setState(() {});
       },
@@ -263,7 +260,7 @@ class _PlacesSheetState extends ConsumerState<PlacesSheet> {
           const SizedBox(height: 10),
           ComeloRaisedButton(
             label: l10n.placeNew,
-            onPressed: _busy ? null : () => _edit(null),
+            onPressed: busy ? null : () => _edit(null),
           ),
         ],
       ],

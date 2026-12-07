@@ -20,6 +20,7 @@ import 'note_field.dart';
 import 'package_item.dart' show urgencyColor;
 import 'paper_sheet.dart';
 import 'pinned_note.dart';
+import 'sheet_state.dart';
 
 /// Opens the editing of [row] from its sheet; [context] is the sheet's.
 typedef ItemEditor = void Function(BuildContext context, PantryItem row);
@@ -64,29 +65,16 @@ class RowSheetData {
 
 /// A sheet about one row of the pantry that follows the row as the shown
 /// state changes (a sync, an action of another device) and closes when the
-/// row is gone.
-mixin RowSheetState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+/// row or its household is gone.
+mixin RowSheetState<T extends ConsumerStatefulWidget> on SheetState<T> {
   /// The row the sheet was opened on.
   PantryItem get openedRow;
 
   late PantryItem _row = openedRow;
-  bool _closed = false;
-  ModalRoute<Object?>? _route;
-  NavigatorState? _navigator;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _route = ModalRoute.of(context);
-    _navigator = Navigator.maybeOf(context);
-  }
-
-  /// The navigator of the sheet, to open what comes after it.
-  NavigatorState get navigator => _navigator!;
 
   /// The row and what goes with it; call it in `build`.
   RowSheetData watchRow() {
-    final householdId = ref.watch(activeHouseholdProvider).valueOrNull?.id;
+    final householdId = watchHouseholdId();
     final shown = householdId == null
         ? null
         : ref.watch(shownStateProvider(householdId)).valueOrNull;
@@ -114,32 +102,19 @@ mixin RowSheetState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     );
   }
 
-  /// Closes the sheet, and any dialog open on it; once only.
-  void closeSheet() {
-    final route = _route;
-    final navigator = _navigator;
-    if (_closed || route == null || navigator == null || !route.isActive) {
-      return;
-    }
-    _closed = true;
-    navigator.popUntil((r) => r == route);
-    navigator.pop();
-  }
-
   /// Runs [action] with the pantry actions, then closes the sheet. A row
   /// changed meanwhile by a sync can no longer take the action: the pantry
-  /// then shows what is left of it.
+  /// then shows what is left of it. After any other failure the sheet stays
+  /// open, usable again.
   Future<void> act(
     Future<List<String>> Function(PantryActions a) action,
   ) async {
-    if (_closed) return;
-    final actions = ref.read(pantryActionsProvider);
-    try {
-      await action(actions);
-    } on StateError {
-      // The row is gone or changed; nothing to queue.
+    switch (await runAction(action)) {
+      case SheetActionOutcome.done || SheetActionOutcome.invalid:
+        closeSheet();
+      case SheetActionOutcome.failed || SheetActionOutcome.skipped:
+        break;
     }
-    closeSheet();
   }
 }
 
@@ -157,20 +132,14 @@ class ItemSheet extends ConsumerStatefulWidget {
 }
 
 class _ItemSheetState extends ConsumerState<ItemSheet>
-    with RowSheetState<ItemSheet> {
+    with SheetState<ItemSheet>, RowSheetState<ItemSheet> {
   int _count = 1;
-  bool _busy = false;
 
   @override
   PantryItem get openedRow => widget.row;
 
-  Future<void> _run(
-    Future<List<String>> Function(PantryActions a) action,
-  ) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    await act(action);
-  }
+  Future<void> _run(Future<List<String>> Function(PantryActions a) action) =>
+      act(action);
 
   Future<void> _useSome(RowSheetData data) async {
     final answer = await showDialog<_ShelfLife>(
@@ -218,7 +187,7 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
     final data = watchRow();
     final row = data.row;
     final count = _count.clamp(1, row.count);
-    final enabled = !_busy;
+    final enabled = !busy;
     VoidCallback? when(VoidCallback action) => enabled ? action : null;
     final onEdit = widget.onEdit;
 

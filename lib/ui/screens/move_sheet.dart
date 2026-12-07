@@ -11,6 +11,7 @@ import '../widgets/item_sheet.dart';
 import '../widgets/paper_sheet.dart';
 import '../widgets/pinned_note.dart';
 import '../widgets/place_tag.dart';
+import '../widgets/sheet_state.dart';
 
 /// Opens the sheet that moves [count] packages of [row] to another place.
 /// A tap on a place moves them at once and closes the sheet.
@@ -36,18 +37,14 @@ class MoveSheet extends ConsumerStatefulWidget {
 }
 
 class _MoveSheetState extends ConsumerState<MoveSheet>
-    with RowSheetState<MoveSheet> {
+    with SheetState<MoveSheet>, RowSheetState<MoveSheet> {
   late int _count = widget.count;
-  bool _busy = false;
 
   @override
   PantryItem get openedRow => widget.row;
 
-  Future<void> _moveTo(PantryItem row, int count, Place place) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    await act((a) => a.move(row, count, place.id));
-  }
+  Future<void> _moveTo(PantryItem row, int count, Place place) =>
+      act((a) => a.move(row, count, place.id));
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +86,7 @@ class _MoveSheetState extends ConsumerState<MoveSheet>
             PlaceTag(
               key: ValueKey('move-to-${place.id}'),
               place: place,
-              onTap: _busy ? null : () => _moveTo(row, count, place),
+              onTap: busy ? null : () => _moveTo(row, count, place),
             ),
             const SizedBox(height: 10),
           ],

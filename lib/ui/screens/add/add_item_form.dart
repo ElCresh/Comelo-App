@@ -18,6 +18,7 @@ import '../../widgets/note_field.dart';
 import '../../widgets/paper_sheet.dart';
 import '../../widgets/place_tag.dart';
 import '../../widgets/shape_picker.dart';
+import '../../widgets/sheet_state.dart';
 
 /// The product chosen on the add screen.
 sealed class AddChoice {
@@ -82,7 +83,8 @@ String? _optional(TextEditingController controller) {
   return text.isEmpty ? null : text;
 }
 
-class _AddItemFormState extends ConsumerState<AddItemForm> {
+class _AddItemFormState extends ConsumerState<AddItemForm>
+    with SheetState<AddItemForm> {
   late final _name = TextEditingController(text: _newChoice?.name ?? '');
   late final _brand = TextEditingController(text: _newChoice?.brand ?? '');
   int _count = 1;
@@ -94,7 +96,6 @@ class _AddItemFormState extends ConsumerState<AddItemForm> {
   /// The shape picked by hand; null leaves it to the server.
   PackageShape? _shape;
   bool _showErrors = false;
-  bool _busy = false;
 
   NewProductChoice? get _newChoice => switch (widget.choice) {
     final NewProductChoice c => c,
@@ -126,7 +127,7 @@ class _AddItemFormState extends ConsumerState<AddItemForm> {
 
   Future<void> _add() async {
     final placeId = _placeId;
-    if (_busy || placeId == null) return;
+    if (busy || placeId == null) return;
     final l10n = AppLocalizations.of(context)!;
     final expiry = _expiry;
     if (expiry == null ||
@@ -135,9 +136,7 @@ class _AddItemFormState extends ConsumerState<AddItemForm> {
       setState(() => _showErrors = true);
       return;
     }
-    setState(() => _busy = true);
-    final actions = ref.read(pantryActionsProvider);
-    try {
+    final outcome = await runAction((actions) async {
       switch (widget.choice) {
         case CatalogChoice(:final match):
           await actions.addItem(
@@ -160,21 +159,23 @@ class _AddItemFormState extends ConsumerState<AddItemForm> {
             expiry: expiry,
           );
       }
-    } on StateError {
-      // The household is gone meanwhile; there is nothing to add to.
-      if (mounted) Navigator.of(context).pop(false);
-      return;
-    } finally {
-      // The form stays usable whatever the actions did.
-      if (mounted) setState(() => _busy = false);
+    });
+    switch (outcome) {
+      case SheetActionOutcome.done:
+        closeSheet(true);
+      case SheetActionOutcome.invalid:
+        // The household is gone meanwhile; there is nothing to add to.
+        closeSheet(false);
+      case SheetActionOutcome.failed || SheetActionOutcome.skipped:
+        // The form stays, usable again.
+        break;
     }
-    if (mounted) Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final householdId = ref.watch(activeHouseholdProvider).valueOrNull?.id;
+    final householdId = watchHouseholdId();
     final shown = householdId == null
         ? null
         : ref.watch(shownStateProvider(householdId)).valueOrNull;
@@ -182,7 +183,7 @@ class _AddItemFormState extends ConsumerState<AddItemForm> {
     if (shown != null && _placeId == null && places.isNotEmpty) {
       _placeId = _proposed(shown, places);
     }
-    final enabled = !_busy;
+    final enabled = !busy;
     final choice = widget.choice;
     final barcode = _newChoice?.barcode;
 

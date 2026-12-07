@@ -15,6 +15,7 @@ import '../widgets/item_sheet.dart';
 import '../widgets/note_field.dart';
 import '../widgets/paper_sheet.dart';
 import '../widgets/pinned_note.dart';
+import '../widgets/sheet_state.dart';
 import 'edit_product_sheet.dart';
 
 /// Opens the form that changes the packages of [row]: their expiry and,
@@ -56,14 +57,13 @@ ExpiryInput _expiryOf(ItemRow item) {
 String _isoDate(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
 
 class _EditItemSheetState extends ConsumerState<EditItemSheet>
-    with RowSheetState<EditItemSheet> {
+    with SheetState<EditItemSheet>, RowSheetState<EditItemSheet> {
   /// The item the form started from; null until the shown state is read.
   ItemRow? _start;
   ExpiryInput? _expiry;
   final _openedOn = TextEditingController();
   final _openedDays = TextEditingController();
   bool _showErrors = false;
-  bool _busy = false;
 
   @override
   PantryItem get openedRow => widget.row;
@@ -103,7 +103,7 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
 
   Future<void> _save(PantryItem row) async {
     final start = _start;
-    if (start == null || _busy) return;
+    if (start == null || busy) return;
     final expiry = _expiry;
     final opened = start.openedOn != null;
     final openedOn = _openedOnText;
@@ -122,7 +122,6 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
       if (iso != start.openedOn) newOpenedOn = iso;
       if (days.days != start.openedShelfLifeDays) newDays = Field(days.days);
     }
-    setState(() => _busy = true);
     await act(
       (a) => a.updateItem(
         row,
@@ -150,7 +149,7 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
       ?here?.name,
       if (row.opened) l10n.openedTag,
     ].join('  ·  ');
-    final enabled = !_busy;
+    final enabled = !busy;
 
     return PaperSheet(
       children: [
