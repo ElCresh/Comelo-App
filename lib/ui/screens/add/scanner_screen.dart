@@ -161,7 +161,10 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     final l10n = AppLocalizations.of(context)!;
     final problem = _problem;
     return Scaffold(
-      backgroundColor: ComeloColors.woodDarkBottom,
+      backgroundColor: Color.alphaBlend(
+        context.palette.woodVeil,
+        ComeloColors.woodDarkBottom,
+      ),
       appBar: _BarWithClose(title: l10n.scannerTitle),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -362,9 +365,9 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
     decoration: BoxDecoration(
-      color: ComeloColors.label,
+      color: context.palette.label,
       borderRadius: BorderRadius.circular(ComeloRadii.label),
-      border: Border.all(color: ComeloColors.labelBorder),
+      border: Border.all(color: context.palette.labelBorder),
       boxShadow: [ComeloShadows.raised.toBoxShadow()],
     ),
     child: child,
@@ -388,7 +391,7 @@ class _CodeRead extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.check_circle, size: 18, color: ComeloColors.ink),
+              Icon(Icons.check_circle, size: 18, color: context.palette.ink),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
@@ -413,7 +416,7 @@ class _CodeRead extends StatelessWidget {
           Text(
             l10n.scannerOpening,
             textAlign: TextAlign.center,
-            style: bodyStyle(color: ComeloColors.inkMuted, size: 13),
+            style: bodyStyle(color: context.palette.inkMuted, size: 13),
           ),
         ],
       ),
@@ -441,10 +444,10 @@ class _Problem extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.no_photography_outlined,
                 size: 32,
-                color: ComeloColors.ink,
+                color: context.palette.ink,
               ),
               const SizedBox(height: 8),
               Text(

@@ -21,12 +21,12 @@ const Map<PackageShape, Color> packageColors = {
 };
 
 /// Colour of the expiry text for an urgency.
-Color urgencyColor(Urgency urgency) => switch (urgency) {
+Color urgencyColor(ComeloPalette palette, Urgency urgency) => switch (urgency) {
   Urgency.expired => ComeloColors.expired,
-  Urgency.today || Urgency.tomorrow => ComeloColors.urgent,
-  Urgency.soon => ComeloColors.soon,
-  Urgency.later => ComeloColors.ink,
-  Urgency.none => ComeloColors.inkMuted,
+  Urgency.today || Urgency.tomorrow => palette.urgent,
+  Urgency.soon => palette.soon,
+  Urgency.later => palette.ink,
+  Urgency.none => palette.inkMuted,
 };
 
 /// A package standing on the shelf: the drawing of its packaging with a
@@ -194,12 +194,13 @@ class _PaperLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final expired = urgency == Urgency.expired;
+    final palette = context.palette;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: ComeloColors.label,
+        color: palette.label,
         borderRadius: BorderRadius.circular(ComeloRadii.label),
         border: Border.all(
-          color: expired ? ComeloColors.expired : ComeloColors.labelBorder,
+          color: expired ? ComeloColors.expired : palette.labelBorder,
           width: expired ? 1.2 : 1,
         ),
         boxShadow: const [
@@ -220,14 +221,14 @@ class _PaperLabel extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: handStyle(color: ComeloColors.ink, size: 13),
+              style: handStyle(color: palette.ink, size: 13),
             ),
             Text(
               due,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: handStyle(color: urgencyColor(urgency), size: 13),
+              style: handStyle(color: urgencyColor(palette, urgency), size: 13),
             ),
           ],
         ),

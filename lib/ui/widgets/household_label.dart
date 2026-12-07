@@ -39,12 +39,12 @@ class HouseholdLabel extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 56),
             padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
             decoration: BoxDecoration(
-              color: active ? ComeloColors.postit : ComeloColors.label,
+              color: active ? ComeloColors.postit : context.palette.label,
               borderRadius: BorderRadius.circular(ComeloRadii.label),
               border: Border.all(
                 color: active
                     ? ComeloColors.shelfBrass
-                    : ComeloColors.labelBorder,
+                    : context.palette.labelBorder,
               ),
               boxShadow: const [
                 BoxShadow(
@@ -59,21 +59,21 @@ class HouseholdLabel extends StatelessWidget {
                 Expanded(
                   child: Text(
                     name,
-                    style: handStyle(color: ComeloColors.ink, size: 24),
+                    style: handStyle(color: context.palette.ink, size: 24),
                   ),
                 ),
                 if (active) ...[
-                  const Icon(Icons.check, size: 20, color: ComeloColors.ink),
+                  Icon(Icons.check, size: 20, color: context.palette.ink),
                   const SizedBox(width: 4),
                   Text(
                     activeText,
                     style: bodyStyle(size: 13, weight: FontWeight.w600),
                   ),
                 ] else
-                  const Icon(
+                  Icon(
                     Icons.chevron_right,
                     size: 22,
-                    color: ComeloColors.inkMuted,
+                    color: context.palette.inkMuted,
                   ),
               ],
             ),

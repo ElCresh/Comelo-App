@@ -1,4 +1,3 @@
-import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -67,7 +66,7 @@ class _MoveSheetState extends ConsumerState<MoveSheet>
       children: [
         SheetTitle(l10n.actionMove),
         const SizedBox(height: 4),
-        Text(details, style: bodyStyle(color: ComeloColors.inkMuted)),
+        Text(details, style: bodyStyle(color: context.palette.inkMuted)),
         if (row.count > 1) ...[
           const SizedBox(height: 16),
           CountStepper(

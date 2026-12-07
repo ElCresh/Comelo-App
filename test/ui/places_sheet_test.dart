@@ -374,7 +374,8 @@ void main() {
   testWidgets('"Other" is plain cardboard, told apart from the fridge', (
     tester,
   ) async {
-    List<Color> gradientOf(PlaceType type) => placeLabelGradient(type)!;
+    List<Color> gradientOf(PlaceType type) =>
+        placeLabelGradient(ComeloPalette.day, type)!;
 
     expect(gradientOf(PlaceType.fridge), [
       ComeloColors.label,
@@ -384,12 +385,18 @@ void main() {
       Color.lerp(ComeloColors.packageBox, ComeloColors.label, 0.35),
       ComeloColors.packageBox,
     ]);
-    expect(placeEdge(PlaceType.fridge), ComeloColors.labelBorder);
     expect(
-      placeEdge(PlaceType.other),
+      placeEdge(ComeloPalette.day, PlaceType.fridge),
+      ComeloColors.labelBorder,
+    );
+    expect(
+      placeEdge(ComeloPalette.day, PlaceType.other),
       Color.lerp(ComeloColors.packageBox, ComeloColors.shelfEdgeDark, 0.3),
     );
-    expect(placeTextColor(PlaceType.other), ComeloColors.ink);
+    expect(
+      placeTextColor(ComeloPalette.day, PlaceType.other),
+      ComeloColors.ink,
+    );
 
     List<Color> drawn(Finder of) => [
       for (final box in tester.widgetList<DecoratedBox>(

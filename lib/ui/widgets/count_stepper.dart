@@ -54,7 +54,7 @@ class CountStepper extends StatelessWidget {
       if (max case final max?)
         Text(
           l10n.countOfMax(max),
-          style: bodyStyle(color: ComeloColors.inkMuted),
+          style: bodyStyle(color: context.palette.inkMuted),
         ),
     ];
     final title = label ?? l10n.packages;
@@ -114,10 +114,10 @@ class _CarvedValue extends StatelessWidget {
           borderRadius: radius,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: ComeloColors.label,
+              color: context.palette.label,
               borderRadius: radius,
               border: Border.all(
-                color: ComeloColors.ink.withValues(alpha: 0.45),
+                color: context.palette.ink.withValues(alpha: 0.45),
               ),
             ),
             child: Stack(

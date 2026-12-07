@@ -109,12 +109,12 @@ class _ShapeTile extends StatelessWidget {
         width: width,
         padding: const EdgeInsets.fromLTRB(2, 6, 2, 4),
         decoration: BoxDecoration(
-          color: selected ? ComeloColors.postit : ComeloColors.label,
+          color: selected ? ComeloColors.postit : context.palette.label,
           borderRadius: BorderRadius.circular(ComeloRadii.label + 1),
           border: Border.all(
             color: selected
                 ? ComeloColors.shelfBrass
-                : ComeloColors.labelBorder,
+                : context.palette.labelBorder,
             width: selected ? 1.5 : 1,
           ),
           boxShadow: [

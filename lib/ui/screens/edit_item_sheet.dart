@@ -1,4 +1,3 @@
-import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -155,7 +154,7 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
       children: [
         SheetTitle(l10n.editItemTitle),
         const SizedBox(height: 4),
-        Text(details, style: bodyStyle(color: ComeloColors.inkMuted)),
+        Text(details, style: bodyStyle(color: context.palette.inkMuted)),
         if (start != null) ...[
           const SizedBox(height: 16),
           ExpiryField(
@@ -165,7 +164,7 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
           ),
           if (start.openedOn != null) ...[
             const SizedBox(height: 16),
-            const Divider(height: 1, color: ComeloColors.labelBorder),
+            Divider(height: 1, color: context.palette.labelBorder),
             const SizedBox(height: 14),
             _OpenedTitle(l10n.openedPackage),
             const SizedBox(height: 10),
@@ -255,11 +254,14 @@ class _OpenedTitle extends StatelessWidget {
         size: MediaQuery.textScalerOf(
           context,
         ).clamp(maxScaleFactor: 1.4).scale(18),
-        color: ComeloColors.ink,
+        color: context.palette.ink,
       ),
       const SizedBox(width: 6),
       Expanded(
-        child: Text(text, style: titleStyle(color: ComeloColors.ink, size: 17)),
+        child: Text(
+          text,
+          style: titleStyle(color: context.palette.ink, size: 17),
+        ),
       ),
     ],
   );

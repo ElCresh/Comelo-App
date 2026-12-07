@@ -1,4 +1,3 @@
-import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -312,7 +311,10 @@ class _Heading extends StatelessWidget {
               SheetTitle(title),
               if (details.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(details, style: bodyStyle(color: ComeloColors.inkMuted)),
+                Text(
+                  details,
+                  style: bodyStyle(color: context.palette.inkMuted),
+                ),
               ],
             ],
           ),

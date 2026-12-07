@@ -33,6 +33,7 @@ class PaperSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final radius = BorderRadius.circular(ComeloRadii.sheet);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
@@ -50,12 +51,8 @@ class PaperSheet extends StatelessWidget {
         ),
         child: TexturedSurface(
           texture: 'paper',
-          top: ComeloColors.paper,
-          bottom: Color.lerp(
-            ComeloColors.paper,
-            ComeloColors.labelBorder,
-            0.25,
-          )!,
+          top: palette.paper,
+          bottom: Color.lerp(palette.paper, palette.labelBorder, 0.25)!,
           tint: 0.75,
           borderRadius: radius,
           child: SafeArea(
@@ -85,7 +82,7 @@ class SheetTitle extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: titleStyle(
-      color: ComeloColors.ink,
+      color: context.palette.ink,
       size: 21,
     ).copyWith(shadows: engravedOnLight),
   );
@@ -99,7 +96,7 @@ class SheetHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text, style: bodyStyle(color: ComeloColors.inkMuted, size: 13));
+      Text(text, style: bodyStyle(color: context.palette.inkMuted, size: 13));
 }
 
 /// The label of a control of a sheet.

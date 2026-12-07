@@ -302,7 +302,7 @@ class _Details extends StatelessWidget {
                 thresholdDays: data.thresholdDays,
               ),
               style: bodyStyle(
-                color: urgencyColor(urgency),
+                color: urgencyColor(context.palette, urgency),
                 weight: FontWeight.w600,
               ),
             ),
@@ -311,7 +311,7 @@ class _Details extends StatelessWidget {
           TextSpan(text: rest.join('  ·  ')),
         ],
       ),
-      style: bodyStyle(color: ComeloColors.inkMuted),
+      style: bodyStyle(color: context.palette.inkMuted),
     );
   }
 }
@@ -378,12 +378,13 @@ class _OpenedNote extends StatelessWidget {
           : l10n.openedKeeps(days, format(expires), '${expires.day}');
     }
 
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: ComeloColors.label,
+        color: palette.label,
         borderRadius: BorderRadius.circular(ComeloRadii.label),
-        border: Border.all(color: ComeloColors.labelBorder),
+        border: Border.all(color: palette.labelBorder),
         boxShadow: const [
           BoxShadow(
             color: Color(0x40000000),
@@ -395,9 +396,9 @@ class _OpenedNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1, right: 8),
-            child: Icon(Icons.lock_open, size: 18, color: ComeloColors.ink),
+          Padding(
+            padding: const EdgeInsets.only(top: 1, right: 8),
+            child: Icon(Icons.lock_open, size: 18, color: palette.ink),
           ),
           Expanded(
             child: Column(
@@ -411,7 +412,7 @@ class _OpenedNote extends StatelessWidget {
                   Text(
                     keeps,
                     style: bodyStyle(
-                      color: ComeloColors.inkMuted,
+                      color: palette.inkMuted,
                       size: 14,
                     ).copyWith(height: 1.35),
                   ),
@@ -549,11 +550,15 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(ComeloRadii.button);
+    final palette = context.palette;
     final primary = widget.primary;
-    final top = primary ? ComeloColors.woodDarkTop : const Color(0xFFFFFCF2);
+    // Dark wood takes the evening veil; the card does not change.
+    final top = primary
+        ? Color.alphaBlend(palette.woodVeil, ComeloColors.woodDarkTop)
+        : ComeloColors.sheetButtonTop;
     final bottom = primary
-        ? ComeloColors.woodDarkBottom
-        : const Color(0xFFE6DBBE);
+        ? Color.alphaBlend(palette.woodVeil, ComeloColors.woodDarkBottom)
+        : ComeloColors.sheetButtonBottom;
     final colors = _pressed
         ? [Color.lerp(bottom, Colors.black, 0.12)!, top]
         : [Color.lerp(top, Colors.white, 0.35)!, top, bottom];
@@ -587,7 +592,7 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
               border: Border.all(
                 color: primary
                     ? const Color(0xFF2A190B)
-                    : const Color(0xFFB3A57F),
+                    : ComeloColors.sheetButtonBorder,
               ),
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
@@ -600,12 +605,12 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
                   : [ComeloShadows.raised.toBoxShadow()],
             ),
             child: switch (widget.icon) {
-              final icon? => Icon(icon, size: 22, color: ComeloColors.ink),
+              final icon? => Icon(icon, size: 22, color: palette.ink),
               null => Text(
                 widget.label,
                 textAlign: TextAlign.center,
                 style: bodyStyle(
-                  color: primary ? ComeloColors.cream : ComeloColors.ink,
+                  color: primary ? ComeloColors.cream : palette.ink,
                   size: ComeloSizes.body,
                   weight: FontWeight.w600,
                 ).copyWith(shadows: primary ? engravedOnDark : engravedOnLight),

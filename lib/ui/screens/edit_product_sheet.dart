@@ -1,4 +1,3 @@
-import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -202,7 +201,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
           const SizedBox(height: 4),
           Text(
             l10n.editProductLead(start.name ?? start.barcode ?? ''),
-            style: bodyStyle(color: ComeloColors.inkMuted),
+            style: bodyStyle(color: context.palette.inkMuted),
           ),
           const SizedBox(height: 14),
           NoteField(

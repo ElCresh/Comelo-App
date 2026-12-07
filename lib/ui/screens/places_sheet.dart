@@ -177,7 +177,7 @@ class _PlacesSheetState extends ConsumerState<PlacesSheet>
       // Deleted meanwhile, here or on another device.
       _editing = null;
     }
-    final muted = bodyStyle(color: ComeloColors.inkMuted);
+    final muted = bodyStyle(color: context.palette.inkMuted);
 
     Widget editor(Place? place) => _PlaceEditor(
       name: _name,
@@ -200,12 +200,12 @@ class _PlacesSheetState extends ConsumerState<PlacesSheet>
           TextSpan(
             children: [
               TextSpan(text: '${l10n.placesReorderBefore} '),
-              const WidgetSpan(
+              WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
                 child: Icon(
                   Icons.drag_handle,
                   size: 18,
-                  color: ComeloColors.inkMuted,
+                  color: context.palette.inkMuted,
                 ),
               ),
               TextSpan(text: ' ${l10n.placesReorderAfter}'),
@@ -306,7 +306,7 @@ class _PlaceRow extends StatelessWidget {
                   index: index,
                   child: Icon(
                     Icons.drag_handle,
-                    color: ComeloColors.inkMuted,
+                    color: context.palette.inkMuted,
                     semanticLabel: l10n.placeMove(place.name),
                   ),
                 ),
@@ -329,20 +329,16 @@ class _PlaceRow extends StatelessWidget {
               ? IconButton(
                   key: const ValueKey('places-close'),
                   tooltip: l10n.cancel,
-                  icon: const Icon(
-                    Icons.close,
-                    size: 21,
-                    color: ComeloColors.ink,
-                  ),
+                  icon: Icon(Icons.close, size: 21, color: context.palette.ink),
                   onPressed: onClose,
                 )
               : IconButton(
                   key: ValueKey('places-edit-${place!.id}'),
                   tooltip: l10n.placeEdit(place.name),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.edit_outlined,
                     size: 21,
-                    color: ComeloColors.ink,
+                    color: context.palette.ink,
                   ),
                   onPressed: onEdit,
                 ),
@@ -402,9 +398,9 @@ class _PlaceEditor extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: ComeloColors.label,
+        color: context.palette.label,
         borderRadius: BorderRadius.circular(ComeloRadii.label),
-        border: Border.all(color: ComeloColors.labelBorder),
+        border: Border.all(color: context.palette.labelBorder),
         boxShadow: const [
           BoxShadow(
             color: Color(0x40000000),
@@ -482,23 +478,19 @@ class _DeleteLink extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.delete_outline,
-              size: 20,
-              color: ComeloColors.urgent,
-            ),
+            Icon(Icons.delete_outline, size: 20, color: context.palette.urgent),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
                 text,
                 style:
                     bodyStyle(
-                      color: ComeloColors.urgent,
+                      color: context.palette.urgent,
                       size: 14,
                       weight: FontWeight.w600,
                     ).copyWith(
                       decoration: TextDecoration.underline,
-                      decorationColor: ComeloColors.urgent,
+                      decorationColor: context.palette.urgent,
                     ),
               ),
             ),

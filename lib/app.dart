@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'account/session.dart';
 import 'l10n/app_localizations.dart';
+import 'pantry/pantry_view.dart';
 import 'providers.dart';
 import 'ui/screens/auth/welcome_screen.dart';
 import 'ui/screens/home_screen.dart';
@@ -12,7 +13,9 @@ import 'ui/widgets/textured_surface.dart';
 
 final _navigator = GlobalKey<NavigatorState>();
 
-/// The app: the screen at the bottom of the stack follows the session.
+/// The app: the screen at the bottom of the stack follows the session, the
+/// light follows the appearance of the account (the system's until the
+/// settings are stored, and while nobody is signed in).
 class ComeloApp extends ConsumerWidget {
   const ComeloApp({super.key});
 
@@ -25,10 +28,15 @@ class ComeloApp extends ConsumerWidget {
       }
     });
     final session = ref.watch(sessionProvider);
+    final appearance = session is SignedInState
+        ? ref.watch(settingsProvider).valueOrNull?.appearance
+        : null;
     return MaterialApp(
       title: 'Comelo',
       navigatorKey: _navigator,
-      theme: comeloTheme(),
+      theme: comeloTheme(Brightness.light),
+      darkTheme: comeloTheme(Brightness.dark),
+      themeMode: themeModeFor(appearance ?? 'system'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       // English first: it is the fallback for unsupported locales.
       supportedLocales: const [Locale('en'), Locale('it')],

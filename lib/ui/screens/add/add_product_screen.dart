@@ -226,11 +226,11 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
           Expanded(
             child: TexturedSurface(
               texture: 'paper',
-              top: ComeloColors.paper,
-              bottom: ComeloColors.paper,
+              top: context.palette.paper,
+              bottom: context.palette.paper,
               tint: 0.72,
               child: CustomPaint(
-                painter: PadRulesPainter(_scroll),
+                painter: PadRulesPainter(_scroll, context.palette),
                 child: ListView(
                   controller: _scroll,
                   padding: const EdgeInsets.only(bottom: 24),
@@ -415,7 +415,7 @@ class _SectionLine extends StatelessWidget {
               size: MediaQuery.textScalerOf(
                 context,
               ).clamp(maxScaleFactor: 1.4).scale(15),
-              color: ComeloColors.inkMuted,
+              color: context.palette.inkMuted,
             ),
             const SizedBox(width: 5),
           ],
@@ -423,7 +423,7 @@ class _SectionLine extends StatelessWidget {
             child: Text(
               text.toUpperCase(),
               style: bodyStyle(
-                color: ComeloColors.inkMuted,
+                color: context.palette.inkMuted,
                 size: 12.5,
                 weight: FontWeight.w600,
               ).copyWith(letterSpacing: 0.3, height: 1.2),
@@ -447,7 +447,7 @@ class _Line extends StatelessWidget {
     child: Text(
       text,
       style: bodyStyle(
-        color: ComeloColors.inkMuted,
+        color: context.palette.inkMuted,
         size: 14,
       ).copyWith(height: 1.2),
     ),
@@ -485,7 +485,7 @@ class _ResultRow extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       textAlign: stacked ? TextAlign.start : TextAlign.end,
       style: bodyStyle(
-        color: ComeloColors.inkMuted,
+        color: context.palette.inkMuted,
         size: 13,
       ).copyWith(height: 1.2),
     );

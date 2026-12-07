@@ -9,23 +9,24 @@ import 'textured_surface.dart';
 /// The top and bottom colours of a place drawn as a label: the white
 /// enamelled card of a fridge, the plain cardboard of any other place.
 /// Null for the places drawn with a texture (freezer, pantry).
-List<Color>? placeLabelGradient(PlaceType type) => switch (type) {
-  PlaceType.fridge => [
-    ComeloColors.label,
-    Color.lerp(ComeloColors.label, ComeloColors.labelBorder, 0.45)!,
-  ],
-  PlaceType.other => [
-    Color.lerp(ComeloColors.packageBox, ComeloColors.label, 0.35)!,
-    ComeloColors.packageBox,
-  ],
-  PlaceType.freezer || PlaceType.pantry => null,
-};
+List<Color>? placeLabelGradient(ComeloPalette palette, PlaceType type) =>
+    switch (type) {
+      PlaceType.fridge => [
+        palette.label,
+        Color.lerp(palette.label, palette.labelBorder, 0.45)!,
+      ],
+      PlaceType.other => [
+        Color.lerp(ComeloColors.packageBox, palette.label, 0.35)!,
+        ComeloColors.packageBox,
+      ],
+      PlaceType.freezer || PlaceType.pantry => null,
+    };
 
 /// The edge of a place drawn as a tag.
-Color placeEdge(PlaceType type) => switch (type) {
+Color placeEdge(ComeloPalette palette, PlaceType type) => switch (type) {
   PlaceType.freezer => ComeloColors.padFrostEdge,
   PlaceType.pantry => ComeloColors.padWoodEdge,
-  PlaceType.fridge => ComeloColors.labelBorder,
+  PlaceType.fridge => palette.labelBorder,
   PlaceType.other => Color.lerp(
     ComeloColors.packageBox,
     ComeloColors.shelfEdgeDark,
@@ -34,13 +35,25 @@ Color placeEdge(PlaceType type) => switch (type) {
 };
 
 /// The text written on a place.
-Color placeTextColor(PlaceType type) =>
-    type == PlaceType.freezer ? ComeloColors.frostInk : ComeloColors.ink;
+Color placeTextColor(ComeloPalette palette, PlaceType type) => switch (type) {
+  PlaceType.freezer => palette.frostInk,
+  PlaceType.pantry => palette.inkOnWood,
+  PlaceType.fridge || PlaceType.other => palette.ink,
+};
+
+/// The engraving of the text written on a place.
+List<Shadow> placeTextShadows(ComeloPalette palette, PlaceType type) =>
+    type == PlaceType.pantry ? engravedOnWood(palette) : engravedOnLight;
 
 /// [child] laid on the material of a place of [type]: frost for a freezer,
 /// light wood for a pantry, a label for the others.
-Widget placeSurface(PlaceType type, BorderRadius radius, Widget child) {
-  if (placeLabelGradient(type) case final colors?) {
+Widget placeSurface(
+  ComeloPalette palette,
+  PlaceType type,
+  BorderRadius radius,
+  Widget child,
+) {
+  if (placeLabelGradient(palette, type) case final colors?) {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -100,16 +113,15 @@ class PlaceTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(ComeloRadii.label + 1);
     final type = place.type;
-    final text = placeTextColor(type);
+    final palette = context.palette;
+    final text = placeTextColor(palette, type);
+    final shadows = placeTextShadows(palette, type);
     final trailing = this.trailing;
     final name = Text(
       place.name,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: titleStyle(
-        color: text,
-        size: textSize,
-      ).copyWith(shadows: engravedOnLight),
+      style: titleStyle(color: text, size: textSize).copyWith(shadows: shadows),
     );
     final count = trailing == null
         ? null
@@ -119,7 +131,7 @@ class PlaceTag extends StatelessWidget {
               color: text,
               size: 13,
               weight: FontWeight.w600,
-            ).copyWith(shadows: engravedOnLight),
+            ).copyWith(shadows: shadows),
           );
     final content = Container(
       constraints: BoxConstraints(minHeight: minHeight),
@@ -128,7 +140,10 @@ class PlaceTag extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: radius,
         border: Border.all(
-          color: selected ? ComeloColors.ink : placeEdge(type),
+          // Chosen: an inked edge, light on the veiled wood of the evening.
+          color: selected
+              ? (type == PlaceType.pantry ? palette.inkOnWood : palette.ink)
+              : placeEdge(palette, type),
           width: selected ? 2 : 1,
         ),
       ),
@@ -167,7 +182,7 @@ class PlaceTag extends StatelessWidget {
             borderRadius: radius,
             boxShadow: [ComeloShadows.raised.toBoxShadow()],
           ),
-          child: placeSurface(type, radius, content),
+          child: placeSurface(palette, type, radius, content),
         ),
       ),
     );

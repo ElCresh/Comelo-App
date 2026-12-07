@@ -59,7 +59,7 @@ class PinnedNote extends StatelessWidget {
                         padding: EdgeInsets.only(top: padding.top),
                         child: const _Shelf(),
                       ),
-                      Expanded(child: _note(padding)),
+                      Expanded(child: _note(context, padding)),
                     ],
                   ),
                 ),
@@ -78,13 +78,14 @@ class PinnedNote extends StatelessWidget {
         : RefreshIndicator(onRefresh: refresh, child: child);
   }
 
-  Widget _note(EdgeInsets padding) {
+  Widget _note(BuildContext context, EdgeInsets padding) {
+    final palette = context.palette;
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        const Positioned.fill(
+        Positioned.fill(
           child: DecoratedBox(
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               boxShadow: [
                 BoxShadow(
                   color: ComeloColors.sheetHandle,
@@ -95,8 +96,8 @@ class PinnedNote extends StatelessWidget {
             ),
             child: TexturedSurface(
               texture: 'paper',
-              top: ComeloColors.paper,
-              bottom: ComeloColors.paper,
+              top: palette.paper,
+              bottom: palette.paper,
               tint: 0.75,
             ),
           ),
@@ -141,7 +142,7 @@ class NoteTitle extends StatelessWidget {
       text,
       textAlign: TextAlign.center,
       style: titleStyle(
-        color: ComeloColors.ink,
+        color: context.palette.ink,
         size: size,
       ).copyWith(fontWeight: FontWeight.w500, height: 1.2),
     ),
@@ -158,7 +159,7 @@ class NoteLead extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     textAlign: TextAlign.center,
-    style: bodyStyle(color: ComeloColors.inkMuted).copyWith(height: 1.45),
+    style: bodyStyle(color: context.palette.inkMuted).copyWith(height: 1.45),
   );
 }
 
@@ -185,7 +186,7 @@ class NoteLink extends StatelessWidget {
             textAlign: TextAlign.center,
             style: bodyStyle(size: size, weight: FontWeight.w600).copyWith(
               decoration: TextDecoration.underline,
-              decorationColor: ComeloColors.ink,
+              decorationColor: context.palette.ink,
             ),
           ),
         ),
@@ -202,6 +203,7 @@ class NoteError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final urgent = context.palette.urgent;
     return Semantics(
       liveRegion: true,
       child: Row(
@@ -212,14 +214,14 @@ class NoteError extends StatelessWidget {
             child: Icon(
               Icons.error_outline,
               size: MediaQuery.textScalerOf(context).scale(16),
-              color: ComeloColors.urgent,
+              color: urgent,
             ),
           ),
           Expanded(
             child: Text(
               text,
               style: bodyStyle(
-                color: ComeloColors.urgent,
+                color: urgent,
                 size: 13,
                 weight: FontWeight.w600,
               ).copyWith(height: 1.35),
@@ -310,27 +312,30 @@ class _Shelf extends StatelessWidget {
                 left: 0,
                 right: 0,
                 bottom: 12 + 22 - 4,
-                child: ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (final shape in _stock)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: SizedBox(
-                            width: 46,
-                            height: 70,
-                            child: SvgPicture.asset(
-                              ComeloAssets.shape(shape.assetName),
-                              fit: BoxFit.fill,
-                              theme: SvgTheme(
-                                currentColor: packageColors[shape]!,
+                child: _dimmed(
+                  context,
+                  ImageFiltered(
+                    imageFilter: ui.ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (final shape in _stock)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: SizedBox(
+                              width: 46,
+                              height: 70,
+                              child: SvgPicture.asset(
+                                ComeloAssets.shape(shape.assetName),
+                                fit: BoxFit.fill,
+                                theme: SvgTheme(
+                                  currentColor: packageColors[shape]!,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -340,6 +345,10 @@ class _Shelf extends StatelessWidget {
       ),
     );
   }
+
+  /// The packages fade into the dim of the evening.
+  static Widget _dimmed(BuildContext context, Widget child) =>
+      context.palette.veiled ? Opacity(opacity: 0.6, child: child) : child;
 }
 
 /// The red push pin holding the note to the shelf.
@@ -348,6 +357,7 @@ class _Pin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       width: 24,
       height: 24,
@@ -357,8 +367,8 @@ class _Pin extends StatelessWidget {
           center: const Alignment(-0.3, -0.4),
           colors: [
             ComeloColors.padButtonHighlight,
-            ComeloColors.urgent,
-            Color.lerp(ComeloColors.urgent, ComeloColors.ink, 0.4)!,
+            palette.urgent,
+            Color.lerp(palette.urgent, palette.ink, 0.4)!,
           ],
           stops: const [0, 0.38, 1],
         ),

@@ -58,19 +58,19 @@ class NoteField extends StatelessWidget {
                   offset: Offset(0, 1),
                 ),
                 if (hasError)
-                  const BoxShadow(color: ComeloColors.urgent, spreadRadius: 1),
+                  BoxShadow(color: context.palette.urgent, spreadRadius: 1),
               ],
             ),
             child: ClipRRect(
               borderRadius: radius,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: ComeloColors.label,
+                  color: context.palette.label,
                   borderRadius: radius,
                   border: Border.all(
                     color: hasError
-                        ? ComeloColors.urgent
-                        : ComeloColors.ink.withValues(alpha: 0.45),
+                        ? context.palette.urgent
+                        : context.palette.ink.withValues(alpha: 0.45),
                   ),
                 ),
                 child: Stack(
@@ -123,7 +123,7 @@ class NoteField extends StatelessWidget {
                                   decoration: InputDecoration.collapsed(
                                     hintText: placeholder,
                                     hintStyle: bodyStyle(
-                                      color: ComeloColors.inkMuted,
+                                      color: context.palette.inkMuted,
                                     ),
                                   ),
                                 ),

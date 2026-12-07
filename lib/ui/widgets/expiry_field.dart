@@ -165,7 +165,7 @@ class _ExpiryFieldState extends State<ExpiryField> {
                   context,
                 ).clamp(maxScaleFactor: 1.4).scale(20),
               ),
-              color: ComeloColors.ink,
+              color: context.palette.ink,
               onPressed: _pickDay,
             ),
           ),
@@ -221,9 +221,9 @@ class _Segmented<T> extends StatelessWidget {
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: ComeloColors.label,
+        color: context.palette.label,
         borderRadius: radius,
-        border: Border.all(color: ComeloColors.ink.withValues(alpha: 0.45)),
+        border: Border.all(color: context.palette.ink.withValues(alpha: 0.45)),
         boxShadow: const [
           BoxShadow(
             color: ComeloColors.padButtonHighlight,
@@ -297,7 +297,7 @@ class _Segment extends StatelessWidget {
                     size: 14,
                     weight: FontWeight.w600,
                   ).copyWith(shadows: engravedOnLight)
-                : bodyStyle(color: ComeloColors.inkMuted, size: 14),
+                : bodyStyle(color: context.palette.inkMuted, size: 14),
           ),
         ),
       ),

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:comelo/account/session.dart';
 import 'package:comelo/account/token_store.dart';
 import 'package:comelo/api/account_api.dart';
+import 'package:comelo/app.dart';
 import 'package:comelo/data/account_models.dart';
 import 'package:comelo/data/database.dart';
 import 'package:comelo/data/pantry_store.dart';
@@ -52,6 +53,11 @@ class SyncedEngine implements SyncEngine {
 }
 
 class PantryAccountApi implements AccountApi {
+  PantryAccountApi([this.storedSettings = pantrySettings]);
+
+  /// What the server answers for the settings.
+  final AppSettings storedSettings;
+
   @override
   Future<InstanceInfo> instance() async => const InstanceInfo(
     registrationOpen: true,
@@ -90,7 +96,7 @@ class PantryAccountApi implements AccountApi {
   Future<AccountInfo> me() async => pantryAccount;
 
   @override
-  Future<AppSettings> settings() async => pantrySettings;
+  Future<AppSettings> settings() async => storedSettings;
 
   @override
   Future<List<HouseholdInfo>> households() async => const [
@@ -115,7 +121,9 @@ Future<void> settle(WidgetTester tester) async {
 
 /// The home screen of [pantryHome], whose server state is [state] at
 /// cursor 1, on 7 December 2026 at 11:00 in Rome. [engine] makes the sync
-/// engine over the store; by default every sync ends well.
+/// engine over the store; by default every sync ends well. The screen is
+/// drawn in the light of [brightness]; with [wholeApp] the whole app is
+/// started instead, following the device and the [settings] of the account.
 class PantryApp {
   late AppDatabase db;
   late PantryStore store;
@@ -128,6 +136,9 @@ class PantryApp {
     Size size = const Size(390, 844),
     SyncEngine Function(PantryStore store)? engine,
     List<Override> overrides = const [],
+    Brightness brightness = Brightness.light,
+    AppSettings settings = pantrySettings,
+    bool wholeApp = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -136,7 +147,7 @@ class PantryApp {
       db = AppDatabase(NativeDatabase.memory());
       store = PantryStore(db);
       await store.claimFor(pantryAccount.userId);
-      await store.saveAccount(pantryAccount, pantrySettings);
+      await store.saveAccount(pantryAccount, settings);
       await store.replaceHouseholds(await PantryAccountApi().households());
       await store.replaceServerState(pantryHome, state, 1);
     });
@@ -152,24 +163,26 @@ class PantryApp {
           syncEngineProvider.overrideWithValue(
             engine?.call(store) ?? SyncedEngine(),
           ),
-          accountApiProvider.overrideWithValue(PantryAccountApi()),
+          accountApiProvider.overrideWithValue(PantryAccountApi(settings)),
           tokenStoreProvider.overrideWithValue(tokens),
           clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 7, 10)),
           ...overrides,
         ],
-        child: MaterialApp(
-          theme: comeloTheme(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: locale,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(scale)),
-            child: child!,
-          ),
-          home: const HomeScreen(),
-        ),
+        child: wholeApp
+            ? const ComeloApp()
+            : MaterialApp(
+                theme: comeloTheme(brightness),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: locale,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                ),
+                home: const HomeScreen(),
+              ),
       ),
     );
     await settle(tester);

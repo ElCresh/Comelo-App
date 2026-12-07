@@ -201,7 +201,7 @@ class _PostIt extends StatelessWidget {
               child: Text(
                 text,
                 textAlign: TextAlign.center,
-                style: handStyle(color: ComeloColors.ink, size: 18),
+                style: handStyle(color: context.palette.ink, size: 18),
               ),
             ),
             // A strip of tape holding the note to the wall.
