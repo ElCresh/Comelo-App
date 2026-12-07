@@ -613,6 +613,43 @@ void main() {
       });
     });
 
+    testAdd('a proposal with no name is completed by hand', (tester) async {
+      await start(tester);
+      lookup.proposals = const [
+        ProductProposal(
+          barcode: '5200000000003',
+          name: '',
+          brand: 'Fage',
+          quantity: '200 g',
+        ),
+      ];
+      await openAdd(tester);
+      await search(tester, 'yog');
+      await tapAndSettle(tester, button('Search Open Food Facts'));
+      // Shown by its barcode.
+      await tapAndSettle(tester, onScreen(find.text('5200000000003')));
+
+      expect(field('Name'), findsOneWidget);
+      await addWithDay(tester, '21/12/2026');
+      expect(find.byType(AddItemForm), findsOneWidget);
+      expect(find.text('Enter a name.'), findsOneWidget);
+      expect(await app.queued(tester), isEmpty);
+
+      await type(tester, 'Name', 'Greek yogurt 2%');
+      await tapAndSettle(tester, inForm(button('Add')));
+
+      expect(find.byType(AddItemForm), findsNothing);
+      final ops = await app.queued(tester);
+      expect(ops[0].data, {
+        'product_id': ops[1].data['product_id'],
+        'barcode': '5200000000003',
+        'name': 'Greek yogurt 2%',
+        'brand': 'Fage',
+        'package_description': '200 g',
+      });
+      expect(ops[1].type, 'item.add');
+    });
+
     testAdd('by hand: a name is needed', (tester) async {
       await start(tester);
       await openAdd(tester);

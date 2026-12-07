@@ -255,9 +255,19 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
           _ResultRow(
             key: ValueKey('barcode-${result.barcode}'),
             shape: result.shape ?? PackageShape.generic,
-            name: result.name ?? result.barcode,
+            name: (result.name?.trim().isEmpty ?? true)
+                ? result.barcode
+                : result.name!,
             details: _details(result.brand, result.quantity),
-            onTap: () => _choose(_fromBarcode(result)),
+            onTap: () => _choose(
+              _proposed(
+                barcode: result.barcode,
+                name: result.name,
+                brand: result.brand,
+                quantity: result.quantity,
+                shape: result.shape,
+              ),
+            ),
           ),
         ],
         _CodeLookup(:final status) => [_Line(_lookupLine(l10n, status))],
@@ -280,15 +290,15 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                 _ResultRow(
                   key: ValueKey('off-${p.barcode}'),
                   shape: p.shape ?? PackageShape.generic,
-                  name: p.name,
+                  name: p.name.trim().isEmpty ? p.barcode : p.name,
                   details: _details(p.brand, p.quantity),
                   onTap: () => _choose(
-                    NewProductChoice(
+                    _proposed(
                       barcode: p.barcode,
                       name: p.name,
                       brand: p.brand,
-                      packageDescription: p.quantity,
-                      proposedShape: p.shape,
+                      quantity: p.quantity,
+                      shape: p.shape,
                     ),
                   ),
                 ),
@@ -314,17 +324,23 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
         _Status.invalid => l10n.barcodeInvalid,
       };
 
-  /// The product of a barcode found; without a name it is completed by
-  /// hand.
-  static NewProductChoice _fromBarcode(BarcodeResult result) {
-    final name = result.name?.trim();
-    final named = name != null && name.isNotEmpty;
+  /// A product proposed by Open Food Facts; without a name it is completed
+  /// by hand.
+  static NewProductChoice _proposed({
+    required String barcode,
+    required String? name,
+    required String? brand,
+    required String? quantity,
+    required PackageShape? shape,
+  }) {
+    final trimmed = name?.trim();
+    final named = trimmed != null && trimmed.isNotEmpty;
     return NewProductChoice(
-      barcode: result.barcode,
-      name: named ? name : null,
-      brand: result.brand,
-      packageDescription: result.quantity,
-      proposedShape: result.shape,
+      barcode: barcode,
+      name: named ? trimmed : null,
+      brand: brand,
+      packageDescription: quantity,
+      proposedShape: shape,
       byHand: !named,
     );
   }

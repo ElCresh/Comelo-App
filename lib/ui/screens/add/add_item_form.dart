@@ -164,6 +164,9 @@ class _AddItemFormState extends ConsumerState<AddItemForm> {
       // The household is gone meanwhile; there is nothing to add to.
       if (mounted) Navigator.of(context).pop(false);
       return;
+    } finally {
+      // The form stays usable whatever the actions did.
+      if (mounted) setState(() => _busy = false);
     }
     if (mounted) Navigator.of(context).pop(true);
   }
