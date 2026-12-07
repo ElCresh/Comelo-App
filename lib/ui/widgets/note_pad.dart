@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:entro_design/entro_design.dart';
+import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/pantry_item.dart';
@@ -8,7 +8,7 @@ import '../../domain/place.dart';
 import '../../domain/urgency.dart';
 import '../../l10n/app_localizations.dart';
 import '../format/due_label.dart';
-import '../theme/entro_theme.dart';
+import '../theme/comelo_theme.dart';
 import 'package_item.dart';
 import 'textured_surface.dart';
 
@@ -48,9 +48,9 @@ class NotePad extends StatefulWidget {
               8;
     final search = math.max(
       _searchMinHeight,
-      scaler.scale(EntroSizes.body) * 1.4,
+      scaler.scale(ComeloSizes.body) * 1.4,
     );
-    return 8 + title + search + 2 + 10 + 2 + 2 * EntroSizes.padLine;
+    return 8 + title + search + 2 + 10 + 2 + 2 * ComeloSizes.padLine;
   }
 
   @override
@@ -128,12 +128,12 @@ class _NotePadState extends State<NotePad> {
     }
 
     int linesFor(double needed, {int min = 1}) {
-      final lines = (needed / EntroSizes.padLine).ceil();
+      final lines = (needed / ComeloSizes.padLine).ceil();
       return lines < min ? min : lines;
     }
 
     final nameHeight = lineHeight(
-      bodyStyle(size: EntroSizes.padText).copyWith(height: _rowTextHeight),
+      bodyStyle(size: ComeloSizes.padText).copyWith(height: _rowTextHeight),
     );
     final detailsHeight = lineHeight(
       bodyStyle(
@@ -149,7 +149,7 @@ class _NotePadState extends State<NotePad> {
         : linesFor(math.max(nameHeight, detailsHeight) + 6);
     final dividerLines = linesFor(
       lineHeight(
-            titleStyle(color: EntroColors.ink, size: EntroSizes.padText + 1),
+            titleStyle(color: ComeloColors.ink, size: ComeloSizes.padText + 1),
           ) +
           28, // padding 22, border 2, a little air
     );
@@ -168,8 +168,8 @@ class _NotePadState extends State<NotePad> {
         Expanded(
           child: TexturedSurface(
             texture: 'paper',
-            top: EntroColors.paper,
-            bottom: EntroColors.paper,
+            top: ComeloColors.paper,
+            bottom: ComeloColors.paper,
             tint: 0.72,
             child: CustomPaint(
               painter: _RulesPainter(_scroll),
@@ -187,14 +187,14 @@ class _NotePadState extends State<NotePad> {
                             key: ValueKey('pad-place-${place.id}'),
                             place: place,
                             count: entry.count,
-                            height: dividerLines * EntroSizes.padLine,
+                            height: dividerLines * ComeloSizes.padLine,
                           );
                         }
                         final item = entry.item!;
                         return _PadRow(
                           key: ValueKey('pad-row-${item.id}'),
                           item: item,
-                          height: rowLines * EntroSizes.padLine,
+                          height: rowLines * ComeloSizes.padLine,
                           stacked: stacked,
                           urgency: urgencyOf(
                             item.expiry,
@@ -238,10 +238,10 @@ class _RulesPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const step = EntroSizes.padLine;
+    const step = ComeloSizes.padLine;
     final offset = scroll.hasClients ? scroll.offset : 0.0;
     final rule = Paint()
-      ..color = EntroColors.paperLine
+      ..color = ComeloColors.paperLine
       ..strokeWidth = 1;
     var y = step - (offset % step) - 0.5;
     while (y < size.height) {
@@ -249,7 +249,7 @@ class _RulesPainter extends CustomPainter {
       y += step;
     }
     final margin = Paint()
-      ..color = EntroColors.paperMargin
+      ..color = ComeloColors.paperMargin
       ..strokeWidth = 1;
     canvas.drawLine(
       const Offset(_marginX, 0),
@@ -277,11 +277,11 @@ class _PadHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(boxShadow: [EntroShadows.raised.toBoxShadow()]),
+      decoration: BoxDecoration(boxShadow: [ComeloShadows.raised.toBoxShadow()]),
       child: TexturedSurface(
         texture: 'paper',
-        top: EntroColors.padHeaderTop,
-        bottom: EntroColors.padHeaderBottom,
+        top: ComeloColors.padHeaderTop,
+        bottom: ComeloColors.padHeaderBottom,
         tint: 0.9,
         child: DecoratedBox(
           decoration: const BoxDecoration(
@@ -304,7 +304,7 @@ class _PadHeader extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: titleStyle(
-                        color: EntroColors.cream,
+                        color: ComeloColors.cream,
                         size: _titleSize,
                       ).copyWith(shadows: engravedOnDark, letterSpacing: 0.2),
                     ),
@@ -347,8 +347,8 @@ class _SearchFieldState extends State<_SearchField> {
 
   @override
   Widget build(BuildContext context) {
-    const inset = EntroShadows.field;
-    final radius = BorderRadius.circular(EntroRadii.field);
+    const inset = ComeloShadows.field;
+    final radius = BorderRadius.circular(ComeloRadii.field);
     final hasText = widget.controller.text.isNotEmpty;
     return DecoratedBox(
       // Light catches the lower lip of the cut (engraved edge).
@@ -362,7 +362,7 @@ class _SearchFieldState extends State<_SearchField> {
         borderRadius: radius,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: EntroColors.paper,
+            color: ComeloColors.paper,
             borderRadius: radius,
             border: Border.all(color: const Color(0x66000000)),
           ),
@@ -394,7 +394,7 @@ class _SearchFieldState extends State<_SearchField> {
                       const Icon(
                         Icons.search,
                         size: 18,
-                        color: EntroColors.inkMuted,
+                        color: ComeloColors.inkMuted,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -408,7 +408,7 @@ class _SearchFieldState extends State<_SearchField> {
                           style: bodyStyle(),
                           decoration: InputDecoration.collapsed(
                             hintText: widget.hint,
-                            hintStyle: bodyStyle(color: EntroColors.inkMuted),
+                            hintStyle: bodyStyle(color: ComeloColors.inkMuted),
                           ),
                         ),
                       ),
@@ -429,7 +429,7 @@ class _SearchFieldState extends State<_SearchField> {
                               child: Icon(
                                 Icons.cancel,
                                 size: 18,
-                                color: EntroColors.inkMuted,
+                                color: ComeloColors.inkMuted,
                               ),
                             ),
                           ),
@@ -463,19 +463,19 @@ class _PlaceDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(EntroRadii.label + 1);
+    final radius = BorderRadius.circular(ComeloRadii.label + 1);
     final Color text;
     final List<Shadow> shadows;
     final Widget Function(Widget child) surface;
 
     switch (place.type) {
       case PlaceType.freezer:
-        text = EntroColors.frostInk;
+        text = ComeloColors.frostInk;
         shadows = engravedOnLight;
         surface = (child) => TexturedSurface(
           texture: 'frost',
-          top: Color.lerp(EntroColors.frost, Colors.white, 0.5)!,
-          bottom: EntroColors.frost,
+          top: Color.lerp(ComeloColors.frost, Colors.white, 0.5)!,
+          bottom: ComeloColors.frost,
           tint: 0.6,
           borderRadius: radius,
           child: _edge(child, const Color(0xFF9CB9CC), radius),
@@ -483,12 +483,12 @@ class _PlaceDivider extends StatelessWidget {
       case PlaceType.pantry:
         // Ink burnt into light wood: the gradient stays on the light end of
         // the plank so the text keeps AA contrast over the grain.
-        text = EntroColors.ink;
+        text = ComeloColors.ink;
         shadows = engravedOnLight;
         surface = (child) => TexturedSurface(
           texture: 'wood-light',
-          top: Color.lerp(EntroColors.woodLightTop, Colors.white, 0.12)!,
-          bottom: EntroColors.woodLightTop,
+          top: Color.lerp(ComeloColors.woodLightTop, Colors.white, 0.12)!,
+          bottom: ComeloColors.woodLightTop,
           tint: 0.75,
           turnGrain: true,
           borderRadius: radius,
@@ -496,7 +496,7 @@ class _PlaceDivider extends StatelessWidget {
         );
       case PlaceType.fridge:
       case PlaceType.other:
-        text = EntroColors.ink;
+        text = ComeloColors.ink;
         shadows = engravedOnLight;
         surface = (child) => DecoratedBox(
           decoration: BoxDecoration(
@@ -505,12 +505,12 @@ class _PlaceDivider extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                EntroColors.label,
-                Color.lerp(EntroColors.label, EntroColors.labelBorder, 0.45)!,
+                ComeloColors.label,
+                Color.lerp(ComeloColors.label, ComeloColors.labelBorder, 0.45)!,
               ],
             ),
           ),
-          child: _edge(child, EntroColors.labelBorder, radius),
+          child: _edge(child, ComeloColors.labelBorder, radius),
         );
     }
 
@@ -523,7 +523,7 @@ class _PlaceDivider extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: radius,
-              boxShadow: [EntroShadows.raised.toBoxShadow()],
+              boxShadow: [ComeloShadows.raised.toBoxShadow()],
             ),
             child: surface(
               Padding(
@@ -537,7 +537,7 @@ class _PlaceDivider extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: titleStyle(
                           color: text,
-                          size: EntroSizes.padText + 1,
+                          size: ComeloSizes.padText + 1,
                         ).copyWith(shadows: shadows),
                       ),
                     ),
@@ -599,7 +599,7 @@ class _PadRow extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: bodyStyle(
-        size: EntroSizes.padText,
+        size: ComeloSizes.padText,
       ).copyWith(height: _rowTextHeight),
     );
     final details = Text.rich(
@@ -608,7 +608,7 @@ class _PadRow extends StatelessWidget {
           if (quantity != null)
             TextSpan(
               text: '$quantity   ',
-              style: bodyStyle(color: EntroColors.inkMuted, size: 13),
+              style: bodyStyle(color: ComeloColors.inkMuted, size: 13),
             ),
           TextSpan(
             text: due,
@@ -673,7 +673,7 @@ class _EmptyResult extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(_marginX + 10, 4, 12, 0),
       child: Text(
         text,
-        style: bodyStyle(color: EntroColors.inkMuted, size: EntroSizes.padText),
+        style: bodyStyle(color: ComeloColors.inkMuted, size: ComeloSizes.padText),
       ),
     );
   }

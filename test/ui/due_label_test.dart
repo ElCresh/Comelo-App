@@ -1,7 +1,7 @@
-import 'package:entro/domain/pantry_item.dart';
-import 'package:entro/l10n/app_localizations_en.dart';
-import 'package:entro/l10n/app_localizations_it.dart';
-import 'package:entro/ui/format/due_label.dart';
+import 'package:comelo/domain/pantry_item.dart';
+import 'package:comelo/l10n/app_localizations_en.dart';
+import 'package:comelo/l10n/app_localizations_it.dart';
+import 'package:comelo/ui/format/due_label.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 

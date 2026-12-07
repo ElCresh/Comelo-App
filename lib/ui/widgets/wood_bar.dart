@@ -1,7 +1,7 @@
-import 'package:entro_design/entro_design.dart';
+import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 
-import '../theme/entro_theme.dart';
+import '../theme/comelo_theme.dart';
 import 'textured_surface.dart';
 
 /// Title bar made of dark wood, with the title engraved into it.
@@ -22,12 +22,12 @@ class WoodBar extends StatelessWidget implements PreferredSizeWidget {
       child: DecoratedBox(
         // The bar sits above the wall: it casts its shadow downwards.
         decoration: BoxDecoration(
-          boxShadow: [EntroShadows.shelf.toBoxShadow()],
+          boxShadow: [ComeloShadows.shelf.toBoxShadow()],
         ),
         child: TexturedSurface(
           texture: 'wood-dark',
-          top: EntroColors.woodDarkTop,
-          bottom: EntroColors.woodDarkBottom,
+          top: ComeloColors.woodDarkTop,
+          bottom: ComeloColors.woodDarkBottom,
           tint: 0.42,
           turnGrain: true,
           child: DecoratedBox(
@@ -51,8 +51,8 @@ class WoodBar extends StatelessWidget implements PreferredSizeWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: titleStyle(
-                      color: EntroColors.cream,
-                      size: EntroSizes.title + 2,
+                      color: ComeloColors.cream,
+                      size: ComeloSizes.title + 2,
                     ).copyWith(shadows: engravedOnDark, letterSpacing: 0.3),
                   ),
                 ),

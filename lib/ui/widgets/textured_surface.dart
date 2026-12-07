@@ -1,4 +1,4 @@
-import 'package:entro_design/entro_design.dart';
+import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 
 /// A real material: a tiled texture tinted by a vertical gradient, lit
@@ -19,7 +19,7 @@ class TexturedSurface extends StatelessWidget {
     this.child,
   });
 
-  /// Texture name, see [EntroAssets.texture].
+  /// Texture name, see [ComeloAssets.texture].
   final String texture;
   final Color top;
   final Color bottom;
@@ -41,7 +41,7 @@ class TexturedSurface extends StatelessWidget {
       decoration: BoxDecoration(
         color: bottom,
         image: DecorationImage(
-          image: AssetImage(EntroAssets.texture(texture)),
+          image: AssetImage(ComeloAssets.texture(texture)),
           repeat: ImageRepeat.repeat,
           alignment: Alignment.topLeft,
           scale: 512 / tileSize,

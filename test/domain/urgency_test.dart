@@ -1,5 +1,5 @@
-import 'package:entro/domain/pantry_item.dart';
-import 'package:entro/domain/urgency.dart';
+import 'package:comelo/domain/pantry_item.dart';
+import 'package:comelo/domain/urgency.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

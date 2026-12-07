@@ -1,11 +1,11 @@
-import 'package:entro_design/entro_design.dart';
+import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/pantry_item.dart';
 import '../../domain/urgency.dart';
 import '../../l10n/app_localizations.dart';
 import '../format/due_label.dart';
-import '../theme/entro_theme.dart';
+import '../theme/comelo_theme.dart';
 import 'package_item.dart';
 import 'textured_surface.dart';
 
@@ -41,8 +41,8 @@ class ShowcaseShelf extends StatelessWidget {
 
     return TexturedSurface(
       texture: 'wall',
-      top: EntroColors.wallTop,
-      bottom: EntroColors.wallBottom,
+      top: ComeloColors.wallTop,
+      bottom: ComeloColors.wallBottom,
       tint: 0.5,
       child: SizedBox(
         height: _above + itemSize.height + standLine,
@@ -116,7 +116,7 @@ class _Plank extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(boxShadow: [EntroShadows.shelf.toBoxShadow()]),
+      decoration: BoxDecoration(boxShadow: [ComeloShadows.shelf.toBoxShadow()]),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,8 +126,8 @@ class _Plank extends StatelessWidget {
             height: top,
             child: TexturedSurface(
               texture: 'wood-light',
-              top: Color.lerp(EntroColors.woodLightTop, Colors.white, 0.12)!,
-              bottom: EntroColors.woodLightTop,
+              top: Color.lerp(ComeloColors.woodLightTop, Colors.white, 0.12)!,
+              bottom: ComeloColors.woodLightTop,
               tint: 0.6,
               turnGrain: true,
             ),
@@ -137,8 +137,8 @@ class _Plank extends StatelessWidget {
             height: front,
             child: TexturedSurface(
               texture: 'wood-light',
-              top: EntroColors.woodLightTop,
-              bottom: EntroColors.woodLightBottom,
+              top: ComeloColors.woodLightTop,
+              bottom: ComeloColors.woodLightBottom,
               tint: 0.6,
               turnGrain: true,
               child: const DecoratedBox(
@@ -181,9 +181,9 @@ class _PostIt extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    EntroColors.postit,
+                    ComeloColors.postit,
                     Color.lerp(
-                      EntroColors.postit,
+                      ComeloColors.postit,
                       const Color(0xFFC9A93A),
                       0.25,
                     )!,
@@ -200,7 +200,7 @@ class _PostIt extends StatelessWidget {
               child: Text(
                 text,
                 textAlign: TextAlign.center,
-                style: handStyle(color: EntroColors.ink, size: 18),
+                style: handStyle(color: ComeloColors.ink, size: 18),
               ),
             ),
             // A strip of tape holding the note to the wall.

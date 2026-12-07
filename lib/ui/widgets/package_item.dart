@@ -1,10 +1,10 @@
-import 'package:entro_design/entro_design.dart';
+import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../domain/pantry_item.dart';
 import '../../domain/urgency.dart';
-import '../theme/entro_theme.dart';
+import '../theme/comelo_theme.dart';
 
 /// Colour of the packaging material for each shape: muted, warm tones, so
 /// that vivid colours stay reserved for urgency.
@@ -22,11 +22,11 @@ const Map<PackageShape, Color> packageColors = {
 
 /// Colour of the expiry text for an urgency.
 Color urgencyColor(Urgency urgency) => switch (urgency) {
-  Urgency.expired => EntroColors.expired,
-  Urgency.today || Urgency.tomorrow => EntroColors.urgent,
-  Urgency.soon => EntroColors.soon,
-  Urgency.later => EntroColors.ink,
-  Urgency.none => EntroColors.inkMuted,
+  Urgency.expired => ComeloColors.expired,
+  Urgency.today || Urgency.tomorrow => ComeloColors.urgent,
+  Urgency.soon => ComeloColors.soon,
+  Urgency.later => ComeloColors.ink,
+  Urgency.none => ComeloColors.inkMuted,
 };
 
 /// A package standing on the shelf: the drawing of its packaging with a
@@ -75,7 +75,7 @@ class _PackageItemState extends State<PackageItem> {
     final item = widget.item;
     final size = PackageItem.sizeFor(MediaQuery.textScalerOf(context));
     final scale = size.width / 64;
-    final rect = EntroShapeLabels.rects[item.shape.assetName]!;
+    final rect = ComeloShapeLabels.rects[item.shape.assetName]!;
     // Wide enough for "tra 7 giorni" in handwriting, even on narrow shapes.
     final minLabel = 70 * size.width / PackageItem.baseSize.width;
     final labelWidth = (rect.width * scale + 6).clamp(minLabel, size.width - 2);
@@ -115,7 +115,7 @@ class _PackageItemState extends State<PackageItem> {
                 ),
                 Positioned.fill(
                   child: SvgPicture.asset(
-                    EntroAssets.shape(item.shape.assetName),
+                    ComeloAssets.shape(item.shape.assetName),
                     fit: BoxFit.fill,
                     theme: SvgTheme(currentColor: packageColors[item.shape]!),
                   ),
@@ -196,10 +196,10 @@ class _PaperLabel extends StatelessWidget {
     final expired = urgency == Urgency.expired;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: EntroColors.label,
-        borderRadius: BorderRadius.circular(EntroRadii.label),
+        color: ComeloColors.label,
+        borderRadius: BorderRadius.circular(ComeloRadii.label),
         border: Border.all(
-          color: expired ? EntroColors.expired : EntroColors.labelBorder,
+          color: expired ? ComeloColors.expired : ComeloColors.labelBorder,
           width: expired ? 1.2 : 1,
         ),
         boxShadow: const [
@@ -220,7 +220,7 @@ class _PaperLabel extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: handStyle(color: EntroColors.ink, size: 13),
+              style: handStyle(color: ComeloColors.ink, size: 13),
             ),
             Text(
               due,

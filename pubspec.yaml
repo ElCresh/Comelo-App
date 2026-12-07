@@ -1,5 +1,5 @@
-name: entro
-description: "Entro mobile app: pantry and food expiry management."
+name: comelo
+description: "Comelo mobile app: pantry and food expiry management."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -37,10 +37,10 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.2
-  entro_design:
+  comelo_design:
     git:
-      url: https://github.com/ElCresh/Entro-Shared.git
-      ref: 17f3825baca3d5fbe67f4af80d120c8ed0badef7
+      url: https://github.com/ElCresh/Comelo-Shared.git
+      ref: 2bfc415846a12507abb03463fb71627ed680543d
   flutter_svg: ^2.3.4
 
 dev_dependencies:

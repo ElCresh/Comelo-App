@@ -1,14 +1,14 @@
-import 'package:entro_design/entro_design.dart';
-import 'package:entro/domain/pantry_item.dart';
-import 'package:entro/domain/place.dart';
-import 'package:entro/domain/urgency.dart';
-import 'package:entro/l10n/app_localizations.dart';
-import 'package:entro/prototype/mock_pantry.dart';
-import 'package:entro/ui/screens/use_soon_screen.dart';
-import 'package:entro/ui/theme/entro_theme.dart';
-import 'package:entro/ui/widgets/note_pad.dart';
-import 'package:entro/ui/widgets/package_item.dart';
-import 'package:entro/ui/widgets/showcase_shelf.dart';
+import 'package:comelo_design/comelo_design.dart';
+import 'package:comelo/domain/pantry_item.dart';
+import 'package:comelo/domain/place.dart';
+import 'package:comelo/domain/urgency.dart';
+import 'package:comelo/l10n/app_localizations.dart';
+import 'package:comelo/prototype/mock_pantry.dart';
+import 'package:comelo/ui/screens/use_soon_screen.dart';
+import 'package:comelo/ui/theme/comelo_theme.dart';
+import 'package:comelo/ui/widgets/note_pad.dart';
+import 'package:comelo/ui/widgets/package_item.dart';
+import 'package:comelo/ui/widgets/showcase_shelf.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,7 +41,7 @@ void main() {
       thresholdDays: threshold,
     );
     return MaterialApp(
-      theme: entroTheme(),
+      theme: comeloTheme(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('it'),
@@ -307,8 +307,8 @@ void main() {
       expect(rows, findsWidgets);
       for (final element in rows.evaluate()) {
         final height = tester.getSize(find.byWidget(element.widget)).height;
-        expect(height % EntroSizes.padLine, 0, reason: 'row $height');
-        expect(height, greaterThanOrEqualTo(EntroSizes.padLine));
+        expect(height % ComeloSizes.padLine, 0, reason: 'row $height');
+        expect(height, greaterThanOrEqualTo(ComeloSizes.padLine));
       }
       final dividers = find.descendant(
         of: pad,
@@ -321,7 +321,7 @@ void main() {
       expect(dividers, findsWidgets);
       for (final element in dividers.evaluate()) {
         final height = tester.getSize(find.byWidget(element.widget)).height;
-        expect(height % EntroSizes.padLine, 0, reason: 'divider $height');
+        expect(height % ComeloSizes.padLine, 0, reason: 'divider $height');
       }
       expect(tester.takeException(), isNull);
     });

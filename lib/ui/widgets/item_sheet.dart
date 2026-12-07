@@ -1,10 +1,10 @@
-import 'package:entro_design/entro_design.dart';
+import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../domain/pantry_item.dart';
 import '../../l10n/app_localizations.dart';
-import '../theme/entro_theme.dart';
+import '../theme/comelo_theme.dart';
 import 'textured_surface.dart';
 
 /// Opens the product sheet: a sheet of paper brought to the front with the
@@ -43,7 +43,7 @@ class _ItemSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final radius = BorderRadius.circular(EntroRadii.sheet);
+    final radius = BorderRadius.circular(ComeloRadii.sheet);
     void close() => Navigator.of(context).pop();
     final details = [_expiryText(context, l10n), ?item.quantity].join('  ·  ');
 
@@ -62,8 +62,8 @@ class _ItemSheet extends StatelessWidget {
         ),
         child: TexturedSurface(
           texture: 'paper',
-          top: EntroColors.paper,
-          bottom: Color.lerp(EntroColors.paper, EntroColors.labelBorder, 0.25)!,
+          top: ComeloColors.paper,
+          bottom: Color.lerp(ComeloColors.paper, ComeloColors.labelBorder, 0.25)!,
           tint: 0.75,
           borderRadius: radius,
           child: SafeArea(
@@ -77,36 +77,36 @@ class _ItemSheet extends StatelessWidget {
                   Text(
                     item.name,
                     style: titleStyle(
-                      color: EntroColors.ink,
+                      color: ComeloColors.ink,
                       size: 21,
                     ).copyWith(shadows: engravedOnLight),
                   ),
                   const SizedBox(height: 4),
-                  Text(details, style: bodyStyle(color: EntroColors.inkMuted)),
+                  Text(details, style: bodyStyle(color: ComeloColors.inkMuted)),
                   const SizedBox(height: 18),
-                  EntroRaisedButton(
+                  ComeloRaisedButton(
                     label: l10n.actionUsedUp,
                     primary: true,
                     onPressed: close,
                   ),
                   const SizedBox(height: 10),
                   _Pair(
-                    first: EntroRaisedButton(
+                    first: ComeloRaisedButton(
                       label: l10n.actionUseSome,
                       onPressed: close,
                     ),
-                    second: EntroRaisedButton(
+                    second: ComeloRaisedButton(
                       label: l10n.actionThrownAway,
                       onPressed: close,
                     ),
                   ),
                   const SizedBox(height: 10),
                   _Pair(
-                    first: EntroRaisedButton(
+                    first: ComeloRaisedButton(
                       label: l10n.actionMove,
                       onPressed: close,
                     ),
-                    second: EntroRaisedButton(
+                    second: ComeloRaisedButton(
                       label: l10n.actionEdit,
                       onPressed: close,
                     ),
@@ -151,8 +151,8 @@ class _Pair extends StatelessWidget {
 
 /// A button standing out from the paper, lit from the top; pressing it
 /// pushes it into the surface.
-class EntroRaisedButton extends StatefulWidget {
-  const EntroRaisedButton({
+class ComeloRaisedButton extends StatefulWidget {
+  const ComeloRaisedButton({
     super.key,
     required this.label,
     required this.onPressed,
@@ -167,10 +167,10 @@ class EntroRaisedButton extends StatefulWidget {
   final bool primary;
 
   @override
-  State<EntroRaisedButton> createState() => _EntroRaisedButtonState();
+  State<ComeloRaisedButton> createState() => _ComeloRaisedButtonState();
 }
 
-class _EntroRaisedButtonState extends State<EntroRaisedButton> {
+class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
   bool _pressed = false;
 
   void _set(bool value) {
@@ -179,11 +179,11 @@ class _EntroRaisedButtonState extends State<EntroRaisedButton> {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(EntroRadii.button);
+    final radius = BorderRadius.circular(ComeloRadii.button);
     final primary = widget.primary;
-    final top = primary ? EntroColors.woodDarkTop : const Color(0xFFFFFCF2);
+    final top = primary ? ComeloColors.woodDarkTop : const Color(0xFFFFFCF2);
     final bottom = primary
-        ? EntroColors.woodDarkBottom
+        ? ComeloColors.woodDarkBottom
         : const Color(0xFFE6DBBE);
     final colors = _pressed
         ? [Color.lerp(bottom, Colors.black, 0.12)!, top]
@@ -217,14 +217,14 @@ class _EntroRaisedButtonState extends State<EntroRaisedButton> {
             ),
             boxShadow: _pressed
                 ? const []
-                : [EntroShadows.raised.toBoxShadow()],
+                : [ComeloShadows.raised.toBoxShadow()],
           ),
           child: Text(
             widget.label,
             textAlign: TextAlign.center,
             style: bodyStyle(
-              color: primary ? EntroColors.cream : EntroColors.ink,
-              size: EntroSizes.body,
+              color: primary ? ComeloColors.cream : ComeloColors.ink,
+              size: ComeloSizes.body,
               weight: FontWeight.w600,
             ).copyWith(shadows: primary ? engravedOnDark : engravedOnLight),
           ),
