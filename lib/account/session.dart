@@ -113,7 +113,19 @@ class SessionController extends Notifier<SessionState> {
   /// Reads the stored session at launch. With a token and the account on
   /// the device the person is signed in at once; the account, the
   /// households and the pantry are then refreshed from the server.
+  ///
+  /// Any unexpected error (storage, database) ends the wait: the person
+  /// is then signed out, so the app never stays on the loading screen.
   Future<void> restore() async {
+    try {
+      await _restore();
+    } catch (e, stack) {
+      _logUnexpected('The stored session could not be read', e, stack);
+      if (state is SessionLoading) state = const SignedOutState();
+    }
+  }
+
+  Future<void> _restore() async {
     final token = await _tokens.read();
     if (token == null) {
       state = const SignedOutState();
@@ -145,6 +157,8 @@ class SessionController extends Notifier<SessionState> {
       await _saveAccountData(me);
     } on ApiFailure catch (e) {
       _log('The account data could not be fetched', e);
+    } catch (e, stack) {
+      _logUnexpected('The account data could not be stored', e, stack);
     }
     _startSync();
   }
@@ -288,6 +302,8 @@ class SessionController extends Notifier<SessionState> {
       return;
     } on ApiFailure catch (e) {
       _log('The account could not be refreshed', e);
+    } catch (e, stack) {
+      _logUnexpected('The account could not be refreshed', e, stack);
     }
     if (state is SignedInState) _startSync();
   }
@@ -299,4 +315,13 @@ class SessionController extends Notifier<SessionState> {
 
   void _log(String message, ApiFailure failure) =>
       developer.log(message, name: 'comelo.session', error: failure);
+
+  /// Logs only the type of [error]: its text could come from the secure
+  /// storage, and must never carry the token.
+  void _logUnexpected(String message, Object error, StackTrace stack) =>
+      developer.log(
+        '$message (${error.runtimeType})',
+        name: 'comelo.session',
+        stackTrace: stack,
+      );
 }

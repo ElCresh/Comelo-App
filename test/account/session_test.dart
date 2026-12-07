@@ -188,6 +188,18 @@ class _FakeScheduler implements SyncScheduler {
   void stop() => stops++;
 }
 
+/// A token store that cannot be read, as when the secure storage fails.
+class _BrokenTokenStore implements TokenStore {
+  @override
+  Future<String?> read() async => throw StateError('storage unavailable');
+
+  @override
+  Future<void> write(String token) async {}
+
+  @override
+  Future<void> clear() async {}
+}
+
 /// An engine whose every sync ends with [result].
 class _FakeEngine implements SyncEngine {
   _FakeEngine(this.result);
@@ -630,6 +642,37 @@ void main() {
       ], unorderedEquals([home, beach]));
       expect(scheduler.syncs, 1);
       expect(scheduler.starts, 1);
+    });
+
+    test(
+      'an unexpected error while reading falls back to signed out',
+      () async {
+        container = ProviderContainer(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            tokenStoreProvider.overrideWithValue(_BrokenTokenStore()),
+            accountApiProvider.overrideWithValue(api),
+            syncSchedulerProvider.overrideWithValue(scheduler),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await session().restore();
+
+        expect(state(), isA<SignedOutState>());
+        expect((state() as SignedOutState).expired, isFalse);
+        expect(scheduler.starts, 0);
+      },
+    );
+
+    test('a database that cannot be read falls back to signed out', () async {
+      await tokens.write('token-saved');
+      await db.close();
+
+      await session().restore();
+
+      expect(state(), isA<SignedOutState>());
+      expect(scheduler.starts, 0);
     });
 
     test('a revoked token found while refreshing signs out', () async {
