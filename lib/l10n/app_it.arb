@@ -41,5 +41,13 @@
   "tooManyAttempts": "Troppi tentativi, riprova tra poco.",
   "householdInUse": "In uso",
   "serverUnreachable": "Impossibile raggiungere il server.",
-  "retry": "Riprova"
+  "retry": "Riprova",
+  "chooseHousehold": "Scegli la casa",
+  "chooseHouseholdLead": "Ogni casa ha la sua dispensa. Puoi cambiarla quando vuoi.",
+  "changeHousehold": "Cambia casa",
+  "householdGone": "Non fai più parte di {name}.",
+  "householdGoneUnnamed": "Non fai più parte di una delle tue case.",
+  "noHouseholds": "Non fai ancora parte di nessuna casa.",
+  "noHouseholdsLead": "Quando entrerai in una casa, qui vedrai la sua dispensa.",
+  "itemCount": "{count, plural, =1{1 confezione} other{{count} confezioni}}"
 }

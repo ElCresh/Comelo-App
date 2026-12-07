@@ -36,7 +36,12 @@ final class SyncSignedOut extends HouseholdSyncResult {
 /// The household no longer exists or the person is no longer a member; it
 /// was removed from the device with its queue.
 final class SyncHouseholdGone extends HouseholdSyncResult {
-  const SyncHouseholdGone();
+  const SyncHouseholdGone(this.householdId, this.householdName);
+
+  final String householdId;
+
+  /// The name the household had on the device; null if it was unknown.
+  final String? householdName;
 }
 
 class SyncEngine {
@@ -72,8 +77,13 @@ class SyncEngine {
     } on UnauthenticatedFailure {
       return const SyncSignedOut();
     } on NotFoundFailure {
+      final households = await _store.watchHouseholds().first;
+      final name = households
+          .where((h) => h.id == householdId)
+          .firstOrNull
+          ?.name;
       await _store.removeHousehold(householdId);
-      return const SyncHouseholdGone();
+      return SyncHouseholdGone(householdId, name);
     } on NetworkFailure {
       return const SyncOffline();
     } on RateLimitedFailure {

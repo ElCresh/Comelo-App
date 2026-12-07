@@ -34,6 +34,7 @@ class PantryItem {
     required this.shape,
     this.expiry,
     this.quantity,
+    this.count = 1,
   });
 
   final String id;
@@ -42,4 +43,7 @@ class PantryItem {
   final PackageShape shape;
   final ExpiryDate? expiry;
   final String? quantity;
+
+  /// Packages in the row: identical items are shown as one.
+  final int count;
 }

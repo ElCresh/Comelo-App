@@ -45,7 +45,10 @@ class _ItemSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final radius = BorderRadius.circular(ComeloRadii.sheet);
     void close() => Navigator.of(context).pop();
-    final details = [_expiryText(context, l10n), ?item.quantity].join('  ·  ');
+    final details = [
+      _expiryText(context, l10n),
+      ?(item.quantity ?? countLabel(context, item)),
+    ].join('  ·  ');
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
@@ -63,7 +66,11 @@ class _ItemSheet extends StatelessWidget {
         child: TexturedSurface(
           texture: 'paper',
           top: ComeloColors.paper,
-          bottom: Color.lerp(ComeloColors.paper, ComeloColors.labelBorder, 0.25)!,
+          bottom: Color.lerp(
+            ComeloColors.paper,
+            ComeloColors.labelBorder,
+            0.25,
+          )!,
           tint: 0.75,
           borderRadius: radius,
           child: SafeArea(
@@ -240,3 +247,7 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
     );
   }
 }
+
+/// The packages in the row of [item], or null for a single one.
+String? countLabel(BuildContext context, PantryItem item) =>
+    item.count > 1 ? AppLocalizations.of(context)!.itemCount(item.count) : null;

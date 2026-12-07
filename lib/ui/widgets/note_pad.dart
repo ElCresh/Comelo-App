@@ -9,6 +9,7 @@ import '../../domain/urgency.dart';
 import '../../l10n/app_localizations.dart';
 import '../format/due_label.dart';
 import '../theme/comelo_theme.dart';
+import 'item_sheet.dart';
 import 'package_item.dart';
 import 'textured_surface.dart';
 
@@ -277,7 +278,9 @@ class _PadHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(boxShadow: [ComeloShadows.raised.toBoxShadow()]),
+      decoration: BoxDecoration(
+        boxShadow: [ComeloShadows.raised.toBoxShadow()],
+      ),
       child: TexturedSurface(
         texture: 'paper',
         top: ComeloColors.padHeaderTop,
@@ -593,7 +596,7 @@ class _PadRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final quantity = item.quantity;
+    final quantity = item.quantity ?? countLabel(context, item);
     final name = Text(
       item.name,
       maxLines: 1,
@@ -673,7 +676,10 @@ class _EmptyResult extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(_marginX + 10, 4, 12, 0),
       child: Text(
         text,
-        style: bodyStyle(color: ComeloColors.inkMuted, size: ComeloSizes.padText),
+        style: bodyStyle(
+          color: ComeloColors.inkMuted,
+          size: ComeloSizes.padText,
+        ),
       ),
     );
   }

@@ -28,6 +28,9 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
+/// The time now; replaced in tests.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 final pantryStoreProvider = Provider<PantryStore>(
   (ref) => PantryStore(ref.watch(databaseProvider)),
 );
@@ -93,7 +96,8 @@ final sessionProvider = NotifierProvider<SessionController, SessionState>(
   SessionController.new,
 );
 
-/// What the server tells about itself; fetched once per launch.
+/// What the server tells about itself. Fetched once, and again only after
+/// a failed request, when the screens that need it ask (`invalidate`).
 final instanceProvider = FutureProvider<InstanceInfo>(
   (ref) => ref.watch(accountApiProvider).instance(),
 );

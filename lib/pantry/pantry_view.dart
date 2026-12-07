@@ -1,0 +1,199 @@
+// The pantry of the active household as the screens show it: the shown
+// state turned into places and rows, and the time in the zone of the
+// account.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../data/account_models.dart';
+import '../data/shown_state.dart';
+import '../domain/pantry_item.dart';
+import '../domain/place.dart';
+import '../providers.dart';
+import '../sync/rules/expiry.dart';
+import '../sync/rules/state.dart';
+
+/// The places not deleted, by position, and one [PantryItem] per row of
+/// [shown]: identical items (same product, place and expiry, not opened)
+/// are one row with their counts added up, as in the sync rules. The id of
+/// a row is the id of its oldest item.
+({List<Place> places, List<PantryItem> items}) pantryView(SyncState shown) {
+  final placeRows = [...shown.places]
+    ..sort((a, b) {
+      final byPosition = a.position.compareTo(b.position);
+      return byPosition != 0 ? byPosition : a.id.compareTo(b.id);
+    });
+  final places = [
+    for (final p in placeRows)
+      Place(
+        id: p.id,
+        name: p.name,
+        type: PlaceType.values.asNameMap()[p.type] ?? PlaceType.other,
+        position: p.position,
+      ),
+  ];
+  final placeIds = {for (final p in places) p.id};
+  final products = {for (final p in shown.products) p.id: p};
+  final aliases = {
+    for (final a in shown.productAliases) a.oldProductId: a.productId,
+  };
+
+  // Oldest first, as the rules order the items of a row.
+  final open = [
+    for (final i in shown.items)
+      if (!i.closed && i.count > 0 && placeIds.contains(i.placeId)) i,
+  ]..sort(_byCreation);
+
+  final rows = <Object, ({ItemRow first, int count})>{};
+  for (final i in open) {
+    final Object key = i.openedOn != null
+        ? i.id
+        : (i.productId, i.placeId, i.expiryDate, i.expiryMonthOnly);
+    final row = rows[key];
+    rows[key] = row == null
+        ? (first: i, count: i.count)
+        : (first: row.first, count: row.count + i.count);
+  }
+
+  final items = [
+    for (final (:first, :count) in rows.values)
+      _pantryItem(
+        first,
+        count,
+        products[first.productId] ?? products[aliases[first.productId]],
+      ),
+  ];
+  return (places: places, items: items);
+}
+
+int _byCreation(ItemRow a, ItemRow b) {
+  final byTime = a.createdAt.compareTo(b.createdAt);
+  return byTime != 0 ? byTime : a.id.compareTo(b.id);
+}
+
+PantryItem _pantryItem(ItemRow item, int count, ProductRow? product) =>
+    PantryItem(
+      id: item.id,
+      name: _name(product),
+      placeId: item.placeId,
+      shape: _shape(product?.resolvedShape),
+      expiry: _expiry(item),
+      count: count,
+    );
+
+String _name(ProductRow? product) {
+  final name = product?.name?.trim();
+  if (name != null && name.isNotEmpty) return name;
+  return product?.barcode ?? '';
+}
+
+final Map<String, PackageShape> _shapes = {
+  for (final shape in PackageShape.values) shape.assetName: shape,
+};
+
+PackageShape _shape(String? resolved) =>
+    _shapes[resolved] ?? PackageShape.generic;
+
+ExpiryDate? _expiry(ItemRow item) {
+  final effective = effectiveExpiry(
+    expiryDate: item.expiryDate,
+    expiryMonthOnly: item.expiryMonthOnly,
+    openedOn: item.openedOn,
+    openedShelfLifeDays: item.openedShelfLifeDays,
+  );
+  if (effective == null) return null;
+  final printed = item.expiryDate;
+  if (item.expiryMonthOnly && item.openedOn == null && printed != null) {
+    return ExpiryDate(_date(printed), monthOnly: true);
+  }
+  return ExpiryDate(_date(effective));
+}
+
+DateTime _date(String date) {
+  final parts = date.split('-').map(int.parse).toList();
+  return DateTime(parts[0], parts[1], parts[2]);
+}
+
+/// The wall-clock time at [utcNow] in [timezone], an IANA name; the time of
+/// the phone when the name is unknown. The time zone database must be
+/// loaded first (`initializeTimeZones`).
+DateTime nowIn(String timezone, DateTime utcNow) {
+  final tz.Location location;
+  try {
+    location = tz.getLocation(timezone);
+  } on Exception {
+    return utcNow.toLocal();
+  }
+  final t = tz.TZDateTime.from(utcNow, location);
+  return DateTime(
+    t.year,
+    t.month,
+    t.day,
+    t.hour,
+    t.minute,
+    t.second,
+    t.millisecond,
+  );
+}
+
+/// The preference that keeps the household chosen on the device.
+const activeHouseholdKey = 'active_household';
+
+/// The household whose pantry is shown: the one chosen, else the first by
+/// name. When the chosen household goes away the first one left is shown.
+/// Null when the person has no household.
+class ActiveHouseholdController extends StreamNotifier<HouseholdInfo?> {
+  String? _chosen;
+  List<HouseholdInfo> _households = const [];
+
+  @override
+  Stream<HouseholdInfo?> build() async* {
+    final store = ref.watch(pantryStoreProvider);
+    _chosen = await store.preference(activeHouseholdKey);
+    await for (final households in store.watchHouseholds()) {
+      _households = households;
+      yield _pick();
+    }
+  }
+
+  HouseholdInfo? _pick() {
+    for (final h in _households) {
+      if (h.id == _chosen) return h;
+    }
+    return _households.isEmpty ? null : _households.first;
+  }
+
+  /// Shows the pantry of [householdId] and remembers the choice.
+  Future<void> choose(String householdId) async {
+    _chosen = householdId;
+    state = AsyncData(_pick());
+    await ref
+        .read(pantryStoreProvider)
+        .setPreference(activeHouseholdKey, householdId);
+  }
+}
+
+final activeHouseholdProvider =
+    StreamNotifierProvider<ActiveHouseholdController, HouseholdInfo?>(
+      ActiveHouseholdController.new,
+    );
+
+/// The households of the person, by name.
+final householdsProvider = StreamProvider<List<HouseholdInfo>>(
+  (ref) => ref.watch(pantryStoreProvider).watchHouseholds(),
+);
+
+/// The settings of the account, or null before they are stored.
+final settingsProvider = StreamProvider<AppSettings?>(
+  (ref) => ref.watch(pantryStoreProvider).watchSettings(),
+);
+
+/// The shown state of a household: the server state with the queue
+/// applied.
+final shownStateProvider = StreamProvider.autoDispose.family<SyncState, String>(
+  (ref, householdId) => watchShownState(
+    ref.watch(pantryStoreProvider),
+    householdId,
+    clock: ref.watch(clockProvider),
+  ),
+);

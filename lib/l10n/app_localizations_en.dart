@@ -142,4 +142,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Try again';
+
+  @override
+  String get chooseHousehold => 'Choose the household';
+
+  @override
+  String get chooseHouseholdLead =>
+      'Each household has its own pantry. You can change it whenever you like.';
+
+  @override
+  String get changeHousehold => 'Change household';
+
+  @override
+  String householdGone(String name) {
+    return 'You are no longer a member of $name.';
+  }
+
+  @override
+  String get householdGoneUnnamed =>
+      'You are no longer a member of one of your households.';
+
+  @override
+  String get noHouseholds => 'You are not part of any household yet.';
+
+  @override
+  String get noHouseholdsLead =>
+      'When you join one, its pantry will show up here.';
+
+  @override
+  String itemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packs',
+      one: '1 pack',
+    );
+    return '$_temp0';
+  }
 }

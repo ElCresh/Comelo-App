@@ -3,7 +3,7 @@ import 'package:comelo/domain/pantry_item.dart';
 import 'package:comelo/domain/place.dart';
 import 'package:comelo/domain/urgency.dart';
 import 'package:comelo/l10n/app_localizations.dart';
-import 'package:comelo/prototype/mock_pantry.dart';
+import '../support/mock_pantry.dart';
 import 'package:comelo/ui/screens/use_soon_screen.dart';
 import 'package:comelo/ui/theme/comelo_theme.dart';
 import 'package:comelo/ui/widgets/note_pad.dart';

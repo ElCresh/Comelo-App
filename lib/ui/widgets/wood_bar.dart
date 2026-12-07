@@ -6,9 +6,12 @@ import 'textured_surface.dart';
 
 /// Title bar made of dark wood, with the title engraved into it.
 class WoodBar extends StatelessWidget implements PreferredSizeWidget {
-  const WoodBar({super.key, required this.title});
+  const WoodBar({super.key, required this.title, this.action});
 
   final String title;
+
+  /// A button at the right end of the bar; the title stays centred.
+  final Widget? action;
 
   static const double height = 52;
 
@@ -43,18 +46,35 @@ class WoodBar extends StatelessWidget implements PreferredSizeWidget {
                   border: Border(bottom: BorderSide(color: Color(0x1AFFFFFF))),
                 ),
                 alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.6,
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: titleStyle(
-                      color: ComeloColors.cream,
-                      size: ComeloSizes.title + 2,
-                    ).copyWith(shadows: engravedOnDark, letterSpacing: 0.3),
-                  ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Padding(
+                      // Room for the action on both sides keeps the title
+                      // centred.
+                      padding: EdgeInsets.symmetric(
+                        horizontal: action == null ? 16 : 52,
+                      ),
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.6,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              titleStyle(
+                                color: ComeloColors.cream,
+                                size: ComeloSizes.title + 2,
+                              ).copyWith(
+                                shadows: engravedOnDark,
+                                letterSpacing: 0.3,
+                              ),
+                        ),
+                      ),
+                    ),
+                    if (action != null)
+                      Positioned(right: 4, top: 0, bottom: 0, child: action!),
+                  ],
                 ),
               ),
             ),

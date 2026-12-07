@@ -418,7 +418,11 @@ void main() {
     test('404 removes the household and its queue', () async {
       server.failNext = const NotFoundFailure();
 
-      expect(await engine.syncHousehold(home), isA<SyncHouseholdGone>());
+      final result = await engine.syncHousehold(home);
+      expect(result, isA<SyncHouseholdGone>());
+      result as SyncHouseholdGone;
+      expect(result.householdId, home);
+      expect(result.householdName, 'Home');
       expect(await store.watchHouseholds().first, isEmpty);
       expect(await store.pending(home), isEmpty);
       expect(await store.cursor(home), isNull);

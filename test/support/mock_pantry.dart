@@ -1,5 +1,5 @@
-import '../domain/pantry_item.dart';
-import '../domain/place.dart';
+import 'package:comelo/domain/pantry_item.dart';
+import 'package:comelo/domain/place.dart';
 
 /// Sample places for the prototype screen.
 const List<Place> mockPlaces = [

@@ -143,4 +143,40 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get retry => 'Riprova';
+
+  @override
+  String get chooseHousehold => 'Scegli la casa';
+
+  @override
+  String get chooseHouseholdLead =>
+      'Ogni casa ha la sua dispensa. Puoi cambiarla quando vuoi.';
+
+  @override
+  String get changeHousehold => 'Cambia casa';
+
+  @override
+  String householdGone(String name) {
+    return 'Non fai più parte di $name.';
+  }
+
+  @override
+  String get householdGoneUnnamed => 'Non fai più parte di una delle tue case.';
+
+  @override
+  String get noHouseholds => 'Non fai ancora parte di nessuna casa.';
+
+  @override
+  String get noHouseholdsLead =>
+      'Quando entrerai in una casa, qui vedrai la sua dispensa.';
+
+  @override
+  String itemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count confezioni',
+      one: '1 confezione',
+    );
+    return '$_temp0';
+  }
 }

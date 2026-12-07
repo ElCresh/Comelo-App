@@ -46,5 +46,15 @@
   "tooManyAttempts": "Too many attempts, try again shortly.",
   "householdInUse": "In use",
   "serverUnreachable": "Could not reach the server.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "chooseHousehold": "Choose the household",
+  "chooseHouseholdLead": "Each household has its own pantry. You can change it whenever you like.",
+  "changeHousehold": "Change household",
+  "householdGone": "You are no longer a member of {name}.",
+  "@householdGone": {"placeholders": {"name": {"type": "String"}}},
+  "householdGoneUnnamed": "You are no longer a member of one of your households.",
+  "noHouseholds": "You are not part of any household yet.",
+  "noHouseholdsLead": "When you join one, its pantry will show up here.",
+  "itemCount": "{count, plural, =1{1 pack} other{{count} packs}}",
+  "@itemCount": {"placeholders": {"count": {"type": "int"}}}
 }

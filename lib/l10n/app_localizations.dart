@@ -349,6 +349,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get retry;
+
+  /// No description provided for @chooseHousehold.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the household'**
+  String get chooseHousehold;
+
+  /// No description provided for @chooseHouseholdLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Each household has its own pantry. You can change it whenever you like.'**
+  String get chooseHouseholdLead;
+
+  /// No description provided for @changeHousehold.
+  ///
+  /// In en, this message translates to:
+  /// **'Change household'**
+  String get changeHousehold;
+
+  /// No description provided for @householdGone.
+  ///
+  /// In en, this message translates to:
+  /// **'You are no longer a member of {name}.'**
+  String householdGone(String name);
+
+  /// No description provided for @householdGoneUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'You are no longer a member of one of your households.'**
+  String get householdGoneUnnamed;
+
+  /// No description provided for @noHouseholds.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not part of any household yet.'**
+  String get noHouseholds;
+
+  /// No description provided for @noHouseholdsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'When you join one, its pantry will show up here.'**
+  String get noHouseholdsLead;
+
+  /// No description provided for @itemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 pack} other{{count} packs}}'**
+  String itemCount(int count);
 }
 
 class _AppLocalizationsDelegate

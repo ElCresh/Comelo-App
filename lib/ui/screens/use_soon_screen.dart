@@ -19,12 +19,20 @@ class UseSoonScreen extends StatelessWidget {
     required this.items,
     required this.now,
     this.thresholdDays = 7,
+    this.onRefresh,
+    this.barAction,
   });
 
   final List<Place> places;
   final List<PantryItem> items;
   final DateTime now;
   final int thresholdDays;
+
+  /// Called when the page is pulled down; the spinner shows until it ends.
+  final Future<void> Function()? onRefresh;
+
+  /// A button at the right end of the title bar.
+  final Widget? barAction;
 
   @override
   Widget build(BuildContext context) {
@@ -39,45 +47,59 @@ class UseSoonScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: WoodBar(title: l10n.useSoonTitle),
-      body: CustomScrollView(
-        physics: const ClampingScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: typing
-                ? const SizedBox.shrink()
-                : ShowcaseShelf(
-                    items: items,
-                    now: now,
-                    thresholdDays: thresholdDays,
-                    onItemTap: open,
-                  ),
+      appBar: WoodBar(title: l10n.useSoonTitle, action: barAction),
+      body: _refreshable(
+        CustomScrollView(
+          // Scrollable even when the content fits, so it can be pulled down.
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
           ),
-          SliverLayoutBuilder(
-            builder: (context, constraints) {
-              // The pad fills the space under the shelf. When that is too
-              // short (landscape, large text) the pad takes the whole screen
-              // and the shelf scrolls away above it, so nothing overflows.
-              final viewport = constraints.viewportMainAxisExtent;
-              final rest = viewport - constraints.precedingScrollExtent;
-              final height = rest >= padMin ? rest : math.max(viewport, padMin);
-              return SliverToBoxAdapter(
-                child: SizedBox(
-                  height: height,
-                  child: NotePad(
-                    places: places,
-                    items: items,
-                    now: now,
-                    thresholdDays: thresholdDays,
-                    onItemTap: open,
-                    compact: typing,
+          slivers: [
+            SliverToBoxAdapter(
+              child: typing
+                  ? const SizedBox.shrink()
+                  : ShowcaseShelf(
+                      items: items,
+                      now: now,
+                      thresholdDays: thresholdDays,
+                      onItemTap: open,
+                    ),
+            ),
+            SliverLayoutBuilder(
+              builder: (context, constraints) {
+                // The pad fills the space under the shelf. When that is too
+                // short (landscape, large text) the pad takes the whole screen
+                // and the shelf scrolls away above it, so nothing overflows.
+                final viewport = constraints.viewportMainAxisExtent;
+                final rest = viewport - constraints.precedingScrollExtent;
+                final height = rest >= padMin
+                    ? rest
+                    : math.max(viewport, padMin);
+                return SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: height,
+                    child: NotePad(
+                      places: places,
+                      items: items,
+                      now: now,
+                      thresholdDays: thresholdDays,
+                      onItemTap: open,
+                      compact: typing,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-        ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  Widget _refreshable(Widget child) {
+    final refresh = onRefresh;
+    return refresh == null
+        ? child
+        : RefreshIndicator(onRefresh: refresh, child: child);
   }
 }
