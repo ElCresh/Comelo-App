@@ -37,6 +37,29 @@ flutter analyze
 flutter test
 ```
 
+## Release build
+
+Release builds are signed with an upload key that lives outside the repository. Create a
+keystore somewhere safe, then add `android/key.properties` (git-ignored) with four fields:
+
+```properties
+storeFile=/path/to/upload.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+Then build the app bundle:
+
+```bash
+flutter build appbundle --release
+```
+
+The bundle is written to `build/app/outputs/bundle/release/app-release.aab`.
+
+Without `android/key.properties` the release build is signed with the debug key, so CI and
+machines without the upload key still build. Such a build cannot be published.
+
 ## License
 
 Copyright the Comelo contributors. Licensed under the [GNU Affero General Public License v3.0 only](LICENSE).
