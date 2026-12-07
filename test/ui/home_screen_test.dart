@@ -210,6 +210,7 @@ void main() {
   late _FakeAccountApi api;
   late MemoryTokenStore tokens;
   late DateTime now;
+  late FakeSession session;
 
   Future<void> seed(
     WidgetTester tester, {
@@ -240,6 +241,7 @@ void main() {
     double scale = 1,
     bool wholeApp = false,
     List<PendingOperation> queued = const [],
+    SessionState signedIn = const SignedInState(_account),
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -255,9 +257,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          sessionProvider.overrideWith(
-            () => FakeSession(const SignedInState(_account)),
-          ),
+          sessionProvider.overrideWith(() => session = FakeSession(signedIn)),
           syncEngineProvider.overrideWithValue(engine),
           accountApiProvider.overrideWithValue(api),
           tokenStoreProvider.overrideWithValue(tokens),
@@ -436,6 +436,58 @@ void main() {
     expect(onShelf('Mussels'), findsOneWidget);
     // Only one household is left: nothing to choose.
     expect(find.byTooltip('Change household'), findsNothing);
+  });
+
+  testHome('a household gone told before the screen shows is not lost', (
+    tester,
+  ) async {
+    // Signing in again after a 401 stores the households before the
+    // session is signed in: the notice comes before the home screen.
+    await start(
+      tester,
+      households: [household(home, 'Home')],
+      wholeApp: true,
+      signedIn: const SignedOutState(expired: true),
+    );
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(WelcomeScreen)),
+    );
+
+    container.read(reportSyncResultProvider)(
+      const SyncHouseholdGone(seaside, 'Seaside'),
+    );
+    session.emit(const SignedInState(_account));
+    await settle(tester);
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('You are no longer a member of Seaside.'), findsOneWidget);
+  });
+
+  testHome('a household gone is told once, from a refresh and a sync', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      households: [household(home, 'Home'), household(seaside, 'Seaside')],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    );
+    // The refresh finds the household gone, then its sync answers 404.
+    container.read(reportSyncResultProvider)(
+      const SyncHouseholdGone(seaside, 'Seaside'),
+    );
+    container.read(reportSyncResultProvider)(
+      const SyncHouseholdGone(seaside, null),
+    );
+    await settle(tester);
+    expect(find.text('You are no longer a member of Seaside.'), findsOneWidget);
+
+    // Once the first snack bar is gone, no second one follows.
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testHome('coming back to the foreground syncs', (tester) async {

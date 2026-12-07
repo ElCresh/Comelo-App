@@ -77,7 +77,8 @@ final syncResultsProvider = StreamProvider<HouseholdSyncResult>(
 
 /// Reports a result to the screens, as if a sync had ended with it: the
 /// session tells this way of the households removed while the app was
-/// closed.
+/// closed. A household gone is also kept in [householdGoneNoticesProvider]
+/// until the home screen tells it.
 final reportSyncResultProvider = Provider<void Function(HouseholdSyncResult)>((
   ref,
 ) {
@@ -87,10 +88,52 @@ final reportSyncResultProvider = Provider<void Function(HouseholdSyncResult)>((
       ref
           .read(lastSyncResultsProvider.notifier)
           .record(result.householdId, result);
+      ref.read(householdGoneNoticesProvider.notifier).add(result);
     }
     if (!results.isClosed) results.add(result);
   };
 });
+
+/// The households gone that the home screen has not told yet. They wait
+/// here while no home screen is shown, as when signing in again stores
+/// the households before the session is signed in. A household is told
+/// once, also when both a refresh and a sync find it gone, until it comes
+/// back.
+class HouseholdGoneNotices extends Notifier<List<SyncHouseholdGone>> {
+  /// The households told or waiting to be.
+  final _told = <String>{};
+
+  @override
+  List<SyncHouseholdGone> build() => const [];
+
+  void add(SyncHouseholdGone gone) {
+    if (!_told.add(gone.householdId)) return;
+    state = [...state, gone];
+  }
+
+  /// The notices waiting, which are no longer kept.
+  List<SyncHouseholdGone> take() {
+    final waiting = state;
+    if (waiting.isNotEmpty) state = const [];
+    return waiting;
+  }
+
+  /// [householdIds] are households of the person again: if they go away
+  /// once more, that is told.
+  void stillMember(Iterable<String> householdIds) =>
+      _told.removeAll(householdIds);
+
+  /// Forgets everything, when the person signs out.
+  void clear() {
+    _told.clear();
+    state = const [];
+  }
+}
+
+final householdGoneNoticesProvider =
+    NotifierProvider<HouseholdGoneNotices, List<SyncHouseholdGone>>(
+      HouseholdGoneNotices.new,
+    );
 
 /// The result of the last sync of each household while the app runs; a
 /// household gone has none.

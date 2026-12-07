@@ -617,6 +617,45 @@ void main() {
       );
     });
 
+    test(
+      'a household removed meanwhile waits to be told after signing in again',
+      () async {
+        await signedOutWithQueue();
+        api.householdsOf[anna.userId] = [household(home, 'Home')];
+
+        await session().signIn(anna.email, kTestPassword);
+
+        // No screen listened yet: the notice is kept for the home screen.
+        final waiting = container.read(householdGoneNoticesProvider);
+        expect(
+          [for (final g in waiting) (g.householdId, g.householdName)],
+          [(beach, 'Beach')],
+        );
+      },
+    );
+
+    test('a household rejoined and removed again is told again', () async {
+      await session().signIn(anna.email, kTestPassword);
+      final notices = container.read(householdGoneNoticesProvider.notifier);
+
+      api.householdsOf[anna.userId] = [household(home, 'Home')];
+      now = now.add(accountRefreshInterval);
+      await session().refreshAccountData();
+      expect(notices.take(), hasLength(1));
+
+      api.householdsOf[anna.userId] = [
+        household(home, 'Home'),
+        household(beach, 'Beach'),
+      ];
+      now = now.add(accountRefreshInterval);
+      await session().refreshAccountData();
+      api.householdsOf[anna.userId] = [household(home, 'Home')];
+      now = now.add(accountRefreshInterval);
+      await session().refreshAccountData();
+
+      expect([for (final g in notices.take()) g.householdId], [beach]);
+    });
+
     test('a 401 from a sync signs the person out', () async {
       container = makeContainer(engine: _FakeEngine(const SyncSignedOut()));
       final results = <HouseholdSyncResult>[];

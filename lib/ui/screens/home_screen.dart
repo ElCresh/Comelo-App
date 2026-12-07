@@ -42,6 +42,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     _outcomes = ref.read(syncEngineProvider).outcomes.listen(_showNotices);
+    // Also the notices that came before this screen was shown.
+    ref.listenManual(householdGoneNoticesProvider, (_, waiting) {
+      if (waiting.isNotEmpty) scheduleMicrotask(_showGone);
+    }, fireImmediately: true);
     _lifecycle = AppLifecycleListener(
       onResume: () {
         unawaited(_refresh());
@@ -82,24 +86,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     )?.showSnackBar(SnackBar(content: Text(notices.join('\n'))));
   }
 
-  void _showGone(SyncHouseholdGone gone) {
+  /// Tells the households gone not told yet, one snack bar each.
+  void _showGone() {
+    if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    final name = gone.householdName;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text(
-          name == null ? l10n.householdGoneUnnamed : l10n.householdGone(name),
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    for (final gone in ref.read(householdGoneNoticesProvider.notifier).take()) {
+      final name = gone.householdName;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            name == null ? l10n.householdGoneUnnamed : l10n.householdGone(name),
+          ),
         ),
-      ),
-    );
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(syncResultsProvider, (_, next) {
-      final result = next.valueOrNull;
-      if (result is SyncHouseholdGone) _showGone(result);
-    });
     final active = ref.watch(activeHouseholdProvider);
     return switch (active) {
       AsyncData(value: final HouseholdInfo household) => _Pantry(

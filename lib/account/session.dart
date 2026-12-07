@@ -291,6 +291,7 @@ class SessionController extends Notifier<SessionState> {
     await _store.wipe();
     await _tokens.clear();
     _accountFetchedAt = null;
+    ref.read(householdGoneNoticesProvider.notifier).clear();
     state = const SignedOutState();
   }
 
@@ -323,6 +324,9 @@ class SessionController extends Notifier<SessionState> {
     await _store.saveAccount(account, settings);
     final removed = await _store.replaceHouseholds(households);
     _accountFetchedAt = ref.read(clockProvider)();
+    ref.read(householdGoneNoticesProvider.notifier).stillMember([
+      for (final h in households) h.id,
+    ]);
     // Removed while the app was closed, or between two refreshes: told as
     // a sync that finds a household gone.
     final report = ref.read(reportSyncResultProvider);
