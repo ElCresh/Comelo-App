@@ -314,14 +314,46 @@ class SessionController extends Notifier<SessionState> {
     state = const SignedOutState();
   }
 
-  /// The account was changed on the server and stored: the screens show
-  /// the new name and email.
-  void accountChanged(AccountInfo account) {
-    final current = state;
-    if (current is SignedInState && current.account.userId == account.userId) {
-      state = SignedInState(account);
-    }
+  /// The session the requests started now belong to; pass it back to
+  /// [storeAccountChange] and [unauthenticatedIn].
+  int get generation => _generation;
+
+  /// Counts the account changes stored with [storeAccountChange]: account
+  /// data fetched before the last one is older than what is stored.
+  int _accountChanges = 0;
+
+  /// Stores [account] and [settings], as the server answered a change made
+  /// in [generation], after the account writes already started. Nothing is
+  /// stored, and false is answered, if that session is over. Throws if the
+  /// device cannot store them.
+  Future<bool> storeAccountChange({
+    AccountInfo? account,
+    AppSettings? settings,
+    required int generation,
+  }) {
+    final write = _accountWrites.then((_) async {
+      if (generation != _generation) return false;
+      if (account != null) {
+        await _store.saveAccount(account, settings);
+      } else if (settings != null) {
+        await _store.saveSettings(settings);
+      }
+      _accountChanges++;
+      final current = state;
+      if (account != null &&
+          current is SignedInState &&
+          current.account.userId == account.userId) {
+        state = SignedInState(account);
+      }
+      return true;
+    });
+    _accountWrites = write.then((_) {}, onError: (Object _) {});
+    return write;
   }
+
+  /// A 401 to a request started in [generation]: it ends the session only
+  /// if that is still the current one.
+  void unauthenticatedIn(int generation) => _unauthenticatedIn(generation);
 
   /// The server refused the token: it is removed, the data of the person
   /// (queue included) stays until someone signs in.
@@ -362,14 +394,23 @@ class SessionController extends Notifier<SessionState> {
   }
 
   /// Fetches settings and households and stores them with [account],
-  /// unless the session changed while they were fetched.
-  Future<void> _saveAccountData(AccountInfo account) async {
+  /// unless the session changed while they were fetched. Account and
+  /// settings are not stored if a change of them was stored after
+  /// [changesSince] (by default, after this call began): what is stored is
+  /// newer.
+  Future<void> _saveAccountData(
+    AccountInfo account, {
+    int? changesSince,
+  }) async {
     final generation = _generation;
+    final changes = changesSince ?? _accountChanges;
     final settings = await _api.settings();
     final households = await _api.households();
     final write = _accountWrites.then((_) async {
       if (generation != _generation) return;
-      await _store.saveAccount(account, settings);
+      if (changes == _accountChanges) {
+        await _store.saveAccount(account, settings);
+      }
       final removed = await _store.replaceHouseholds(households);
       _accountFetchedAt = ref.read(clockProvider)();
       ref.read(householdGoneNoticesProvider.notifier).stillMember([
@@ -388,6 +429,7 @@ class SessionController extends Notifier<SessionState> {
 
   Future<void> _refreshAndSync() async {
     final generation = _generation;
+    final changes = _accountChanges;
     try {
       final me = await _api.me();
       if (generation != _generation) return;
@@ -396,9 +438,11 @@ class SessionController extends Notifier<SessionState> {
         // The token belongs to someone else than the stored data.
         await _store.claimFor(me.userId);
       }
-      await _saveAccountData(me);
+      await _saveAccountData(me, changesSince: changes);
       if (generation != _generation) return;
-      if (state is SignedInState) state = SignedInState(me);
+      if (state is SignedInState && changes == _accountChanges) {
+        state = SignedInState(me);
+      }
     } on UnauthenticatedFailure {
       _unauthenticatedIn(generation);
       return;

@@ -582,6 +582,46 @@ void main() {
       expect(await tokens.read(), 'token-2');
     });
 
+    test('a refresh begun before a settings change does not undo it', () async {
+      await session().signIn(anna.email, kTestPassword);
+      final gate = Completer<void>();
+      api.settingsGate = gate;
+      now = now.add(accountRefreshInterval);
+      final refresh = session().refreshAccountData();
+      await pumpEventQueue();
+
+      final saved = romeSettings.copyWith(timezone: 'Asia/Tokyo');
+      final stored = await session().storeAccountChange(
+        account: const AccountInfo(userId: 1, name: 'Anna B', email: 'b@x.it'),
+        settings: saved,
+        generation: session().generation,
+      );
+      gate.complete();
+      await refresh;
+
+      expect(stored, isTrue);
+      expect((await store.watchSettings().first)!.timezone, 'Asia/Tokyo');
+      expect((await store.account())!.name, 'Anna B');
+      expect((state() as SignedInState).account.name, 'Anna B');
+      // The households fetched are stored all the same.
+      expect(await store.watchHouseholds().first, hasLength(2));
+    });
+
+    test('an account change of a past session is not stored', () async {
+      await session().signIn(anna.email, kTestPassword);
+      final generation = session().generation;
+      await session().signOut();
+
+      final stored = await session().storeAccountChange(
+        account: anna,
+        settings: romeSettings,
+        generation: generation,
+      );
+
+      expect(stored, isFalse);
+      expect(await store.account(), isNull);
+    });
+
     test('does nothing while signed out', () async {
       await session().restore();
 

@@ -88,14 +88,17 @@ class _PreferencesSectionState extends ConsumerState<PreferencesSection> {
       _saving = true;
       _outcome = null;
     });
-    final outcome = await ref
-        .read(settingsActionsProvider)
-        .saveSettings(settings);
-    if (!mounted) return;
-    setState(() {
-      _saving = false;
-      _outcome = outcome;
-    });
+    SettingsOutcome outcome = const SettingsFailed();
+    try {
+      outcome = await ref.read(settingsActionsProvider).saveSettings(settings);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _outcome = outcome;
+        });
+      }
+    }
   }
 
   Future<void> _pickTimezone() async {

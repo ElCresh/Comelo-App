@@ -1,5 +1,6 @@
 import 'package:comelo/api/api_error.dart';
 import 'package:comelo/ui/screens/settings/preferences_section.dart';
+import 'package:comelo/ui/widgets/item_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,6 +46,25 @@ void main() {
     expect(find.text(l10n.settingsOffline), findsNothing);
     expect(find.text(l10n.settingsSaved), findsOneWidget);
     expect((await app.storedSettings(tester))!.showcaseThresholdDays, 12);
+  });
+
+  settingsTest('a failure to store the answer leaves Save usable', (
+    tester,
+    app,
+  ) async {
+    await app.start(tester, const PreferencesSection());
+    final l10n = await l10nFor(const Locale('en'));
+    // The device can no longer store the settings.
+    await tester.runAsync(app.app.store.wipe);
+    await settle(tester);
+
+    await save(tester);
+
+    expect(find.text(l10n.settingsFailed), findsOneWidget);
+    final button = tester.widget<ComeloRaisedButton>(
+      find.widgetWithText(ComeloRaisedButton, l10n.save),
+    );
+    expect(button.onPressed, isNotNull);
   });
 
   for (final days in ['0', '31', '']) {

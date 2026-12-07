@@ -49,14 +49,19 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
       _saving = true;
       _outcome = null;
     });
-    final outcome = await ref
-        .read(settingsActionsProvider)
-        .saveAccount(_name.text.trim(), _email.text.trim());
-    if (!mounted) return;
-    setState(() {
-      _saving = false;
-      _outcome = outcome;
-    });
+    SettingsOutcome outcome = const SettingsFailed();
+    try {
+      outcome = await ref
+          .read(settingsActionsProvider)
+          .saveAccount(_name.text.trim(), _email.text.trim());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _outcome = outcome;
+        });
+      }
+    }
   }
 
   @override

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_error.dart';
 import '../data/account_models.dart';
 import '../providers.dart';
+import 'session.dart';
 
 sealed class SettingsOutcome {
   const SettingsOutcome();
@@ -51,34 +52,59 @@ class SettingsActions {
 
   final Ref _ref;
 
+  SessionController get _session => _ref.read(sessionProvider.notifier);
+
   /// Changes the name and the email of the account.
-  Future<SettingsOutcome> saveAccount(String name, String email) async {
-    final AccountInfo account;
-    try {
-      account = await _ref
-          .read(accountApiProvider)
-          .updateMe(name: name, email: email);
-    } on ApiFailure catch (e) {
-      return _failed(e);
-    }
-    await _ref.read(pantryStoreProvider).saveAccount(account);
-    _ref.read(sessionProvider.notifier).accountChanged(account);
-    return const SettingsSaved();
+  Future<SettingsOutcome> saveAccount(String name, String email) {
+    final generation = _session.generation;
+    return _save(
+      generation,
+      () => _ref.read(accountApiProvider).updateMe(name: name, email: email),
+      (account) =>
+          _session.storeAccountChange(account: account, generation: generation),
+    );
   }
 
   /// Replaces every setting with [settings].
-  Future<SettingsOutcome> saveSettings(AppSettings settings) async {
-    final AppSettings stored;
-    try {
-      stored = await _ref.read(accountApiProvider).replaceSettings(settings);
-    } on ApiFailure catch (e) {
-      return _failed(e);
-    }
-    await _ref.read(pantryStoreProvider).saveSettings(stored);
-    return const SettingsSaved();
+  Future<SettingsOutcome> saveSettings(AppSettings settings) {
+    final generation = _session.generation;
+    return _save(
+      generation,
+      () => _ref.read(accountApiProvider).replaceSettings(settings),
+      (stored) =>
+          _session.storeAccountChange(settings: stored, generation: generation),
+    );
   }
 
-  SettingsOutcome _failed(ApiFailure failure) {
+  /// Sends a change with [request] and stores the answer with [store],
+  /// unless the session of [generation] is over by then.
+  Future<SettingsOutcome> _save<T>(
+    int generation,
+    Future<T> Function() request,
+    Future<bool> Function(T answer) store,
+  ) async {
+    final T answer;
+    try {
+      answer = await request();
+    } on ApiFailure catch (e) {
+      return _failed(e, generation);
+    }
+    try {
+      return await store(answer)
+          ? const SettingsSaved()
+          : const SettingsFailed();
+    } catch (e, stack) {
+      // Only the type: the text could carry personal data.
+      developer.log(
+        'A settings change could not be stored (${e.runtimeType})',
+        name: 'comelo.settings',
+        stackTrace: stack,
+      );
+      return const SettingsFailed();
+    }
+  }
+
+  SettingsOutcome _failed(ApiFailure failure, int generation) {
     developer.log(
       'A settings change was not saved',
       name: 'comelo.settings',
@@ -90,13 +116,13 @@ class SettingsActions {
         SettingsInvalid({
           for (final field in fields.keys) field: settingsErrorKey(field),
         }),
-      UnauthenticatedFailure() => _signedOut(),
+      UnauthenticatedFailure() => _signedOut(generation),
       _ => const SettingsFailed(),
     };
   }
 
-  SettingsOutcome _signedOut() {
-    _ref.read(sessionProvider.notifier).onUnauthenticated();
+  SettingsOutcome _signedOut(int generation) {
+    _session.unauthenticatedIn(generation);
     return const SettingsFailed();
   }
 }

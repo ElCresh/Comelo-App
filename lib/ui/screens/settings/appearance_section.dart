@@ -30,15 +30,20 @@ class _AppearanceSectionState extends ConsumerState<AppearanceSection> {
       _pending = appearance;
       _outcome = null;
     });
-    final outcome = await ref
-        .read(settingsActionsProvider)
-        .saveSettings(settings.copyWith(appearance: appearance));
-    if (!mounted) return;
-    setState(() {
-      _pending = null;
-      // The theme tells that it was saved.
-      _outcome = outcome is SettingsSaved ? null : outcome;
-    });
+    SettingsOutcome outcome = const SettingsFailed();
+    try {
+      outcome = await ref
+          .read(settingsActionsProvider)
+          .saveSettings(settings.copyWith(appearance: appearance));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _pending = null;
+          // The theme tells that it was saved.
+          _outcome = outcome is SettingsSaved ? null : outcome;
+        });
+      }
+    }
   }
 
   @override

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comelo/account/session.dart';
 import 'package:comelo/account/settings_actions.dart';
 import 'package:comelo/account/token_store.dart';
@@ -37,6 +39,7 @@ void main() {
         accountApiProvider.overrideWithValue(api),
         sessionProvider.overrideWith(() => session),
         tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
+        syncEngineProvider.overrideWithValue(SyncedEngine()),
       ],
     );
     container.read(sessionProvider);
@@ -146,6 +149,63 @@ void main() {
 
       expect(outcome, isA<SettingsOffline>());
       expect((await store.account())!.name, pantryAccount.name);
+    });
+  });
+
+  group('inside the session', () {
+    test('signing out while the account is saved stores nothing', () async {
+      final gate = Completer<void>();
+      api.gate = gate;
+      final saving = actions().saveAccount('Lucia', 'lucia@b.it');
+      await pumpEventQueue();
+
+      await session.signOut();
+      gate.complete();
+      final outcome = await saving;
+
+      expect(outcome, isA<SettingsFailed>());
+      expect(await store.account(), isNull);
+      expect(await store.ownerUserId(), isNull);
+      expect(container.read(sessionProvider), isA<SignedOutState>());
+    });
+
+    test('signing out while the settings are saved stores nothing', () async {
+      final gate = Completer<void>();
+      api.gate = gate;
+      final saving = actions().saveSettings(
+        pantrySettings.copyWith(appearance: 'dark'),
+      );
+      await pumpEventQueue();
+
+      await session.signOut();
+      gate.complete();
+
+      expect(await saving, isA<SettingsFailed>());
+      expect(await storedSettings(), isNull);
+    });
+
+    test('a device that cannot store the answer is a failure', () async {
+      await store.wipe();
+
+      final outcome = await actions().saveSettings(pantrySettings);
+
+      expect(outcome, isA<SettingsFailed>());
+    });
+
+    test('a 401 to a request of a past session keeps the new one', () async {
+      final gate = Completer<void>();
+      api.gate = gate;
+      api.failure = const UnauthenticatedFailure();
+      final saving = actions().saveSettings(pantrySettings);
+      await pumpEventQueue();
+
+      // The person signs out and in again while the request runs.
+      await session.signOut();
+      session.emit(const SignedInState(pantryAccount));
+      gate.complete();
+
+      expect(await saving, isA<SettingsFailed>());
+      expect(container.read(sessionProvider), isA<SignedInState>());
     });
   });
 }
