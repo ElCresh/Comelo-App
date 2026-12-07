@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../pantry/actions.dart';
 import '../../pantry/pantry_view.dart';
 import '../../providers.dart';
+import '../../sync/rules/expiry.dart';
 import '../../sync/rules/state.dart';
 import '../format/due_label.dart';
 import '../screens/move_sheet.dart';
@@ -370,22 +371,34 @@ class _OpenedNote extends StatelessWidget {
     String? keeps;
     if (days != null) {
       final until = DateTime(opened.year, opened.month, opened.day + days);
+      // The package expires on the earlier of the two dates, as the rules
+      // compute it.
+      final expires = _date(
+        effectiveExpiry(
+          expiryDate: item.expiryDate,
+          expiryMonthOnly: item.expiryMonthOnly,
+          openedOn: item.openedOn,
+          openedShelfLifeDays: days,
+        )!,
+      );
       final printedOn = item.expiryDate;
-      if (printedOn == null) {
-        keeps = l10n.openedKeeps(days, format(until), '${until.day}');
-      } else {
-        final printed = ExpiryDate(
-          _date(printedOn),
-          monthOnly: item.expiryMonthOnly,
-        ).effectiveDate;
-        keeps = l10n.openedKeepsPrinted(
-          days,
-          format(until),
-          '${until.day}',
-          format(printed),
-          '${printed.day}',
-        );
-      }
+      final printed = printedOn == null
+          ? null
+          : ExpiryDate(
+              _date(printedOn),
+              monthOnly: item.expiryMonthOnly,
+            ).effectiveDate;
+      // The printed date is worth telling only when the opening brings
+      // the expiry forward.
+      keeps = printed != null && printed.isAfter(until)
+          ? l10n.openedKeepsPrinted(
+              days,
+              format(expires),
+              '${expires.day}',
+              format(printed),
+              '${printed.day}',
+            )
+          : l10n.openedKeeps(days, format(expires), '${expires.day}');
     }
 
     return Container(

@@ -84,7 +84,7 @@ ItemRow item(
 /// Today is 7 December 2026 in Rome; the shelf shows 5 days ahead. The
 /// yogurt is a row of 3 packages (items 20 and 21), the milk an opened
 /// package, the butter a single one; the Greek yogurt is not on the shelf.
-SyncState state({List<ItemRow>? yogurts}) => SyncState(
+SyncState state({List<ItemRow>? yogurts, ItemRow? milk}) => SyncState(
   places: [
     PlaceRow(id: fridge, name: 'Fridge', type: 'fridge', position: 0),
     PlaceRow(id: freezer, name: 'Freezer', type: 'freezer', position: 1),
@@ -99,7 +99,14 @@ SyncState state({List<ItemRow>? yogurts}) => SyncState(
   items: [
     ...yogurts ??
         [item(20, 10, '2026-12-09', count: 2), item(21, 10, '2026-12-09')],
-    item(22, 11, '2026-12-19', openedOn: '2026-12-05', openedShelfLifeDays: 3),
+    milk ??
+        item(
+          22,
+          11,
+          '2026-12-19',
+          openedOn: '2026-12-05',
+          openedShelfLifeDays: 3,
+        ),
     item(23, 12, '2026-12-10'),
     item(24, 13, '2026-12-30'),
   ],
@@ -340,6 +347,37 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testSheet('an opened package whose printed date comes first expires then', (
+    tester,
+  ) async {
+    await start(tester);
+    // Opened on 5 December, keeps 30 days: the printed 10 December is
+    // earlier, so it is the expiry.
+    await tester.runAsync(
+      () => store.replaceServerState(
+        home,
+        state(
+          milk: item(
+            22,
+            11,
+            '2026-12-10',
+            openedOn: '2026-12-05',
+            openedShelfLifeDays: 30,
+          ),
+        ),
+        2,
+      ),
+    );
+    await settle(tester);
+    await tapAndSettle(tester, onShelf('Milk'));
+
+    expect(
+      inSheet(find.text('Keeps 30 days once opened: expires on December 10.')),
+      findsOneWidget,
+    );
+    expect(inSheet(find.textContaining('January')), findsNothing);
   });
 
   testSheet('Use some asks the shelf life once opened, then opens one', (
