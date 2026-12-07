@@ -67,9 +67,10 @@ class PantryStore {
     }
   });
 
-  /// Stores the account and the settings of the owner. Throws a
-  /// [StateError] if the database belongs to someone else.
-  Future<void> saveAccount(AccountInfo account, AppSettings settings) =>
+  /// Stores the account of the owner, and its [settings] if given; settings
+  /// already stored are kept otherwise. Throws a [StateError] if the
+  /// database belongs to someone else.
+  Future<void> saveAccount(AccountInfo account, [AppSettings? settings]) =>
       _db.transaction(() async {
         final owner = await ownerUserId();
         if (owner != null && owner != account.userId) {
@@ -84,10 +85,21 @@ class PantryStore {
                 userId: Value(account.userId),
                 name: Value(account.name),
                 email: Value(account.email),
-                settingsJson: Value(settings.encode()),
+                settingsJson: settings == null
+                    ? const Value.absent()
+                    : Value(settings.encode()),
               ),
             );
       });
+
+  /// Stores the settings of the owner. Throws a [StateError] if no account
+  /// is stored.
+  Future<void> saveSettings(AppSettings settings) async {
+    final updated = await _db
+        .update(_db.account)
+        .write(AccountCompanion(settingsJson: Value(settings.encode())));
+    if (updated == 0) throw StateError('No account is stored');
+  }
 
   /// The account saved with [saveAccount], or null.
   Future<AccountInfo?> account() async {
@@ -166,6 +178,27 @@ class PantryStore {
     }
     return removed;
   });
+
+  /// Stores one household, adding it or updating the one with the same id.
+  Future<void> upsertHousehold(HouseholdInfo h) => _db
+      .into(_db.households)
+      .insert(
+        HouseholdsCompanion.insert(
+          id: h.id,
+          name: h.name,
+          role: h.role,
+          notificationsMuted: h.notificationsMuted,
+          memberCount: h.memberCount,
+        ),
+        onConflict: DoUpdate(
+          (_) => HouseholdsCompanion(
+            name: Value(h.name),
+            role: Value(h.role),
+            notificationsMuted: Value(h.notificationsMuted),
+            memberCount: Value(h.memberCount),
+          ),
+        ),
+      );
 
   /// The households, by name; emits on every change.
   Stream<List<HouseholdInfo>> watchHouseholds() =>

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:comelo/api/account_api.dart';
 import 'package:comelo/api/api_client.dart';
 import 'package:comelo/api/api_error.dart';
+import 'package:comelo/data/account_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -229,4 +230,54 @@ void main() {
       throwsA(isA<NetworkFailure>()),
     );
   });
+
+  test('register sends the invitation token', () async {
+    await api({
+      'POST /api/v1/auth/register': (201, {'token': '1|abc', 'user': _user}),
+    }).register(
+      'Anna',
+      'anna@example.com',
+      kTestPassword,
+      'Comelo',
+      invitationToken: 'tok',
+    );
+
+    expect(
+      (adapter.sent['POST /api/v1/auth/register'] as Map)['invitation_token'],
+      'tok',
+    );
+  });
+
+  test('updateMe sends name and email', () async {
+    final account = await api({
+      'PATCH /api/v1/me': (200, {..._user, 'name': 'Anna B'}),
+    }).updateMe(name: 'Anna B', email: 'anna@example.com');
+
+    expect(account.name, 'Anna B');
+    expect(adapter.sent['PATCH /api/v1/me'], {
+      'name': 'Anna B',
+      'email': 'anna@example.com',
+    });
+  });
+
+  test(
+    'replaceSettings puts the settings and returns the stored ones',
+    () async {
+      const body = {
+        'locale': 'it',
+        'timezone': 'Europe/Rome',
+        'showcase_threshold_days': 3,
+        'notifications_enabled': true,
+        'notification_time': '08:00',
+        'notification_scope': 'due_soon',
+        'appearance': 'system',
+      };
+      final saved = await api({
+        'PUT /api/v1/me/settings': (200, body),
+      }).replaceSettings(AppSettings.fromJson(body));
+
+      expect(saved.locale, 'it');
+      expect(adapter.sent['PUT /api/v1/me/settings'], body);
+    },
+  );
 }

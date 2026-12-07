@@ -10,6 +10,7 @@ import 'account/session.dart';
 import 'account/token_store.dart';
 import 'api/account_api.dart';
 import 'api/api_client.dart';
+import 'api/household_api.dart';
 import 'api/product_lookup_api.dart';
 import 'config/server.dart';
 import 'data/database.dart';
@@ -49,6 +50,10 @@ final apiProvider = Provider((ref) {
 
 final accountApiProvider = Provider<AccountApi>(
   (ref) => GeneratedAccountApi(ref.watch(apiProvider)),
+);
+
+final householdApiProvider = Provider<HouseholdApi>(
+  (ref) => GeneratedHouseholdApi(ref.watch(apiProvider)),
 );
 
 /// The data of Open Food Facts, by barcode and by name; online only.

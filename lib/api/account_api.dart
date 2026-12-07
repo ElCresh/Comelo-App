@@ -49,8 +49,9 @@ abstract interface class AccountApi {
     String name,
     String email,
     String password,
-    String deviceName,
-  );
+    String deviceName, {
+    String? invitationToken,
+  });
 
   /// `revokeToken`: revokes the token the request is made with.
   Future<void> revokeToken();
@@ -58,8 +59,14 @@ abstract interface class AccountApi {
   /// `getMe`.
   Future<AccountInfo> me();
 
+  /// `updateMe`: changes the name and the email.
+  Future<AccountInfo> updateMe({required String name, required String email});
+
   /// `getSettings`.
   Future<AppSettings> settings();
+
+  /// `replaceSettings`: returns the settings as the server stored them.
+  Future<AppSettings> replaceSettings(AppSettings settings);
 
   /// `listHouseholds`.
   Future<List<HouseholdInfo>> households();
@@ -106,14 +113,16 @@ class GeneratedAccountApi implements AccountApi {
     String name,
     String email,
     String password,
-    String deviceName,
-  ) async {
+    String deviceName, {
+    String? invitationToken,
+  }) async {
     final request = gen.RegisterRequest(
       (b) => b
         ..name = name
         ..email = email
         ..password = password
-        ..deviceName = deviceName,
+        ..deviceName = deviceName
+        ..invitationToken = invitationToken,
     );
     final response = await _call(
       () => _api.getAuthApi().register(registerRequest: request),
@@ -130,6 +139,36 @@ class GeneratedAccountApi implements AccountApi {
   Future<AccountInfo> me() async {
     final response = await _call(() => _api.getAccountApi().getMe());
     return _account(_required(response.data));
+  }
+
+  @override
+  Future<AccountInfo> updateMe({
+    required String name,
+    required String email,
+  }) async {
+    final request = gen.UserUpdate(
+      (b) => b
+        ..name = name
+        ..email = email,
+    );
+    final response = await _call(
+      () => _api.getAccountApi().updateMe(userUpdate: request),
+    );
+    return _account(_required(response.data));
+  }
+
+  @override
+  Future<AppSettings> replaceSettings(AppSettings settings) async {
+    final body =
+        _api.serializers.deserialize(
+              settings.toJson(),
+              specifiedType: const FullType(gen.Settings),
+            )
+            as gen.Settings;
+    final response = await _call(
+      () => _api.getSettingsApi().replaceSettings(settings: body),
+    );
+    return AppSettings.fromJson(_json(_required(response.data), gen.Settings));
   }
 
   @override

@@ -67,12 +67,21 @@ class PantryAccountApi implements AccountApi {
   }) => throw UnimplementedError();
 
   @override
+  Future<AccountInfo> updateMe({required String name, required String email}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<AppSettings> replaceSettings(AppSettings settings) =>
+      throw UnimplementedError();
+
+  @override
   Future<TokenGrant> register(
     String name,
     String email,
     String password,
-    String deviceName,
-  ) => throw UnimplementedError();
+    String deviceName, {
+    String? invitationToken,
+  }) => throw UnimplementedError();
 
   @override
   Future<void> revokeToken() async {}

@@ -129,12 +129,21 @@ class _FakeAccountApi implements AccountApi {
   }
 
   @override
+  Future<AccountInfo> updateMe({required String name, required String email}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<AppSettings> replaceSettings(AppSettings settings) =>
+      throw UnimplementedError();
+
+  @override
   Future<TokenGrant> register(
     String name,
     String email,
     String password,
-    String deviceName,
-  ) async {
+    String deviceName, {
+    String? invitationToken,
+  }) async {
     _fail();
     deviceNames.add(deviceName);
     final f = tokenFailure?.call(null);

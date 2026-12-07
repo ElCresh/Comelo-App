@@ -87,4 +87,70 @@ class HouseholdInfo {
   final String role;
   final bool notificationsMuted;
   final int memberCount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is HouseholdInfo &&
+      other.id == id &&
+      other.name == name &&
+      other.role == role &&
+      other.notificationsMuted == notificationsMuted &&
+      other.memberCount == memberCount;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, role, notificationsMuted, memberCount);
+}
+
+/// A member of a household, as `Member` of the contract.
+class MemberInfo {
+  const MemberInfo({
+    required this.userId,
+    required this.name,
+    required this.role,
+    required this.joinedAt,
+  });
+
+  final int userId;
+  final String name;
+
+  /// `owner` or `member`.
+  final String role;
+  final DateTime joinedAt;
+}
+
+/// An invitation to a household. The list of pending invitations carries
+/// only [id] and [expiresAt]; [url] and [token] are known right after the
+/// invitation is created.
+class InvitationInfo {
+  const InvitationInfo({
+    required this.id,
+    this.url,
+    this.token,
+    required this.expiresAt,
+  });
+
+  final String id;
+  final String? url;
+  final String? token;
+  final DateTime expiresAt;
+}
+
+/// What an invitation token shows before it is accepted, as
+/// `InvitationPreview` of the contract.
+class InvitationPreview {
+  const InvitationPreview({
+    required this.householdName,
+    required this.invitedBy,
+    required this.valid,
+  });
+
+  final String householdName;
+
+  /// Null if the account of the person who invited was deleted.
+  final String? invitedBy;
+
+  /// False if the invitation is expired, used or revoked, or the household
+  /// was deleted.
+  final bool valid;
 }
