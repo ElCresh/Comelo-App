@@ -3,6 +3,9 @@
 *.log
 *.pyc
 *.swp
+# Editor backup and undo files
+*~
+*.un~
 .DS_Store
 .atom/
 .build/
