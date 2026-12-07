@@ -106,6 +106,14 @@ class SessionController extends Notifier<SessionState> {
   /// Clearing the token after a 401; a new token is written after it.
   Future<void> _clearing = Future.value();
 
+  /// Changes when someone signs in or out, or the token is refused: an
+  /// answer to a request started before belongs to a session that is over.
+  int _generation = 0;
+
+  /// The account data being stored, one write after the other; signing in
+  /// or out waits for it.
+  Future<void> _accountWrites = Future.value();
+
   @override
   SessionState build() => const SessionLoading();
 
@@ -180,11 +188,12 @@ class SessionController extends Notifier<SessionState> {
   Future<void> _ensureAccountData() async {
     final current = state;
     if (current is! SignedInState) return;
+    final generation = _generation;
     if (await _store.account() != null) return;
     try {
       await _saveAccountData(current.account);
     } on UnauthenticatedFailure {
-      onUnauthenticated();
+      _unauthenticatedIn(generation);
     } on ApiFailure catch (e) {
       _log('The account data could not be fetched', e);
     }
@@ -201,7 +210,8 @@ class SessionController extends Notifier<SessionState> {
 
   Future<void>? _refreshing;
 
-  /// When the account data was last fetched, or asked for.
+  /// When the account data was last fetched and stored; a failed attempt
+  /// does not count.
   DateTime? _accountFetchedAt;
 
   Future<void> _refreshAccountData() async {
@@ -210,11 +220,11 @@ class SessionController extends Notifier<SessionState> {
     final now = ref.read(clockProvider)();
     final last = _accountFetchedAt;
     if (last != null && now.difference(last) < accountRefreshInterval) return;
-    _accountFetchedAt = now;
+    final generation = _generation;
     try {
       await _saveAccountData(current.account);
     } on UnauthenticatedFailure {
-      onUnauthenticated();
+      _unauthenticatedIn(generation);
     } on ApiFailure catch (e) {
       _log('The account data could not be refreshed', e);
     } catch (e, stack) {
@@ -282,12 +292,14 @@ class SessionController extends Notifier<SessionState> {
   /// Revokes the token if the server is reachable, then removes the token
   /// and everything stored on the device.
   Future<void> signOut() async {
-    _scheduler.stop();
+    _endGeneration();
     try {
       await _api.revokeToken();
     } on ApiFailure catch (e) {
       _log('The token could not be revoked', e);
     }
+    // A write already started ends before the wipe; a later one is skipped.
+    await _accountWrites;
     await _store.wipe();
     await _tokens.clear();
     _accountFetchedAt = null;
@@ -299,13 +311,29 @@ class SessionController extends Notifier<SessionState> {
   /// (queue included) stays until someone signs in.
   void onUnauthenticated() {
     if (state is! SignedInState) return;
-    _scheduler.stop();
+    _endGeneration();
     _clearing = _clearing.then((_) => _tokens.clear());
     state = const SignedOutState(expired: true);
   }
 
+  /// A 401 to a request started in [generation]: it ends the session only
+  /// if that is still the current one.
+  void _unauthenticatedIn(int generation) {
+    if (generation == _generation) onUnauthenticated();
+  }
+
+  /// The requests and syncs running belong to a session that is over.
+  void _endGeneration() {
+    _generation++;
+    _scheduler.stop();
+    _scheduler.discardRunning();
+  }
+
   Future<void> _signedIn(TokenGrant grant) async {
+    _generation++;
+    _scheduler.discardRunning();
     await _clearing;
+    await _accountWrites;
     await _tokens.write(grant.token);
     await _store.claimFor(grant.account.userId);
     try {
@@ -317,43 +345,53 @@ class SessionController extends Notifier<SessionState> {
     _startSync();
   }
 
-  /// Fetches settings and households and stores them with [account].
+  /// Fetches settings and households and stores them with [account],
+  /// unless the session changed while they were fetched.
   Future<void> _saveAccountData(AccountInfo account) async {
+    final generation = _generation;
     final settings = await _api.settings();
     final households = await _api.households();
-    await _store.saveAccount(account, settings);
-    final removed = await _store.replaceHouseholds(households);
-    _accountFetchedAt = ref.read(clockProvider)();
-    ref.read(householdGoneNoticesProvider.notifier).stillMember([
-      for (final h in households) h.id,
-    ]);
-    // Removed while the app was closed, or between two refreshes: told as
-    // a sync that finds a household gone.
-    final report = ref.read(reportSyncResultProvider);
-    for (final household in removed) {
-      report(SyncHouseholdGone(household.id, household.name));
-    }
+    final write = _accountWrites.then((_) async {
+      if (generation != _generation) return;
+      await _store.saveAccount(account, settings);
+      final removed = await _store.replaceHouseholds(households);
+      _accountFetchedAt = ref.read(clockProvider)();
+      ref.read(householdGoneNoticesProvider.notifier).stillMember([
+        for (final h in households) h.id,
+      ]);
+      // Removed while the app was closed, or between two refreshes: told
+      // as a sync that finds a household gone.
+      final report = ref.read(reportSyncResultProvider);
+      for (final household in removed) {
+        report(SyncHouseholdGone(household.id, household.name));
+      }
+    });
+    _accountWrites = write.then((_) {}, onError: (Object _) {});
+    await write;
   }
 
   Future<void> _refreshAndSync() async {
+    final generation = _generation;
     try {
       final me = await _api.me();
+      if (generation != _generation) return;
       final owner = await _store.ownerUserId();
       if (owner != me.userId) {
         // The token belongs to someone else than the stored data.
         await _store.claimFor(me.userId);
       }
       await _saveAccountData(me);
+      if (generation != _generation) return;
       if (state is SignedInState) state = SignedInState(me);
     } on UnauthenticatedFailure {
-      onUnauthenticated();
+      _unauthenticatedIn(generation);
       return;
     } on ApiFailure catch (e) {
       _log('The account could not be refreshed', e);
     } catch (e, stack) {
       _logUnexpected('The account could not be refreshed', e, stack);
     }
-    if (state is SignedInState) _startSync();
+    if (generation == _generation && state is SignedInState) _startSync();
   }
 
   void _startSync() {

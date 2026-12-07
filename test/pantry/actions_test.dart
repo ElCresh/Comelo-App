@@ -99,6 +99,9 @@ class _FakeScheduler implements SyncScheduler {
 
   @override
   void stop() {}
+
+  @override
+  void discardRunning() {}
 }
 
 void main() {

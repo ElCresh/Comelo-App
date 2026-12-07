@@ -36,6 +36,9 @@ class SyncScheduler {
   /// The one sync waiting for the running one, for each household.
   final Map<String, Future<void>> _next = {};
 
+  /// Changes with [discardRunning].
+  int _round = 0;
+
   /// Syncs every household; completes when all of them are done.
   Future<void> syncAll() async {
     final List<String> ids;
@@ -72,6 +75,11 @@ class SyncScheduler {
     _soon.clear();
   }
 
+  /// The syncs running now end without a result: they were started for a
+  /// session that is over (signed out, or the token was refused), and a
+  /// late 401 must not end the session that follows.
+  void discardRunning() => _round++;
+
   Future<void> _sync(String householdId) {
     final next = _next[householdId];
     if (next != null) return next;
@@ -96,8 +104,11 @@ class SyncScheduler {
   }
 
   Future<void> _runOnce(String householdId) async {
+    final round = _round;
     try {
-      _onResult(householdId, await _engine.syncHousehold(householdId));
+      final result = await _engine.syncHousehold(householdId);
+      if (round != _round) return;
+      _onResult(householdId, result);
     } catch (e, stack) {
       _log('Sync of $householdId failed', e, stack);
     }

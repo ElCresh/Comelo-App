@@ -73,6 +73,27 @@ void main() {
     });
   });
 
+  test('the syncs running when discarded end without a result', () {
+    fakeAsync((async) {
+      engine = _FakeEngine(instant: false);
+      final s = scheduler(households: ['home']);
+      s.syncAll();
+      async.flushMicrotasks();
+
+      s.discardRunning();
+      engine.finishAll();
+      async.flushMicrotasks();
+      expect(results, isEmpty);
+
+      // A sync started after is told as usual.
+      s.syncAll();
+      async.flushMicrotasks();
+      engine.finishAll();
+      async.flushMicrotasks();
+      expect(results.single, isA<SyncOffline>());
+    });
+  });
+
   test('three requests within a second give one sync 2 s after the last', () {
     fakeAsync((async) {
       final s = scheduler();

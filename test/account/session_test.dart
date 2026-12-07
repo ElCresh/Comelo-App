@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show Locale;
 
 import 'package:comelo/account/session.dart';
@@ -89,6 +90,9 @@ class _FakeAccountApi implements AccountApi {
   /// What the device stored when the settings were asked for.
   ({int? owner, int queued})? seenAtSettings;
 
+  /// When set, the next call of `settings` waits for it before answering.
+  Completer<void>? settingsGate;
+
   void _fail() {
     final f = failure;
     if (f != null) throw f;
@@ -154,6 +158,11 @@ class _FakeAccountApi implements AccountApi {
 
   @override
   Future<AppSettings> settings() async {
+    final gate = settingsGate;
+    if (gate != null) {
+      settingsGate = null;
+      await gate.future;
+    }
     _fail();
     final f = accountDataFailure;
     if (f != null) throw f;
@@ -191,6 +200,9 @@ class _FakeScheduler implements SyncScheduler {
 
   @override
   void stop() => stops++;
+
+  @override
+  void discardRunning() {}
 }
 
 /// A token store that cannot be read, as when the secure storage fails.
@@ -205,11 +217,13 @@ class _BrokenTokenStore implements TokenStore {
   Future<void> clear() async {}
 }
 
-/// An engine whose every sync ends with [result].
+/// An engine whose every sync ends with [result], or with what [onSync]
+/// answers when set.
 class _FakeEngine implements SyncEngine {
   _FakeEngine(this.result);
 
   HouseholdSyncResult result;
+  Future<HouseholdSyncResult> Function(String householdId)? onSync;
   final List<String> synced = [];
 
   @override
@@ -218,7 +232,7 @@ class _FakeEngine implements SyncEngine {
   @override
   Future<HouseholdSyncResult> syncHousehold(String householdId) async {
     synced.add(householdId);
-    return result;
+    return await onSync?.call(householdId) ?? result;
   }
 }
 
@@ -502,6 +516,60 @@ void main() {
       expect((state() as SignedOutState).expired, isTrue);
     });
 
+    test('a failed attempt offline does not count for the 30 s', () async {
+      await session().signIn(anna.email, kTestPassword);
+      now = now.add(accountRefreshInterval);
+      api.failure = const NetworkFailure();
+      await session().refreshAccountData();
+
+      api.failure = null;
+      await session().refreshAccountData();
+
+      expect(api.settingsCalls, 2);
+    });
+
+    test('a refresh running while signing out writes nothing after', () async {
+      await session().signIn(anna.email, kTestPassword);
+      final gate = Completer<void>();
+      api.settingsGate = gate;
+      now = now.add(accountRefreshInterval);
+      final refresh = session().refreshAccountData();
+      await pumpEventQueue();
+
+      await session().signOut();
+      gate.complete();
+      await refresh;
+
+      expect(state(), isA<SignedOutState>());
+      expect(await store.ownerUserId(), isNull);
+      expect(await store.account(), isNull);
+      expect(await store.watchHouseholds().first, isEmpty);
+    });
+
+    test('a late 401 does not sign out a new session', () async {
+      await session().signIn(anna.email, kTestPassword);
+      final gate = Completer<void>();
+      api.settingsGate = gate;
+      now = now.add(accountRefreshInterval);
+      final refresh = session().refreshAccountData();
+      await pumpEventQueue();
+
+      // Another request found the token refused; the person signs in again.
+      session().onUnauthenticated();
+      await session().signIn(anna.email, kTestPassword);
+      expect(await tokens.read(), 'token-2');
+
+      // Only now the refresh started with the old token is refused.
+      api.failure = const UnauthenticatedFailure();
+      gate.complete();
+      await refresh;
+      await pumpEventQueue();
+      api.failure = null;
+
+      expect(state(), isA<SignedInState>());
+      expect(await tokens.read(), 'token-2');
+    });
+
     test('does nothing while signed out', () async {
       await session().restore();
 
@@ -654,6 +722,28 @@ void main() {
       await session().refreshAccountData();
 
       expect([for (final g in notices.take()) g.householdId], [beach]);
+    });
+
+    test('a late 401 from a sync does not sign out a new session', () async {
+      final engine = _FakeEngine(Synced(DateTime.utc(2026, 12, 7)));
+      container = makeContainer(engine: engine);
+      await session().signIn(anna.email, kTestPassword);
+      await pumpEventQueue();
+
+      final late401 = Completer<HouseholdSyncResult>();
+      engine.onSync = (_) => late401.future;
+      final sync = container.read(syncSchedulerProvider).syncAll();
+      await pumpEventQueue();
+
+      session().onUnauthenticated();
+      engine.onSync = null;
+      await session().signIn(anna.email, kTestPassword);
+      late401.complete(const SyncSignedOut());
+      await sync;
+      await pumpEventQueue();
+
+      expect(state(), isA<SignedInState>());
+      expect(await tokens.read(), 'token-2');
     });
 
     test('a 401 from a sync signs the person out', () async {

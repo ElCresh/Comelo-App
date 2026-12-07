@@ -39,6 +39,9 @@ class _FakeScheduler implements SyncScheduler {
 
   @override
   void stop() {}
+
+  @override
+  void discardRunning() {}
 }
 
 /// Lets the database answer, then the widget draw what it answered.
