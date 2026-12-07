@@ -16,6 +16,7 @@ export 'package:comelo_api/src/api/barcodes_api.dart';
 export 'package:comelo_api/src/api/households_api.dart';
 export 'package:comelo_api/src/api/instance_api.dart';
 export 'package:comelo_api/src/api/invitations_api.dart';
+export 'package:comelo_api/src/api/products_api.dart';
 export 'package:comelo_api/src/api/settings_api.dart';
 export 'package:comelo_api/src/api/sync_api.dart';
 
@@ -63,6 +64,8 @@ export 'package:comelo_api/src/model/product.dart';
 export 'package:comelo_api/src/model/product_alias.dart';
 export 'package:comelo_api/src/model/product_create_data.dart';
 export 'package:comelo_api/src/model/product_create_operation.dart';
+export 'package:comelo_api/src/model/product_proposal.dart';
+export 'package:comelo_api/src/model/product_search.dart';
 export 'package:comelo_api/src/model/product_update_data.dart';
 export 'package:comelo_api/src/model/product_update_operation.dart';
 export 'package:comelo_api/src/model/register_request.dart';

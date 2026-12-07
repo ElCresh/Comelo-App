@@ -58,6 +58,8 @@ import 'package:comelo_api/src/model/product.dart';
 import 'package:comelo_api/src/model/product_alias.dart';
 import 'package:comelo_api/src/model/product_create_data.dart';
 import 'package:comelo_api/src/model/product_create_operation.dart';
+import 'package:comelo_api/src/model/product_proposal.dart';
+import 'package:comelo_api/src/model/product_search.dart';
 import 'package:comelo_api/src/model/product_update_data.dart';
 import 'package:comelo_api/src/model/product_update_operation.dart';
 import 'package:comelo_api/src/model/register_request.dart';
@@ -122,6 +124,8 @@ part 'serializers.g.dart';
   ProductAlias,
   ProductCreateData,
   ProductCreateOperation,
+  ProductProposal,
+  ProductSearch,
   ProductUpdateData,
   ProductUpdateOperation,
   RegisterRequest,
@@ -167,6 +171,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Product)]),
         () => ListBuilder<Product>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(ProductProposal)]),
+        () => ListBuilder<ProductProposal>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(ProductAlias)]),

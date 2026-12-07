@@ -63,6 +63,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(ProductCreateData.serializer)
       ..add(ProductCreateOperation.serializer)
       ..add(ProductCreateOperationTypeEnum.serializer)
+      ..add(ProductProposal.serializer)
+      ..add(ProductSearch.serializer)
       ..add(ProductUpdateData.serializer)
       ..add(ProductUpdateOperation.serializer)
       ..add(ProductUpdateOperationTypeEnum.serializer)
@@ -113,6 +115,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(ProductAlias)]),
           () => ListBuilder<ProductAlias>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(ProductProposal)]),
+          () => ListBuilder<ProductProposal>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(String)]),
           () => ListBuilder<String>())

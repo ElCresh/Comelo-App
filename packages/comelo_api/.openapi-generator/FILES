@@ -52,8 +52,11 @@ doc/Product.md
 doc/ProductAlias.md
 doc/ProductCreateData.md
 doc/ProductCreateOperation.md
+doc/ProductProposal.md
+doc/ProductSearch.md
 doc/ProductUpdateData.md
 doc/ProductUpdateOperation.md
+doc/ProductsApi.md
 doc/RegisterRequest.md
 doc/Role.md
 doc/Settings.md
@@ -78,6 +81,7 @@ lib/src/api/barcodes_api.dart
 lib/src/api/households_api.dart
 lib/src/api/instance_api.dart
 lib/src/api/invitations_api.dart
+lib/src/api/products_api.dart
 lib/src/api/settings_api.dart
 lib/src/api/sync_api.dart
 lib/src/api_util.dart
@@ -132,6 +136,8 @@ lib/src/model/product.dart
 lib/src/model/product_alias.dart
 lib/src/model/product_create_data.dart
 lib/src/model/product_create_operation.dart
+lib/src/model/product_proposal.dart
+lib/src/model/product_search.dart
 lib/src/model/product_update_data.dart
 lib/src/model/product_update_operation.dart
 lib/src/model/register_request.dart

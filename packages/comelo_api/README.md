@@ -96,6 +96,7 @@ Class | Method | HTTP request | Description
 [*InvitationsApi*](doc/InvitationsApi.md) | [**listInvitations**](doc/InvitationsApi.md#listinvitations) | **GET** /households/{householdId}/invitations | Pending invitations
 [*InvitationsApi*](doc/InvitationsApi.md) | [**previewInvitation**](doc/InvitationsApi.md#previewinvitation) | **GET** /invitations/{token} | Preview an invitation
 [*InvitationsApi*](doc/InvitationsApi.md) | [**revokeInvitation**](doc/InvitationsApi.md#revokeinvitation) | **DELETE** /households/{householdId}/invitations/{invitationId} | Revoke an invitation
+[*ProductsApi*](doc/ProductsApi.md) | [**searchProducts**](doc/ProductsApi.md#searchproducts) | **GET** /products/search | Search Open Food Facts products by name
 [*SettingsApi*](doc/SettingsApi.md) | [**getSettings**](doc/SettingsApi.md#getsettings) | **GET** /me/settings | Personal settings
 [*SettingsApi*](doc/SettingsApi.md) | [**replaceSettings**](doc/SettingsApi.md#replacesettings) | **PUT** /me/settings | Replace personal settings
 [*SyncApi*](doc/SyncApi.md) | [**getSnapshot**](doc/SyncApi.md#getsnapshot) | **GET** /households/{householdId}/snapshot | Full state of a household
@@ -148,6 +149,8 @@ Class | Method | HTTP request | Description
  - [ProductAlias](doc/ProductAlias.md)
  - [ProductCreateData](doc/ProductCreateData.md)
  - [ProductCreateOperation](doc/ProductCreateOperation.md)
+ - [ProductProposal](doc/ProductProposal.md)
+ - [ProductSearch](doc/ProductSearch.md)
  - [ProductUpdateData](doc/ProductUpdateData.md)
  - [ProductUpdateOperation](doc/ProductUpdateOperation.md)
  - [RegisterRequest](doc/RegisterRequest.md)

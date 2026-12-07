@@ -15,6 +15,7 @@ import 'package:comelo_api/src/api/barcodes_api.dart';
 import 'package:comelo_api/src/api/households_api.dart';
 import 'package:comelo_api/src/api/instance_api.dart';
 import 'package:comelo_api/src/api/invitations_api.dart';
+import 'package:comelo_api/src/api/products_api.dart';
 import 'package:comelo_api/src/api/settings_api.dart';
 import 'package:comelo_api/src/api/sync_api.dart';
 
@@ -146,6 +147,12 @@ class ComeloApi {
   /// by doing that all interceptors will not be executed
   InvitationsApi getInvitationsApi() {
     return InvitationsApi(dio, serializers);
+  }
+
+  /// Get ProductsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ProductsApi getProductsApi() {
+    return ProductsApi(dio, serializers);
   }
 
   /// Get SettingsApi instance, base route and serializer can be overridden by a given but be careful,
