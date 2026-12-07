@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:comelo/account/session.dart';
 import 'package:comelo/account/token_store.dart';
 import 'package:comelo/api/account_api.dart';
+import 'package:comelo/api/api_error.dart';
 import 'package:comelo/app.dart';
 import 'package:comelo/data/account_models.dart';
 import 'package:comelo/data/database.dart';
@@ -169,6 +170,9 @@ class _FakeAccountApi implements AccountApi {
 
   List<HouseholdInfo> householdsOnServer;
   AppSettings settingsOnServer = _settings;
+
+  /// Every call of `settings` fails as without network.
+  bool offline = false;
   int settingsCalls = 0;
   int revoked = 0;
 
@@ -202,6 +206,7 @@ class _FakeAccountApi implements AccountApi {
 
   @override
   Future<AppSettings> settings() async {
+    if (offline) throw const NetworkFailure();
     settingsCalls++;
     return settingsOnServer;
   }
@@ -714,6 +719,29 @@ void main() {
     await tester.pump();
 
     expect(find.text('Tomorrow'), findsWidgets);
+  });
+
+  testHome('the dates move on when the app comes back after midnight', (
+    tester,
+  ) async {
+    await start(tester);
+    api.offline = true;
+    expect(find.text('Tomorrow'), findsNothing);
+
+    // Asleep from 11:00 to past midnight in Rome: the timer, which does not
+    // count the sleep, has not fired, and offline nothing is stored.
+    now = DateTime.utc(2026, 12, 7, 23, 30);
+    await backToForeground(tester);
+
+    expect(find.text('Tomorrow'), findsWidgets);
+
+    // The timer is armed again from 00:30: the next midnight is 23.5 h on.
+    now = DateTime.utc(2026, 12, 8, 23);
+    await tester.pump(const Duration(hours: 23, minutes: 29));
+    expect(find.text('Today'), findsNothing);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump();
+    expect(find.text('Today'), findsWidgets);
   });
 
   testHome('the account data is asked at most once every 30 s', (tester) async {

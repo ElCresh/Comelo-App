@@ -50,6 +50,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }, fireImmediately: true);
     _lifecycle = AppLifecycleListener(
       onResume: () {
+        // The midnight timer does not count the time asleep: read the time
+        // again, which also arms the timer from now.
+        ref.invalidate(accountNowProvider);
         unawaited(_refresh());
         ref.read(syncSchedulerProvider).start();
       },
