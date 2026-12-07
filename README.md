@@ -19,6 +19,17 @@ flutter pub get
 flutter run
 ```
 
+By default the app talks to the hosted server (`https://api.comeloapp.com`).
+
+To use a local server, pass its address at build time. On the Android emulator the
+host machine is reachable at `10.0.2.2`:
+
+```bash
+flutter run --dart-define=COMELO_SERVER=http://10.0.2.2:8000
+```
+
+Plain `http` is only allowed in debug builds.
+
 ## Checks
 
 ```bash
