@@ -1225,6 +1225,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only an empty place can be deleted: first move or use the products in {name}.'**
   String placeDeleteNotEmpty(String name);
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @settingsSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get settingsSecurity;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferences;
+
+  /// No description provided for @settingsHouseholds.
+  ///
+  /// In en, this message translates to:
+  /// **'Households'**
+  String get settingsHouseholds;
+
+  /// No description provided for @settingsSignedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {email}'**
+  String settingsSignedInAs(String name, String email);
+
+  /// No description provided for @settingsSecuritySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Password and two-factor authentication'**
+  String get settingsSecuritySummary;
+
+  /// No description provided for @settingsPreferencesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{language}, notifications at {time}'**
+  String settingsPreferencesSummary(String language, String time);
+
+  /// No description provided for @settingsPreferencesSummaryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{language}, notifications off'**
+  String settingsPreferencesSummaryOff(String language);
+
+  /// No description provided for @settingsHouseholdsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No households} =1{1 household: {names}} other{{count} households: {names}}}'**
+  String settingsHouseholdsSummary(int count, String names);
+
+  /// No description provided for @settingsNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings are not on this phone yet. Connect to the internet and open this page again.'**
+  String get settingsNotLoaded;
+
+  /// No description provided for @settingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get settingsSaved;
+
+  /// No description provided for @settingsOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving needs a connection. What you wrote is still here: try again when you are online.'**
+  String get settingsOffline;
+
+  /// No description provided for @settingsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The change was not saved. Try again.'**
+  String get settingsFailed;
+
+  /// No description provided for @settingsErrorName.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is not valid.'**
+  String get settingsErrorName;
+
+  /// No description provided for @settingsErrorEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'The email is not valid, or another account uses it.'**
+  String get settingsErrorEmail;
+
+  /// No description provided for @settingsErrorTimezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time zone from the list.'**
+  String get settingsErrorTimezone;
+
+  /// No description provided for @settingsErrorThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a number of days from 1 to 30.'**
+  String get settingsErrorThreshold;
+
+  /// No description provided for @settingsErrorTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time such as 08:00.'**
+  String get settingsErrorTime;
+
+  /// No description provided for @settingsErrorField.
+  ///
+  /// In en, this message translates to:
+  /// **'This value is not valid.'**
+  String get settingsErrorField;
+
+  /// No description provided for @settingsProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get settingsProfile;
+
+  /// No description provided for @settingsEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get settingsEmail;
+
+  /// No description provided for @settingsDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccount;
+
+  /// No description provided for @settingsDeleteAccountLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account and all of its resources. It is done on the Comelo website, which opens in the browser and asks for your password.'**
+  String get settingsDeleteAccountLead;
+
+  /// No description provided for @settingsPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get settingsPassword;
+
+  /// No description provided for @settingsPasswordLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Ensure your account is using a long, random password to stay secure.'**
+  String get settingsPasswordLead;
+
+  /// No description provided for @settingsChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Update password'**
+  String get settingsChangePassword;
+
+  /// No description provided for @settingsTwoFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication'**
+  String get settingsTwoFactor;
+
+  /// No description provided for @settingsTwoFactorLead.
+  ///
+  /// In en, this message translates to:
+  /// **'You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone. It is turned on and managed on the website.'**
+  String get settingsTwoFactorLead;
+
+  /// No description provided for @settingsOpensInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'These pages open in the browser, on your server: {host}.'**
+  String settingsOpensInBrowser(String host);
+
+  /// No description provided for @settingsDayOrEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Day or evening'**
+  String get settingsDayOrEvening;
+
+  /// No description provided for @settingsDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get settingsDay;
+
+  /// No description provided for @settingsEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get settingsEvening;
+
+  /// No description provided for @settingsAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get settingsAutomatic;
+
+  /// No description provided for @settingsAppearanceLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic follows the light or dark mode of your phone. The choice is saved on your account, is the same on the website and changes at once, without \"Save\".'**
+  String get settingsAppearanceLead;
+
+  /// No description provided for @settingsLanguageAndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Language and time'**
+  String get settingsLanguageAndTime;
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// No description provided for @settingsLanguageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get settingsLanguageEnglish;
+
+  /// No description provided for @settingsLanguageItalian.
+  ///
+  /// In en, this message translates to:
+  /// **'Italiano'**
+  String get settingsLanguageItalian;
+
+  /// No description provided for @settingsTimezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get settingsTimezone;
+
+  /// No description provided for @settingsTimezoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to search, for example Europe/Rome. Today is worked out in this time zone.'**
+  String get settingsTimezoneHint;
+
+  /// No description provided for @settingsTimezoneSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get settingsTimezoneSearch;
+
+  /// No description provided for @settingsTimezoneNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No time zone matches.'**
+  String get settingsTimezoneNone;
+
+  /// No description provided for @settingsTimezoneMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more: keep typing to narrow the list.} other{{count} more: keep typing to narrow the list.}}'**
+  String settingsTimezoneMore(int count);
+
+  /// No description provided for @settingsShowcase.
+  ///
+  /// In en, this message translates to:
+  /// **'Showcase'**
+  String get settingsShowcase;
+
+  /// No description provided for @settingsShowcaseDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days before the showcase'**
+  String get settingsShowcaseDays;
+
+  /// No description provided for @settingsShowcaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Items expiring within this many days (1 to 30) appear in the showcase.'**
+  String get settingsShowcaseHint;
+
+  /// No description provided for @settingsDaysUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get settingsDaysUnit;
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotifications;
+
+  /// No description provided for @settingsNotificationsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Every morning, one notification for each household with what is expiring.'**
+  String get settingsNotificationsLead;
+
+  /// No description provided for @settingsDailyNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily notification'**
+  String get settingsDailyNotification;
+
+  /// No description provided for @settingsNotificationTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification time'**
+  String get settingsNotificationTime;
+
+  /// No description provided for @settingsNotificationTimeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In your time zone.'**
+  String get settingsNotificationTimeHint;
+
+  /// No description provided for @settingsNotificationScope.
+  ///
+  /// In en, this message translates to:
+  /// **'What to notify about'**
+  String get settingsNotificationScope;
+
+  /// No description provided for @settingsScopeDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired, and expiring today or tomorrow'**
+  String get settingsScopeDueSoon;
+
+  /// No description provided for @settingsScopeThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything within the showcase days'**
+  String get settingsScopeThreshold;
 }
 
 class _AppLocalizationsDelegate

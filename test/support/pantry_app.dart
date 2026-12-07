@@ -124,6 +124,8 @@ Future<void> settle(WidgetTester tester) async {
 /// engine over the store; by default every sync ends well. The screen is
 /// drawn in the light of [brightness]; with [wholeApp] the whole app is
 /// started instead, following the device and the [settings] of the account.
+/// [home] replaces the home screen when the whole app is not started; [api]
+/// replaces the account calls.
 class PantryApp {
   late AppDatabase db;
   late PantryStore store;
@@ -139,6 +141,8 @@ class PantryApp {
     Brightness brightness = Brightness.light,
     AppSettings settings = pantrySettings,
     bool wholeApp = false,
+    Widget home = const HomeScreen(),
+    AccountApi? api,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -163,7 +167,9 @@ class PantryApp {
           syncEngineProvider.overrideWithValue(
             engine?.call(store) ?? SyncedEngine(),
           ),
-          accountApiProvider.overrideWithValue(PantryAccountApi(settings)),
+          accountApiProvider.overrideWithValue(
+            api ?? PantryAccountApi(settings),
+          ),
           tokenStoreProvider.overrideWithValue(tokens),
           clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 7, 10)),
           ...overrides,
@@ -181,7 +187,7 @@ class PantryApp {
                   ).copyWith(textScaler: TextScaler.linear(scale)),
                   child: child!,
                 ),
-                home: const HomeScreen(),
+                home: home,
               ),
       ),
     );

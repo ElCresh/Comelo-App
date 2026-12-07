@@ -722,4 +722,211 @@ class AppLocalizationsIt extends AppLocalizations {
   String placeDeleteNotEmpty(String name) {
     return 'Si può eliminare solo un posto vuoto: prima sposta o usa i prodotti di $name.';
   }
+
+  @override
+  String get settingsTitle => 'Impostazioni';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsSecurity => 'Sicurezza';
+
+  @override
+  String get settingsAppearance => 'Aspetto';
+
+  @override
+  String get settingsPreferences => 'Preferenze';
+
+  @override
+  String get settingsHouseholds => 'Case';
+
+  @override
+  String settingsSignedInAs(String name, String email) {
+    return '$name · $email';
+  }
+
+  @override
+  String get settingsSecuritySummary => 'Password e verifica in due passaggi';
+
+  @override
+  String settingsPreferencesSummary(String language, String time) {
+    return '$language, notifiche alle $time';
+  }
+
+  @override
+  String settingsPreferencesSummaryOff(String language) {
+    return '$language, notifiche spente';
+  }
+
+  @override
+  String settingsHouseholdsSummary(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count case: $names',
+      one: '1 casa: $names',
+      zero: 'Nessuna casa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsNotLoaded =>
+      'Le impostazioni non sono ancora su questo telefono. Collegati a internet e riapri questa pagina.';
+
+  @override
+  String get settingsSaved => 'Salvato.';
+
+  @override
+  String get settingsOffline =>
+      'Per salvare serve la connessione. Quello che hai scritto resta qui: riprova quando sei online.';
+
+  @override
+  String get settingsFailed => 'La modifica non è stata salvata. Riprova.';
+
+  @override
+  String get settingsErrorName => 'Il nome non è valido.';
+
+  @override
+  String get settingsErrorEmail =>
+      'L\'email non è valida, oppure la usa un altro account.';
+
+  @override
+  String get settingsErrorTimezone => 'Scegli un fuso orario dall\'elenco.';
+
+  @override
+  String get settingsErrorThreshold => 'Scegli un numero di giorni da 1 a 30.';
+
+  @override
+  String get settingsErrorTime => 'Scegli un\'ora come 08:00.';
+
+  @override
+  String get settingsErrorField => 'Questo valore non è valido.';
+
+  @override
+  String get settingsProfile => 'Profilo';
+
+  @override
+  String get settingsEmail => 'Email';
+
+  @override
+  String get settingsDeleteAccount => 'Elimina l\'account';
+
+  @override
+  String get settingsDeleteAccountLead =>
+      'Elimina il tuo account e tutto ciò che contiene. Si fa sul sito di Comelo, che si apre nel browser e ti chiede la password.';
+
+  @override
+  String get settingsPassword => 'Password';
+
+  @override
+  String get settingsPasswordLead =>
+      'Usa una password lunga e casuale per tenere al sicuro il tuo account.';
+
+  @override
+  String get settingsChangePassword => 'Cambia la password';
+
+  @override
+  String get settingsTwoFactor => 'Verifica in due passaggi';
+
+  @override
+  String get settingsTwoFactorLead =>
+      'All\'accesso ti chiederemo un codice sicuro e casuale, che trovi nell\'app di autenticazione (TOTP) sul tuo telefono. Si attiva e si gestisce sul sito.';
+
+  @override
+  String settingsOpensInBrowser(String host) {
+    return 'Queste pagine si aprono nel browser, sul tuo server: $host.';
+  }
+
+  @override
+  String get settingsDayOrEvening => 'Giorno o sera';
+
+  @override
+  String get settingsDay => 'Giorno';
+
+  @override
+  String get settingsEvening => 'Sera';
+
+  @override
+  String get settingsAutomatic => 'Automatico';
+
+  @override
+  String get settingsAppearanceLead =>
+      'Automatico segue la modalità chiara o scura del telefono. La scelta si salva nel tuo account, vale anche sul sito e cambia subito, senza \"Salva\".';
+
+  @override
+  String get settingsLanguageAndTime => 'Lingua e ora';
+
+  @override
+  String get settingsLanguage => 'Lingua';
+
+  @override
+  String get settingsLanguageEnglish => 'English';
+
+  @override
+  String get settingsLanguageItalian => 'Italiano';
+
+  @override
+  String get settingsTimezone => 'Fuso orario';
+
+  @override
+  String get settingsTimezoneHint =>
+      'Tocca per cercare, per esempio Europe/Rome. Il giorno di oggi si calcola in questo fuso orario.';
+
+  @override
+  String get settingsTimezoneSearch => 'Cerca';
+
+  @override
+  String get settingsTimezoneNone => 'Nessun fuso orario corrisponde.';
+
+  @override
+  String settingsTimezoneMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ancora $count: continua a scrivere per restringere l\'elenco.',
+      one: 'Ancora 1: continua a scrivere per restringere l\'elenco.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsShowcase => 'Vetrina';
+
+  @override
+  String get settingsShowcaseDays => 'Giorni prima della vetrina';
+
+  @override
+  String get settingsShowcaseHint =>
+      'I prodotti che scadono entro questo numero di giorni (da 1 a 30) compaiono nella vetrina.';
+
+  @override
+  String get settingsDaysUnit => 'giorni';
+
+  @override
+  String get settingsNotifications => 'Notifiche';
+
+  @override
+  String get settingsNotificationsLead =>
+      'Ogni mattina, una notifica per ogni casa con quello che scade.';
+
+  @override
+  String get settingsDailyNotification => 'Notifica quotidiana';
+
+  @override
+  String get settingsNotificationTime => 'Ora della notifica';
+
+  @override
+  String get settingsNotificationTimeHint => 'Nel tuo fuso orario.';
+
+  @override
+  String get settingsNotificationScope => 'Di cosa avvisare';
+
+  @override
+  String get settingsScopeDueSoon => 'Scaduti, e in scadenza oggi o domani';
+
+  @override
+  String get settingsScopeThreshold =>
+      'Tutto ciò che scade entro i giorni della vetrina';
 }

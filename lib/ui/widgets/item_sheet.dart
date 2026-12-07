@@ -504,6 +504,8 @@ class ComeloRaisedButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.primary = false,
+    this.danger = false,
+    this.trailingIcon,
     this.semanticLabel,
     this.minHeight = 46,
   }) : icon = null;
@@ -516,7 +518,9 @@ class ComeloRaisedButton extends StatefulWidget {
     required this.onPressed,
     this.minHeight = 46,
   }) : label = '',
-       primary = false;
+       primary = false,
+       danger = false,
+       trailingIcon = null;
 
   final String label;
 
@@ -529,6 +533,12 @@ class ComeloRaisedButton extends StatefulWidget {
   /// Primary buttons are made of dark wood with cream lettering, the others
   /// of card.
   final bool primary;
+
+  /// Danger buttons are red with cream lettering.
+  final bool danger;
+
+  /// Drawn after [label], such as the sign of a page that opens outside.
+  final IconData? trailingIcon;
 
   /// What a screen reader says instead of [label], for a symbol.
   final String? semanticLabel;
@@ -552,13 +562,19 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
     final radius = BorderRadius.circular(ComeloRadii.button);
     final palette = context.palette;
     final primary = widget.primary;
+    final danger = widget.danger;
     // Dark wood takes the evening veil; the card does not change.
-    final top = primary
+    final top = danger
+        ? dangerButtonTop(palette)
+        : primary
         ? Color.alphaBlend(palette.woodVeil, ComeloColors.woodDarkTop)
         : ComeloColors.sheetButtonTop;
-    final bottom = primary
+    final bottom = danger
+        ? dangerButtonBottom(palette)
+        : primary
         ? Color.alphaBlend(palette.woodVeil, ComeloColors.woodDarkBottom)
         : ComeloColors.sheetButtonBottom;
+    final lettering = primary || danger ? ComeloColors.cream : palette.ink;
     final colors = _pressed
         ? [Color.lerp(bottom, Colors.black, 0.12)!, top]
         : [Color.lerp(top, Colors.white, 0.35)!, top, bottom];
@@ -590,7 +606,9 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
             decoration: BoxDecoration(
               borderRadius: radius,
               border: Border.all(
-                color: primary
+                color: danger
+                    ? dangerButtonBorder(palette)
+                    : primary
                     ? const Color(0xFF2A190B)
                     : ComeloColors.sheetButtonBorder,
               ),
@@ -606,14 +624,23 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
             ),
             child: switch (widget.icon) {
               final icon? => Icon(icon, size: 22, color: palette.ink),
-              null => Text(
-                widget.label,
-                textAlign: TextAlign.center,
-                style: bodyStyle(
-                  color: primary ? ComeloColors.cream : palette.ink,
-                  size: ComeloSizes.body,
-                  weight: FontWeight.w600,
-                ).copyWith(shadows: primary ? engravedOnDark : engravedOnLight),
+              null => _withTrailingIcon(
+                Text(
+                  widget.label,
+                  textAlign: TextAlign.center,
+                  style:
+                      bodyStyle(
+                        color: lettering,
+                        size: ComeloSizes.body,
+                        weight: FontWeight.w600,
+                      ).copyWith(
+                        shadows: primary || danger
+                            ? engravedOnDark
+                            : engravedOnLight,
+                      ),
+                ),
+                widget.trailingIcon,
+                lettering,
               ),
             },
           ),
@@ -622,6 +649,28 @@ class _ComeloRaisedButtonState extends State<ComeloRaisedButton> {
     );
   }
 }
+
+/// [text] followed by [icon], if any.
+Widget _withTrailingIcon(Widget text, IconData? icon, Color color) {
+  if (icon == null) return text;
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(child: text),
+      const SizedBox(width: 6),
+      Icon(icon, size: 18, color: color),
+    ],
+  );
+}
+
+/// The red of a danger button: the urgent ink of [palette], darkened so
+/// that cream lettering on it is AA.
+Color dangerButtonTop(ComeloPalette palette) =>
+    Color.lerp(palette.urgent, Colors.black, 0.15)!;
+Color dangerButtonBottom(ComeloPalette palette) =>
+    Color.lerp(palette.urgent, Colors.black, 0.35)!;
+Color dangerButtonBorder(ComeloPalette palette) =>
+    Color.lerp(palette.urgent, Colors.black, 0.55)!;
 
 /// The packages in the row of [item], or null for a single one.
 String? countLabel(BuildContext context, PantryItem item) =>

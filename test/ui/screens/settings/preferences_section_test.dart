@@ -1,0 +1,147 @@
+import 'package:comelo/api/api_error.dart';
+import 'package:comelo/ui/screens/settings/preferences_section.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../support/pantry_app.dart';
+import '../../../support/settings_app.dart';
+
+void main() {
+  setUpSettingsTests();
+
+  final threshold = find.byKey(const ValueKey('settings-threshold'));
+
+  Future<void> save(WidgetTester tester) async {
+    final l10n = await l10nFor(const Locale('en'));
+    await tapVisible(tester, find.text(l10n.save));
+  }
+
+  settingsTest('shows the stored preferences', (tester, app) async {
+    await app.start(tester, const PreferencesSection());
+    final l10n = await l10nFor(const Locale('en'));
+
+    expect(find.text(l10n.settingsPreferences), findsOneWidget);
+    expect(find.text('Europe/Rome'), findsOneWidget);
+    expect(tester.widget<TextField>(threshold).controller!.text, '5');
+    expect(find.text('07:30'), findsOneWidget);
+  });
+
+  settingsTest('offline the form keeps what was written, and a later '
+      'save works', (tester, app) async {
+    await app.start(tester, const PreferencesSection());
+    final l10n = await l10nFor(const Locale('en'));
+    app.api.failure = const NetworkFailure();
+
+    await tester.enterText(threshold, '12');
+    await save(tester);
+
+    expect(find.text(l10n.settingsOffline), findsOneWidget);
+    expect(tester.widget<TextField>(threshold).controller!.text, '12');
+    expect((await app.storedSettings(tester))!.showcaseThresholdDays, 5);
+
+    app.api.failure = null;
+    await save(tester);
+
+    expect(find.text(l10n.settingsOffline), findsNothing);
+    expect(find.text(l10n.settingsSaved), findsOneWidget);
+    expect((await app.storedSettings(tester))!.showcaseThresholdDays, 12);
+  });
+
+  for (final days in ['0', '31', '']) {
+    settingsTest('"$days" days is not saved', (tester, app) async {
+      await app.start(tester, const PreferencesSection());
+      final l10n = await l10nFor(const Locale('en'));
+
+      await tester.enterText(threshold, days);
+      await save(tester);
+
+      expect(find.text(l10n.settingsErrorThreshold), findsOneWidget);
+      expect(app.api.replaced, isEmpty);
+    });
+  }
+
+  settingsTest('the steppers stay within 1 and 30', (tester, app) async {
+    await app.start(
+      tester,
+      const PreferencesSection(),
+      settings: pantrySettings.copyWith(showcaseThresholdDays: 30),
+    );
+
+    await tapVisible(tester, find.byKey(const ValueKey('settings-more')));
+    expect(tester.widget<TextField>(threshold).controller!.text, '30');
+    await tapVisible(tester, find.byKey(const ValueKey('settings-less')));
+    expect(tester.widget<TextField>(threshold).controller!.text, '29');
+  });
+
+  settingsTest('a refused time zone shows under its field', (
+    tester,
+    app,
+  ) async {
+    await app.start(tester, const PreferencesSection());
+    final l10n = await l10nFor(const Locale('en'));
+    app.api.failure = const ValidationFailure(null, {
+      'timezone': ['bad'],
+    });
+
+    await save(tester);
+
+    expect(find.text(l10n.settingsErrorTimezone), findsOneWidget);
+    expect(find.text('bad'), findsNothing);
+  });
+
+  settingsTest('every field is sent', (tester, app) async {
+    await app.start(tester, const PreferencesSection());
+    final l10n = await l10nFor(const Locale('en'));
+
+    await tapVisible(tester, find.text(l10n.settingsLanguageItalian));
+    await tapVisible(tester, find.text(l10n.settingsDailyNotification));
+    await tapVisible(tester, find.text(l10n.settingsScopeDueSoon));
+    await tapVisible(tester, find.text('Europe/Rome'));
+    await tester.enterText(
+      find.byKey(const ValueKey('settings-timezone-search')),
+      'tokyo',
+    );
+    await settle(tester);
+    await tester.tap(find.text('Asia/Tokyo'));
+    await settle(tester);
+    await save(tester);
+
+    final sent = app.api.replaced.single;
+    expect(sent.locale, 'it');
+    expect(sent.timezone, 'Asia/Tokyo');
+    expect(sent.notificationsEnabled, isTrue);
+    expect(sent.notificationScope, 'due_soon');
+    expect(sent.notificationTime, '07:30');
+    expect(sent.appearance, pantrySettings.appearance);
+    expect((await app.storedSettings(tester))!.timezone, 'Asia/Tokyo');
+  });
+
+  for (final locale in const [Locale('en'), Locale('it')]) {
+    for (final brightness in Brightness.values) {
+      settingsTest('text scale 2 in ${locale.languageCode}, $brightness', (
+        tester,
+        app,
+      ) async {
+        await app.start(
+          tester,
+          const PreferencesSection(),
+          locale: locale,
+          scale: 2,
+          brightness: brightness,
+        );
+        expect(tester.takeException(), isNull);
+        final l10n = await l10nFor(locale);
+        await tester.ensureVisible(find.text(l10n.save));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tapVisible(tester, find.text('Europe/Rome'));
+        expect(
+          find.byKey(const ValueKey('settings-timezone-search')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

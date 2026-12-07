@@ -21,6 +21,8 @@ import 'add/add_product_screen.dart';
 import 'auth/auth_note.dart';
 import 'edit_item_sheet.dart';
 import 'household_picker_screen.dart';
+import 'settings/settings_page.dart';
+import 'settings/settings_screen.dart';
 import 'use_soon_screen.dart';
 
 /// The screen of a signed-in person: the pantry of the active household.
@@ -192,7 +194,7 @@ class _PickerButton extends StatelessWidget {
   );
 }
 
-/// The menu of the title bar: for now only the way out of the account.
+/// The menu of the title bar: the settings and the way out of the account.
 class _MenuButton extends ConsumerWidget {
   const _MenuButton();
 
@@ -204,16 +206,40 @@ class _MenuButton extends ConsumerWidget {
       iconColor: ComeloColors.cream,
       icon: const Icon(Icons.more_vert),
       onSelected: (action) => switch (action) {
+        _MenuAction.settings => pushSettingsPage(
+          context,
+          const SettingsScreen(),
+        ),
         _MenuAction.signOut => _confirmSignOut(context, ref),
       },
       itemBuilder: (context) => [
-        PopupMenuItem(value: _MenuAction.signOut, child: Text(l10n.signOut)),
+        _menuItem(
+          _MenuAction.settings,
+          Icons.settings_outlined,
+          l10n.settingsTitle,
+        ),
+        _menuItem(_MenuAction.signOut, Icons.logout, l10n.signOut),
       ],
     );
   }
 }
 
-enum _MenuAction { signOut }
+PopupMenuItem<_MenuAction> _menuItem(
+  _MenuAction action,
+  IconData icon,
+  String label,
+) => PopupMenuItem(
+  value: action,
+  child: Row(
+    children: [
+      Icon(icon, size: 20),
+      const SizedBox(width: 12),
+      Flexible(child: Text(label)),
+    ],
+  ),
+);
+
+enum _MenuAction { settings, signOut }
 
 /// Asks before signing out, on a sheet of paper: everything on the device
 /// is then removed.

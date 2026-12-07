@@ -691,4 +691,211 @@ class AppLocalizationsEn extends AppLocalizations {
   String placeDeleteNotEmpty(String name) {
     return 'Only an empty place can be deleted: first move or use the products in $name.';
   }
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsSecurity => 'Security';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsPreferences => 'Preferences';
+
+  @override
+  String get settingsHouseholds => 'Households';
+
+  @override
+  String settingsSignedInAs(String name, String email) {
+    return '$name · $email';
+  }
+
+  @override
+  String get settingsSecuritySummary =>
+      'Password and two-factor authentication';
+
+  @override
+  String settingsPreferencesSummary(String language, String time) {
+    return '$language, notifications at $time';
+  }
+
+  @override
+  String settingsPreferencesSummaryOff(String language) {
+    return '$language, notifications off';
+  }
+
+  @override
+  String settingsHouseholdsSummary(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count households: $names',
+      one: '1 household: $names',
+      zero: 'No households',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsNotLoaded =>
+      'The settings are not on this phone yet. Connect to the internet and open this page again.';
+
+  @override
+  String get settingsSaved => 'Saved.';
+
+  @override
+  String get settingsOffline =>
+      'Saving needs a connection. What you wrote is still here: try again when you are online.';
+
+  @override
+  String get settingsFailed => 'The change was not saved. Try again.';
+
+  @override
+  String get settingsErrorName => 'The name is not valid.';
+
+  @override
+  String get settingsErrorEmail =>
+      'The email is not valid, or another account uses it.';
+
+  @override
+  String get settingsErrorTimezone => 'Choose a time zone from the list.';
+
+  @override
+  String get settingsErrorThreshold => 'Choose a number of days from 1 to 30.';
+
+  @override
+  String get settingsErrorTime => 'Choose a time such as 08:00.';
+
+  @override
+  String get settingsErrorField => 'This value is not valid.';
+
+  @override
+  String get settingsProfile => 'Profile';
+
+  @override
+  String get settingsEmail => 'Email';
+
+  @override
+  String get settingsDeleteAccount => 'Delete account';
+
+  @override
+  String get settingsDeleteAccountLead =>
+      'Delete your account and all of its resources. It is done on the Comelo website, which opens in the browser and asks for your password.';
+
+  @override
+  String get settingsPassword => 'Password';
+
+  @override
+  String get settingsPasswordLead =>
+      'Ensure your account is using a long, random password to stay secure.';
+
+  @override
+  String get settingsChangePassword => 'Update password';
+
+  @override
+  String get settingsTwoFactor => 'Two-factor authentication';
+
+  @override
+  String get settingsTwoFactorLead =>
+      'You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone. It is turned on and managed on the website.';
+
+  @override
+  String settingsOpensInBrowser(String host) {
+    return 'These pages open in the browser, on your server: $host.';
+  }
+
+  @override
+  String get settingsDayOrEvening => 'Day or evening';
+
+  @override
+  String get settingsDay => 'Day';
+
+  @override
+  String get settingsEvening => 'Evening';
+
+  @override
+  String get settingsAutomatic => 'Automatic';
+
+  @override
+  String get settingsAppearanceLead =>
+      'Automatic follows the light or dark mode of your phone. The choice is saved on your account, is the same on the website and changes at once, without \"Save\".';
+
+  @override
+  String get settingsLanguageAndTime => 'Language and time';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsLanguageEnglish => 'English';
+
+  @override
+  String get settingsLanguageItalian => 'Italiano';
+
+  @override
+  String get settingsTimezone => 'Time zone';
+
+  @override
+  String get settingsTimezoneHint =>
+      'Tap to search, for example Europe/Rome. Today is worked out in this time zone.';
+
+  @override
+  String get settingsTimezoneSearch => 'Search';
+
+  @override
+  String get settingsTimezoneNone => 'No time zone matches.';
+
+  @override
+  String settingsTimezoneMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more: keep typing to narrow the list.',
+      one: '1 more: keep typing to narrow the list.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsShowcase => 'Showcase';
+
+  @override
+  String get settingsShowcaseDays => 'Days before the showcase';
+
+  @override
+  String get settingsShowcaseHint =>
+      'Items expiring within this many days (1 to 30) appear in the showcase.';
+
+  @override
+  String get settingsDaysUnit => 'days';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get settingsNotificationsLead =>
+      'Every morning, one notification for each household with what is expiring.';
+
+  @override
+  String get settingsDailyNotification => 'Daily notification';
+
+  @override
+  String get settingsNotificationTime => 'Notification time';
+
+  @override
+  String get settingsNotificationTimeHint => 'In your time zone.';
+
+  @override
+  String get settingsNotificationScope => 'What to notify about';
+
+  @override
+  String get settingsScopeDueSoon => 'Expired, and expiring today or tomorrow';
+
+  @override
+  String get settingsScopeThreshold => 'Everything within the showcase days';
 }

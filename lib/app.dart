@@ -14,8 +14,8 @@ import 'ui/widgets/textured_surface.dart';
 final _navigator = GlobalKey<NavigatorState>();
 
 /// The app: the screen at the bottom of the stack follows the session, the
-/// light follows the appearance of the account (the system's until the
-/// settings are stored, and while nobody is signed in).
+/// light and the language follow the settings of the account (the system's
+/// until the settings are stored, and while nobody is signed in).
 class ComeloApp extends ConsumerWidget {
   const ComeloApp({super.key});
 
@@ -28,15 +28,18 @@ class ComeloApp extends ConsumerWidget {
       }
     });
     final session = ref.watch(sessionProvider);
-    final appearance = session is SignedInState
-        ? ref.watch(settingsProvider).valueOrNull?.appearance
+    final settings = session is SignedInState
+        ? ref.watch(settingsProvider).valueOrNull
         : null;
+    final appearance = settings?.appearance;
     return MaterialApp(
       title: 'Comelo',
       navigatorKey: _navigator,
       theme: comeloTheme(Brightness.light),
       darkTheme: comeloTheme(Brightness.dark),
       themeMode: themeModeFor(appearance ?? 'system'),
+      // The language of the account, once stored; the device's until then.
+      locale: settings == null ? null : Locale(settings.locale),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       // English first: it is the fallback for unsupported locales.
       supportedLocales: const [Locale('en'), Locale('it')],

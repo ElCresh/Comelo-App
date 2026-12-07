@@ -112,6 +112,8 @@ ThemeData comeloTheme([Brightness brightness = Brightness.light]) {
       palette.wallVeil,
       ComeloColors.wallBottom,
     ),
+    // Icons are drawn in ink on paper; on wood they are given their colour.
+    iconTheme: IconThemeData(color: palette.ink),
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     hoverColor: Colors.transparent,

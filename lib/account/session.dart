@@ -314,6 +314,15 @@ class SessionController extends Notifier<SessionState> {
     state = const SignedOutState();
   }
 
+  /// The account was changed on the server and stored: the screens show
+  /// the new name and email.
+  void accountChanged(AccountInfo account) {
+    final current = state;
+    if (current is SignedInState && current.account.userId == account.userId) {
+      state = SignedInState(account);
+    }
+  }
+
   /// The server refused the token: it is removed, the data of the person
   /// (queue included) stays until someone signs in.
   void onUnauthenticated() {

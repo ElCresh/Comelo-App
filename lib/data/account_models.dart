@@ -68,6 +68,24 @@ class AppSettings {
   };
 
   String encode() => jsonEncode(toJson());
+
+  AppSettings copyWith({
+    String? locale,
+    String? timezone,
+    int? showcaseThresholdDays,
+    bool? notificationsEnabled,
+    String? notificationTime,
+    String? notificationScope,
+    String? appearance,
+  }) => AppSettings(
+    locale: locale ?? this.locale,
+    timezone: timezone ?? this.timezone,
+    showcaseThresholdDays: showcaseThresholdDays ?? this.showcaseThresholdDays,
+    notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+    notificationTime: notificationTime ?? this.notificationTime,
+    notificationScope: notificationScope ?? this.notificationScope,
+    appearance: appearance ?? this.appearance,
+  );
 }
 
 /// A household the person belongs to.
