@@ -12,7 +12,9 @@ import '../../pantry/pantry_view.dart';
 import '../../providers.dart';
 import '../../sync/engine/sync_engine.dart';
 import '../../sync/rules/state.dart';
+import '../theme/comelo_theme.dart';
 import '../widgets/item_sheet.dart';
+import '../widgets/paper_sheet.dart';
 import '../widgets/pinned_note.dart';
 import '../widgets/sync_status.dart';
 import 'add/add_product_screen.dart';
@@ -210,29 +212,44 @@ class _MenuButton extends ConsumerWidget {
 
 enum _MenuAction { signOut }
 
-/// Asks before signing out: everything on the device is then removed.
+/// Asks before signing out, on a sheet of paper: everything on the device
+/// is then removed.
 Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
   final session = ref.read(sessionProvider.notifier);
-  final l10n = AppLocalizations.of(context)!;
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      scrollable: true,
-      title: Text(l10n.signOutQuestion),
-      content: Text(l10n.signOutLead),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.signOut),
-        ),
-      ],
-    ),
+  final confirmed = await showPaperSheet<bool>(
+    context,
+    (context) => const _SignOutSheet(),
   );
   if (confirmed ?? false) await session.signOut();
+}
+
+class _SignOutSheet extends StatelessWidget {
+  const _SignOutSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final navigator = Navigator.of(context);
+    return PaperSheet(
+      children: [
+        SheetTitle(l10n.signOutQuestion),
+        const SizedBox(height: 8),
+        Text(l10n.signOutLead, style: bodyStyle()),
+        const SizedBox(height: 18),
+        SheetPair(
+          first: ComeloRaisedButton(
+            label: l10n.cancel,
+            onPressed: () => navigator.pop(false),
+          ),
+          second: ComeloRaisedButton(
+            label: l10n.signOut,
+            primary: true,
+            onPressed: () => navigator.pop(true),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Shown when the households or the pantry could not be read from the

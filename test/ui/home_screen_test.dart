@@ -17,6 +17,8 @@ import 'package:comelo/ui/screens/home_screen.dart';
 import 'package:comelo/ui/screens/household_picker_screen.dart';
 import 'package:comelo/ui/theme/comelo_theme.dart';
 import 'package:comelo/ui/widgets/household_label.dart';
+import 'package:comelo/ui/widgets/item_sheet.dart';
+import 'package:comelo/ui/widgets/paper_sheet.dart';
 import 'package:comelo/ui/widgets/showcase_shelf.dart';
 import 'package:comelo/ui/widgets/sync_status.dart';
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
@@ -306,14 +308,16 @@ void main() {
     await settle(tester);
   }
 
+  /// The question is a sheet of paper with raised buttons.
+  Finder onSignOutSheet(String label) => find.descendant(
+    of: find.byType(PaperSheet),
+    matching: find.widgetWithText(ComeloRaisedButton, label),
+  );
+
   Future<void> confirmSignOut(WidgetTester tester) async {
-    expect(find.byType(AlertDialog), findsOneWidget);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.widgetWithText(TextButton, 'Sign out'),
-      ),
-    );
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(PaperSheet), findsOneWidget);
+    await tester.tap(onSignOutSheet('Sign out'));
     await settle(tester);
   }
 
@@ -761,10 +765,10 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Sign out'));
     await settle(tester);
-    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.tap(onSignOutSheet('Cancel'));
     await settle(tester);
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(PaperSheet), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(onShelf('Yogurt'), findsOneWidget);
     expect(await tester.runAsync(store.account), isNotNull);
@@ -955,7 +959,7 @@ void main() {
       await settle(tester);
       expect(find.text(l10n.signOutQuestion), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.widgetWithText(TextButton, l10n.cancel));
+      await tester.tap(onSignOutSheet(l10n.cancel));
       await settle(tester);
 
       await tester.tap(find.byTooltip(l10n.changeHousehold));
