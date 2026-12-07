@@ -350,7 +350,7 @@ void main() {
     test('updateProduct queues only the fields given', () async {
       await actions.updateProduct(
         yogurt,
-        const ProductChanges(shape: PackageShape.jar),
+        const ProductChanges(shape: Field(PackageShape.jar)),
       );
 
       final op = (await queue()).single;
@@ -358,15 +358,114 @@ void main() {
       expect(op.data, {'product_id': yogurt, 'shape': 'jar'});
     });
 
-    test('updateItem without an expiry clears it', () async {
-      await actions.updateItem(id(20), expiry: const NoExpiry());
+    test('updateProduct clears the brand and the shape with null', () async {
+      await actions.updateProduct(
+        yogurt,
+        const ProductChanges(brand: Field(null), shape: Field(null)),
+      );
 
-      final op = (await queue()).single;
+      expect((await queue()).single.data, {
+        'product_id': yogurt,
+        'brand': null,
+        'shape': null,
+      });
+    });
+
+    test('updateProduct clears the barcode and the shelf lives', () async {
+      await actions.updateProduct(
+        yogurt,
+        const ProductChanges(
+          barcode: Field(null),
+          packageDescription: Field(null),
+          typicalShelfLifeDays: Field(null),
+          openedShelfLifeDays: Field(null),
+        ),
+      );
+
+      expect((await queue()).single.data, {
+        'product_id': yogurt,
+        'barcode': null,
+        'package_description': null,
+        'typical_shelf_life_days': null,
+        'opened_shelf_life_days': null,
+      });
+    });
+
+    test('the name is never cleared: null leaves it out', () async {
+      await actions.updateProduct(
+        yogurt,
+        const ProductChanges(name: null, brand: Field('Acme')),
+      );
+
+      expect((await queue()).single.data, {
+        'product_id': yogurt,
+        'brand': 'Acme',
+      });
+    });
+
+    test('an empty name is refused and nothing is queued', () async {
+      await expectLater(
+        actions.updateProduct(yogurt, const ProductChanges(name: '')),
+        throwsArgumentError,
+      );
+      expect(await queue(), isEmpty);
+    });
+
+    test('updateItem without an expiry clears it', () async {
+      await actions.updateItem(await fridgeRow(), expiry: const NoExpiry());
+
+      final op = (await queue()).first;
       expect(op.type, 'item.update');
       expect(op.data, {
         'item_id': id(20),
         'expiry_date': null,
         'expiry_month_only': false,
+      });
+      expect((await fridgeRow()).expiry, isNull);
+    });
+
+    test('updateItem changes every item of the row', () async {
+      final ids = await actions.updateItem(
+        await fridgeRow(),
+        expiry: ExpiryDay(DateTime(2027, 1, 5)),
+      );
+
+      final ops = await queue();
+      expect(ids, [for (final o in ops) o.id]);
+      expect(ops.map((o) => o.type), ['item.update', 'item.update']);
+      expect(ops.map((o) => o.data['item_id']), [id(20), id(21)]);
+      for (final o in ops) {
+        expect(o.data['expiry_date'], '2027-01-05');
+        expect(o.data['expiry_month_only'], false);
+      }
+      final row = (await rows()).single;
+      expect(row.count, 3);
+      expect(row.itemIds, [id(20), id(21)]);
+      expect(row.expiry!.date, DateTime(2027, 1, 5));
+      expect(scheduler.requested, [home]);
+    });
+
+    test('updateItem clears the shelf life of an opened item', () async {
+      await actions.open(await fridgeRow(), shelfLifeDays: 3);
+      final opened = (await rows()).singleWhere((r) => r.opened);
+
+      await actions.updateItem(opened, openedShelfLifeDays: const Field(null));
+
+      expect((await queue()).last.data, {
+        'item_id': opened.id,
+        'opened_shelf_life_days': null,
+      });
+    });
+
+    test('updateItem leaves out the fields not given', () async {
+      await actions.open(await fridgeRow(), shelfLifeDays: 3);
+      final opened = (await rows()).singleWhere((r) => r.opened);
+
+      await actions.updateItem(opened, openedOn: '2026-12-06');
+
+      expect((await queue()).last.data, {
+        'item_id': opened.id,
+        'opened_on': '2026-12-06',
       });
     });
 

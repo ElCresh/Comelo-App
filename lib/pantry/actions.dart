@@ -69,8 +69,17 @@ class NewProduct {
   };
 }
 
-/// Changes to a product. Fields left null are not sent and stay as they
-/// are.
+/// A field to write: [value] replaces the current one, and null clears
+/// it. A field given as null instead of a [Field] is left as it is.
+class Field<T> {
+  const Field(this.value);
+
+  final T value;
+}
+
+/// Changes to a product. A field left null is not sent and stays as it is;
+/// `Field(null)` clears it. The name cannot be cleared: a null [name] is
+/// left out.
 class ProductChanges {
   const ProductChanges({
     this.barcode,
@@ -82,24 +91,24 @@ class ProductChanges {
     this.openedShelfLifeDays,
   });
 
-  final String? barcode;
+  final Field<String?>? barcode;
   final String? name;
-  final String? brand;
-  final String? packageDescription;
-  final PackageShape? shape;
-  final int? typicalShelfLifeDays;
-  final int? openedShelfLifeDays;
+  final Field<String?>? brand;
+  final Field<String?>? packageDescription;
+
+  /// `Field(null)` goes back to the shape from Open Food Facts.
+  final Field<PackageShape?>? shape;
+  final Field<int?>? typicalShelfLifeDays;
+  final Field<int?>? openedShelfLifeDays;
 
   Map<String, Object?> toData() => {
-    if (barcode != null) 'barcode': barcode,
-    if (name != null) 'name': name,
-    if (brand != null) 'brand': brand,
-    if (packageDescription != null) 'package_description': packageDescription,
-    if (shape != null) 'shape': shape!.assetName,
-    if (typicalShelfLifeDays != null)
-      'typical_shelf_life_days': typicalShelfLifeDays,
-    if (openedShelfLifeDays != null)
-      'opened_shelf_life_days': openedShelfLifeDays,
+    if (barcode case final f?) 'barcode': f.value,
+    'name': ?name,
+    if (brand case final f?) 'brand': f.value,
+    if (packageDescription case final f?) 'package_description': f.value,
+    if (shape case final f?) 'shape': f.value?.assetName,
+    if (typicalShelfLifeDays case final f?) 'typical_shelf_life_days': f.value,
+    if (openedShelfLifeDays case final f?) 'opened_shelf_life_days': f.value,
   };
 }
 
@@ -216,22 +225,25 @@ class PantryActions {
         ]);
       });
 
-  /// Changes the expiry or the opening of an item. Fields left null are not
-  /// sent; with none, nothing is queued.
+  /// Changes the expiry or the opening of every item of [row], one
+  /// `item.update` each, oldest first. Fields left null are not sent;
+  /// `Field(null)` clears the shelf life once opened. With no field, nothing
+  /// is queued.
   Future<List<String>> updateItem(
-    String itemId, {
+    PantryItem row, {
     ExpiryInput? expiry,
     String? openedOn,
-    int? openedShelfLifeDays,
+    Field<int?>? openedShelfLifeDays,
   }) => _serial(() async {
     final data = {
       if (expiry != null) ..._expiryData(expiry),
       'opened_on': ?openedOn,
-      'opened_shelf_life_days': ?openedShelfLifeDays,
+      if (openedShelfLifeDays case final f?) 'opened_shelf_life_days': f.value,
     };
     if (data.isEmpty) return const [];
     return _queue([
-      _operation('item.update', {'item_id': itemId, ...data}),
+      for (final itemId in row.itemIds)
+        _operation('item.update', {'item_id': itemId, ...data}),
     ]);
   });
 
