@@ -179,4 +179,20 @@ class AppLocalizationsIt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get signOut => 'Esci';
+
+  @override
+  String get signOutQuestion => 'Vuoi uscire?';
+
+  @override
+  String get signOutLead =>
+      'Tutto ciò che Comelo tiene su questo telefono verrà cancellato, comprese le modifiche non ancora inviate. La dispensa resta sul server.';
+
+  @override
+  String get cancel => 'Annulla';
 }

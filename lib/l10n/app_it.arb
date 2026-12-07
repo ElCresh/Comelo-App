@@ -49,5 +49,10 @@
   "householdGoneUnnamed": "Non fai più parte di una delle tue case.",
   "noHouseholds": "Non fai ancora parte di nessuna casa.",
   "noHouseholdsLead": "Quando entrerai in una casa, qui vedrai la sua dispensa.",
-  "itemCount": "{count, plural, =1{1 confezione} other{{count} confezioni}}"
+  "itemCount": "{count, plural, =1{1 confezione} other{{count} confezioni}}",
+  "menu": "Menu",
+  "signOut": "Esci",
+  "signOutQuestion": "Vuoi uscire?",
+  "signOutLead": "Tutto ciò che Comelo tiene su questo telefono verrà cancellato, comprese le modifiche non ancora inviate. La dispensa resta sul server.",
+  "cancel": "Annulla"
 }

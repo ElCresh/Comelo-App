@@ -56,5 +56,10 @@
   "noHouseholds": "You are not part of any household yet.",
   "noHouseholdsLead": "When you join one, its pantry will show up here.",
   "itemCount": "{count, plural, =1{1 pack} other{{count} packs}}",
-  "@itemCount": {"placeholders": {"count": {"type": "int"}}}
+  "@itemCount": {"placeholders": {"count": {"type": "int"}}},
+  "menu": "Menu",
+  "signOut": "Sign out",
+  "signOutQuestion": "Sign out?",
+  "signOutLead": "Everything Comelo keeps on this phone will be deleted, including changes not sent yet. Your pantry stays on the server.",
+  "cancel": "Cancel"
 }

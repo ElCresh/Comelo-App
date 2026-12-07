@@ -1,6 +1,7 @@
 import 'package:comelo/account/session.dart';
 import 'package:comelo/account/token_store.dart';
 import 'package:comelo/api/account_api.dart';
+import 'package:comelo/app.dart';
 import 'package:comelo/data/account_models.dart';
 import 'package:comelo/data/database.dart';
 import 'package:comelo/data/pantry_store.dart';
@@ -9,6 +10,7 @@ import 'package:comelo/pantry/pantry_view.dart';
 import 'package:comelo/providers.dart';
 import 'package:comelo/sync/engine/sync_engine.dart';
 import 'package:comelo/sync/rules/state.dart';
+import 'package:comelo/ui/screens/auth/welcome_screen.dart';
 import 'package:comelo/ui/screens/home_screen.dart';
 import 'package:comelo/ui/screens/household_picker_screen.dart';
 import 'package:comelo/ui/theme/comelo_theme.dart';
@@ -223,6 +225,7 @@ void main() {
     List<HouseholdInfo>? households,
     Locale locale = const Locale('en'),
     double scale = 1,
+    bool wholeApp = false,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -246,22 +249,51 @@ void main() {
           tokenStoreProvider.overrideWithValue(tokens),
           clockProvider.overrideWithValue(() => now),
         ],
-        child: MaterialApp(
-          theme: comeloTheme(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: locale,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(scale)),
-            child: child!,
-          ),
-          home: const HomeScreen(),
-        ),
+        child: wholeApp
+            ? const ComeloApp()
+            : MaterialApp(
+                theme: comeloTheme(),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: locale,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                ),
+                home: const HomeScreen(),
+              ),
       ),
     );
     await settle(tester);
+  }
+
+  Future<void> confirmSignOut(WidgetTester tester) async {
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(TextButton, 'Sign out'),
+      ),
+    );
+    await settle(tester);
+  }
+
+  Future<void> expectSignedOut(WidgetTester tester) async {
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
+    final (account, households, token) = (await tester.runAsync(
+      () async => (
+        await store.account(),
+        await store.watchHouseholds().first,
+        await tokens.read(),
+      ),
+    ))!;
+    expect(account, isNull);
+    expect(households, isEmpty);
+    expect(token, isNull);
+    expect(api.revoked, 1);
   }
 
   /// A widget test that ends by taking the screen down and closing the
@@ -532,6 +564,59 @@ void main() {
     expect(engine.synced, [home]);
   });
 
+  testHome('the menu signs out after asking, and nothing is left', (
+    tester,
+  ) async {
+    await start(tester, wholeApp: true);
+
+    await tester.tap(find.byTooltip('Menu'));
+    await settle(tester);
+    await tester.tap(find.text('Sign out'));
+    await settle(tester);
+    expect(find.text('Sign out?'), findsOneWidget);
+    await confirmSignOut(tester);
+
+    await expectSignedOut(tester);
+  });
+
+  testHome('cancelling the sign out keeps everything', (tester) async {
+    await start(tester, wholeApp: true);
+
+    await tester.tap(find.byTooltip('Menu'));
+    await settle(tester);
+    await tester.tap(find.text('Sign out'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await settle(tester);
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(onShelf('Yogurt'), findsOneWidget);
+    expect(await tester.runAsync(store.account), isNotNull);
+    expect(api.revoked, 0);
+  });
+
+  testHome('with two households the bar has the picker and the menu', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      households: [household(home, 'Home'), household(seaside, 'Seaside')],
+    );
+    expect(find.byTooltip('Change household'), findsOneWidget);
+    expect(find.byTooltip('Menu'), findsOneWidget);
+  });
+
+  testHome('without households the person can sign out', (tester) async {
+    await start(tester, households: const [], wholeApp: true);
+
+    await tester.tap(find.text('Sign out'));
+    await settle(tester);
+    await confirmSignOut(tester);
+
+    await expectSignedOut(tester);
+  });
+
   testHome('without households the screen says so', (tester) async {
     await start(tester, households: const []);
     expect(find.text('You are not part of any household yet.'), findsOneWidget);
@@ -549,7 +634,19 @@ void main() {
       );
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.byType(IconButton).first);
+      final l10n = await AppLocalizations.delegate.load(locale);
+      await tester.tap(find.byTooltip(l10n.menu));
+      await settle(tester);
+      expect(find.text(l10n.signOut), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text(l10n.signOut));
+      await settle(tester);
+      expect(find.text(l10n.signOutQuestion), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.widgetWithText(TextButton, l10n.cancel));
+      await settle(tester);
+
+      await tester.tap(find.byTooltip(l10n.changeHousehold));
       await settle(tester);
       expect(find.byType(HouseholdPickerScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -559,6 +656,12 @@ void main() {
       tester,
     ) async {
       await start(tester, households: const [], locale: locale, scale: 2);
+      expect(tester.takeException(), isNull);
+
+      final l10n = await AppLocalizations.delegate.load(locale);
+      await tester.tap(find.text(l10n.signOut));
+      await settle(tester);
+      expect(find.text(l10n.signOutQuestion), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

@@ -6,14 +6,17 @@ import 'textured_surface.dart';
 
 /// Title bar made of dark wood, with the title engraved into it.
 class WoodBar extends StatelessWidget implements PreferredSizeWidget {
-  const WoodBar({super.key, required this.title, this.action});
+  const WoodBar({super.key, required this.title, this.actions = const []});
 
   final String title;
 
-  /// A button at the right end of the bar; the title stays centred.
-  final Widget? action;
+  /// Buttons at the right end of the bar; the title stays centred.
+  final List<Widget> actions;
 
   static const double height = 52;
+
+  /// The width of one button of [actions].
+  static const double _actionWidth = 48;
 
   @override
   Size get preferredSize => const Size.fromHeight(height);
@@ -50,10 +53,12 @@ class WoodBar extends StatelessWidget implements PreferredSizeWidget {
                   alignment: Alignment.center,
                   children: [
                     Padding(
-                      // Room for the action on both sides keeps the title
+                      // Room for the actions on both sides keeps the title
                       // centred.
                       padding: EdgeInsets.symmetric(
-                        horizontal: action == null ? 16 : 52,
+                        horizontal: actions.isEmpty
+                            ? 16
+                            : 4 + _actionWidth * actions.length,
                       ),
                       child: MediaQuery.withClampedTextScaling(
                         maxScaleFactor: 1.6,
@@ -72,8 +77,16 @@ class WoodBar extends StatelessWidget implements PreferredSizeWidget {
                         ),
                       ),
                     ),
-                    if (action != null)
-                      Positioned(right: 4, top: 0, bottom: 0, child: action!),
+                    if (actions.isNotEmpty)
+                      Positioned(
+                        right: 4,
+                        top: 0,
+                        bottom: 0,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: actions,
+                        ),
+                      ),
                   ],
                 ),
               ),

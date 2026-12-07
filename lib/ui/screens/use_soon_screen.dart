@@ -20,7 +20,7 @@ class UseSoonScreen extends StatelessWidget {
     required this.now,
     this.thresholdDays = 7,
     this.onRefresh,
-    this.barAction,
+    this.barActions = const [],
   });
 
   final List<Place> places;
@@ -31,8 +31,8 @@ class UseSoonScreen extends StatelessWidget {
   /// Called when the page is pulled down; the spinner shows until it ends.
   final Future<void> Function()? onRefresh;
 
-  /// A button at the right end of the title bar.
-  final Widget? barAction;
+  /// Buttons at the right end of the title bar.
+  final List<Widget> barActions;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +47,7 @@ class UseSoonScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: WoodBar(title: l10n.useSoonTitle, action: barAction),
+      appBar: WoodBar(title: l10n.useSoonTitle, actions: barActions),
       body: _refreshable(
         CustomScrollView(
           // Scrollable even when the content fits, so it can be pulled down.

@@ -113,7 +113,10 @@ class _Pantry extends ConsumerWidget {
       now: now,
       thresholdDays: settings?.showcaseThresholdDays ?? _defaultThresholdDays,
       onRefresh: onRefresh,
-      barAction: households.length > 1 ? const _PickerButton() : null,
+      barActions: [
+        if (households.length > 1) const _PickerButton(),
+        const _MenuButton(),
+      ],
     );
   }
 }
@@ -133,19 +136,77 @@ class _PickerButton extends StatelessWidget {
   );
 }
 
+/// The menu of the title bar: for now only the way out of the account.
+class _MenuButton extends ConsumerWidget {
+  const _MenuButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    return PopupMenuButton<_MenuAction>(
+      tooltip: l10n.menu,
+      iconColor: ComeloColors.cream,
+      icon: const Icon(Icons.more_vert),
+      onSelected: (action) => switch (action) {
+        _MenuAction.signOut => _confirmSignOut(context, ref),
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(value: _MenuAction.signOut, child: Text(l10n.signOut)),
+      ],
+    );
+  }
+}
+
+enum _MenuAction { signOut }
+
+/// Asks before signing out: everything on the device is then removed.
+Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+  final session = ref.read(sessionProvider.notifier);
+  final l10n = AppLocalizations.of(context)!;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(l10n.signOutQuestion),
+      content: Text(l10n.signOutLead),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.signOut),
+        ),
+      ],
+    ),
+  );
+  if (confirmed ?? false) await session.signOut();
+}
+
 /// Shown while the person belongs to no household.
-class _NoHouseholds extends StatelessWidget {
+class _NoHouseholds extends ConsumerWidget {
   const _NoHouseholds({required this.onRefresh});
 
   final Future<void> Function() onRefresh;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     return AuthNote(
       centered: true,
       onRefresh: onRefresh,
-      children: [NoteTitle(l10n.noHouseholds), NoteLead(l10n.noHouseholdsLead)],
+      children: [
+        NoteTitle(l10n.noHouseholds),
+        NoteLead(l10n.noHouseholdsLead),
+        const SizedBox(height: 8),
+        Center(
+          child: NoteLink(
+            l10n.signOut,
+            onTap: () => _confirmSignOut(context, ref),
+          ),
+        ),
+      ],
     );
   }
 }

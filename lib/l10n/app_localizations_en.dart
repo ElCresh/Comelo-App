@@ -179,4 +179,20 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get signOutQuestion => 'Sign out?';
+
+  @override
+  String get signOutLead =>
+      'Everything Comelo keeps on this phone will be deleted, including changes not sent yet. Your pantry stays on the server.';
+
+  @override
+  String get cancel => 'Cancel';
 }
