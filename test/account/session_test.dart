@@ -17,6 +17,8 @@ import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/test_credentials.dart';
+
 const home = 'aaaaaaaa-0000-4000-8000-000000000001';
 const beach = 'aaaaaaaa-0000-4000-8000-000000000002';
 const office = 'aaaaaaaa-0000-4000-8000-000000000003';
@@ -247,7 +249,7 @@ void main() {
     test('stores the token, the account and the households', () async {
       expect(state(), isA<SessionLoading>());
 
-      final outcome = await session().signIn(anna.email, 'secret-password');
+      final outcome = await session().signIn(anna.email, kTestPassword);
 
       expect(outcome, isA<SignInSucceeded>());
       expect(await tokens.read(), 'token-1');
@@ -271,7 +273,7 @@ void main() {
             })
           : null;
 
-      final first = await session().signIn(anna.email, 'secret-password');
+      final first = await session().signIn(anna.email, kTestPassword);
 
       expect(first, isA<TwoFactorRequired>());
       expect(await tokens.read(), isNull);
@@ -280,7 +282,7 @@ void main() {
 
       final second = await session().signIn(
         anna.email,
-        'secret-password',
+        kTestPassword,
         twoFactorCode: '123456',
       );
 
@@ -297,7 +299,7 @@ void main() {
 
       final outcome = await session().signIn(
         anna.email,
-        'secret-password',
+        kTestPassword,
         twoFactorCode: '000000',
       );
 
@@ -312,7 +314,7 @@ void main() {
 
       final outcome = await session().signIn(
         anna.email,
-        'secret-password',
+        kTestPassword,
         twoFactorCode: '000000',
       );
 
@@ -324,7 +326,7 @@ void main() {
         'email': ['These credentials do not match our records.'],
       });
 
-      final outcome = await session().signIn(anna.email, 'wrong-password');
+      final outcome = await session().signIn(anna.email, kTestPassword);
 
       expect(outcome, isA<InvalidCredentials>());
       expect(await tokens.read(), isNull);
@@ -334,13 +336,13 @@ void main() {
     test('no network and too many attempts are told apart', () async {
       api.failure = const NetworkFailure();
       expect(
-        await session().signIn(anna.email, 'secret-password'),
+        await session().signIn(anna.email, kTestPassword),
         isA<SignInOffline>(),
       );
 
       api.failure = const RateLimitedFailure(Duration(seconds: 30));
       expect(
-        await session().signIn(anna.email, 'secret-password'),
+        await session().signIn(anna.email, kTestPassword),
         isA<SignInRateLimited>(),
       );
       expect(await tokens.read(), isNull);
@@ -349,7 +351,7 @@ void main() {
     test('settings that cannot be fetched do not undo the sign-in', () async {
       api.accountDataFailure = const NetworkFailure();
 
-      final outcome = await session().signIn(anna.email, 'secret-password');
+      final outcome = await session().signIn(anna.email, kTestPassword);
 
       expect(outcome, isA<SignInSucceeded>());
       expect(await tokens.read(), 'token-1');
@@ -365,7 +367,7 @@ void main() {
         container = makeContainer(engine: engine);
         api.accountDataFailure = const NetworkFailure();
 
-        await session().signIn(anna.email, 'secret-password');
+        await session().signIn(anna.email, kTestPassword);
         await pumpEventQueue();
 
         expect(await store.account(), isNull);
@@ -385,7 +387,7 @@ void main() {
 
     test('a 401 while fetching missing account data signs out', () async {
       api.accountDataFailure = const NetworkFailure();
-      await session().signIn(anna.email, 'secret-password');
+      await session().signIn(anna.email, kTestPassword);
 
       api.accountDataFailure = const UnauthenticatedFailure();
       await session().ensureAccountData();
@@ -401,7 +403,7 @@ void main() {
       final outcome = await session().register(
         'Carla',
         'carla@example.com',
-        'secret-password',
+        kTestPassword,
       );
 
       expect(outcome, isA<Registered>());
@@ -422,7 +424,7 @@ void main() {
       final outcome = await session().register(
         'Carla',
         'carla@example.com',
-        'secret-password',
+        kTestPassword,
       );
 
       expect(outcome, isA<RegistrationClosed>());
@@ -439,7 +441,7 @@ void main() {
       final outcome = await session().register(
         'Carla',
         'anna@example.com',
-        'short',
+        kTestPassword,
       );
 
       expect(outcome, isA<RegisterInvalid>());
@@ -451,7 +453,7 @@ void main() {
       api.failure = const NetworkFailure();
 
       expect(
-        await session().register('Carla', 'carla@example.com', 'password'),
+        await session().register('Carla', 'carla@example.com', kTestPassword),
         isA<RegisterOffline>(),
       );
     });
@@ -459,7 +461,7 @@ void main() {
 
   group('after a 401', () {
     Future<void> signedOutWithQueue() async {
-      await session().signIn(anna.email, 'secret-password');
+      await session().signIn(anna.email, kTestPassword);
       await store.enqueue(home, operation(1));
       await store.enqueue(home, operation(2));
 
@@ -477,7 +479,7 @@ void main() {
     test('the same person signing in again keeps the queue', () async {
       await signedOutWithQueue();
 
-      await session().signIn(anna.email, 'secret-password');
+      await session().signIn(anna.email, kTestPassword);
 
       expect(api.seenAtSettings, (owner: anna.userId, queued: 2));
       expect(
@@ -490,7 +492,7 @@ void main() {
     test('someone else signing in finds an empty database', () async {
       await signedOutWithQueue();
 
-      await session().signIn(bruno.email, 'secret-password');
+      await session().signIn(bruno.email, kTestPassword);
 
       // Already empty, and owned by the new person, before their data came.
       expect(api.seenAtSettings, (owner: bruno.userId, queued: 0));
@@ -510,7 +512,7 @@ void main() {
         (_, next) => next.whenData(results.add),
       );
 
-      await session().signIn(anna.email, 'secret-password');
+      await session().signIn(anna.email, kTestPassword);
       await pumpEventQueue();
 
       final expired = state();
@@ -525,7 +527,7 @@ void main() {
 
   group('sign out', () {
     test('clears data and token even without network', () async {
-      await session().signIn(anna.email, 'secret-password');
+      await session().signIn(anna.email, kTestPassword);
       await store.enqueue(home, operation(1));
       api.failure = const NetworkFailure();
 
@@ -541,7 +543,7 @@ void main() {
     });
 
     test('revokes the token when the server is reachable', () async {
-      await session().signIn(anna.email, 'secret-password');
+      await session().signIn(anna.email, kTestPassword);
 
       await session().signOut();
 

@@ -17,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_session.dart';
+import '../../support/test_credentials.dart';
 
 const _source = 'https://example.org/comelo-server';
 const _open = InstanceInfo(registrationOpen: true, sourceUrl: _source);
@@ -248,7 +249,7 @@ void main() {
   group('sign in', () {
     Future<void> fill(WidgetTester tester) async {
       await tester.enterText(input('Indirizzo email'), 'andrea@esempio.it');
-      await tester.enterText(input('Password'), 'segreta123');
+      await tester.enterText(input('Password'), kTestPassword);
     }
 
     testWidgets('labelled fields, sent from the keyboard', (tester) async {
@@ -268,7 +269,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(session.signInCalls, [
-        (email: 'andrea@esempio.it', password: 'segreta123', code: null),
+        (email: 'andrea@esempio.it', password: kTestPassword, code: null),
       ]);
     });
 
@@ -316,7 +317,7 @@ void main() {
 
       expect(find.text('Nessuna connessione. Riprova.'), findsOneWidget);
       expect(textOf(tester, 'Indirizzo email'), 'andrea@esempio.it');
-      expect(textOf(tester, 'Password'), 'segreta123');
+      expect(textOf(tester, 'Password'), kTestPassword);
     });
 
     testWidgets('too many attempts', (tester) async {
@@ -333,7 +334,7 @@ void main() {
   group('two-factor code', () {
     const screen = TwoFactorScreen(
       email: 'andrea@esempio.it',
-      password: 'segreta123',
+      password: kTestPassword,
     );
     const appCode = "Codice dell'app di autenticazione";
 
@@ -350,7 +351,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(session.signInCalls, [
-        (email: 'andrea@esempio.it', password: 'segreta123', code: '123456'),
+        (email: 'andrea@esempio.it', password: kTestPassword, code: '123456'),
       ]);
     });
 
@@ -426,7 +427,7 @@ void main() {
     Future<void> fill(WidgetTester tester) async {
       await tester.enterText(input('Nome'), 'Andrea');
       await tester.enterText(input('Indirizzo email'), 'andrea@esempio.it');
-      await tester.enterText(input('Password'), 'segreta123');
+      await tester.enterText(input('Password'), kTestPassword);
     }
 
     testWidgets('labelled fields, sent from the keyboard', (tester) async {
@@ -440,7 +441,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(session.registerCalls, [
-        (name: 'Andrea', email: 'andrea@esempio.it', password: 'segreta123'),
+        (name: 'Andrea', email: 'andrea@esempio.it', password: kTestPassword),
       ]);
     });
 
@@ -509,7 +510,7 @@ void main() {
       expect(find.text('Nessuna connessione. Riprova.'), findsOneWidget);
       expect(textOf(tester, 'Nome'), 'Andrea');
       expect(textOf(tester, 'Indirizzo email'), 'andrea@esempio.it');
-      expect(textOf(tester, 'Password'), 'segreta123');
+      expect(textOf(tester, 'Password'), kTestPassword);
     });
 
     testWidgets('"Hai già un account? Accedi" opens sign in', (tester) async {

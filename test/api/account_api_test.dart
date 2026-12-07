@@ -8,6 +8,8 @@ import 'package:comelo/api/api_error.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/test_credentials.dart';
+
 /// Answers each `METHOD /path` with a status and a body, and keeps the
 /// request bodies.
 class _RoutingAdapter implements HttpClientAdapter {
@@ -78,7 +80,7 @@ void main() {
           'POST /api/v1/auth/token': (200, {'token': '1|abc', 'user': _user}),
         }).createToken(
           'anna@example.com',
-          'secret-password',
+          kTestPassword,
           'Comelo for Android',
           twoFactorCode: '123456',
         );
@@ -87,7 +89,7 @@ void main() {
     expect(grant.account.userId, 7);
     expect(adapter.sent['POST /api/v1/auth/token'], {
       'email': 'anna@example.com',
-      'password': 'secret-password',
+      'password': kTestPassword,
       'device_name': 'Comelo for Android',
       'two_factor_code': '123456',
     });
@@ -105,7 +107,7 @@ void main() {
           },
         },
       ),
-    }).createToken('anna@example.com', 'secret-password', 'Comelo');
+    }).createToken('anna@example.com', kTestPassword, 'Comelo');
 
     await expectLater(
       call,
@@ -120,13 +122,13 @@ void main() {
   test('register sends the contract fields', () async {
     final grant = await api({
       'POST /api/v1/auth/register': (201, {'token': '1|abc', 'user': _user}),
-    }).register('Anna', 'anna@example.com', 'secret-password', 'Comelo');
+    }).register('Anna', 'anna@example.com', kTestPassword, 'Comelo');
 
     expect(grant.account.email, 'anna@example.com');
     expect(adapter.sent['POST /api/v1/auth/register'], {
       'name': 'Anna',
       'email': 'anna@example.com',
-      'password': 'secret-password',
+      'password': kTestPassword,
       'device_name': 'Comelo',
     });
   });
@@ -137,7 +139,7 @@ void main() {
         403,
         {'message': 'Closed.', 'error': 'registration_closed'},
       ),
-    }).register('Anna', 'anna@example.com', 'secret-password', 'Comelo');
+    }).register('Anna', 'anna@example.com', kTestPassword, 'Comelo');
 
     await expectLater(
       call,
