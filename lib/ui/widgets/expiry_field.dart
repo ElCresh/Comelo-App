@@ -4,63 +4,10 @@ import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../pantry/actions.dart';
+import '../format/numeric_dates.dart';
 import '../theme/comelo_theme.dart';
 import 'note_field.dart';
 import 'paper_sheet.dart';
-
-final _dayPattern = RegExp(r'^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$');
-final _monthPattern = RegExp(r'^(\d{1,2})[/.-](\d{4})$');
-
-/// What a typed date reads as.
-sealed class DateText {
-  const DateText();
-}
-
-/// A date that exists.
-class ValidDate extends DateText {
-  const ValidDate(this.date);
-
-  final DateTime date;
-}
-
-/// Written as a date, but no such date exists, such as 31/02/2027.
-class ImpossibleDate extends DateText {
-  const ImpossibleDate();
-}
-
-/// Not written as a date.
-class NotADate extends DateText {
-  const NotADate();
-}
-
-/// Reads [text] written as DD/MM/YYYY (also with `.` or `-`).
-DateText parseDayText(String text) {
-  final m = _dayPattern.firstMatch(text.trim());
-  if (m == null) return const NotADate();
-  return _date(int.parse(m[3]!), int.parse(m[2]!), int.parse(m[1]!));
-}
-
-/// Reads [text] written as MM/YYYY; the date is the first of the month.
-DateText parseMonthText(String text) {
-  final m = _monthPattern.firstMatch(text.trim());
-  if (m == null) return const NotADate();
-  return _date(int.parse(m[2]!), int.parse(m[1]!), 1);
-}
-
-DateText _date(int year, int month, int day) {
-  final date = DateTime(year, month, day);
-  final exists =
-      year > 0 && date.year == year && date.month == month && date.day == day;
-  return exists ? ValidDate(date) : const ImpossibleDate();
-}
-
-String _two(int n) => n.toString().padLeft(2, '0');
-
-/// [date] as DD/MM/YYYY.
-String formatDayText(DateTime date) =>
-    '${_two(date.day)}/${_two(date.month)}/${date.year}';
-
-String _formatMonthText(int year, int month) => '${_two(month)}/$year';
 
 enum _Mode { day, month, none }
 
@@ -94,18 +41,24 @@ class _ExpiryFieldState extends State<ExpiryField> {
   final _day = TextEditingController();
   final _month = TextEditingController();
 
+  late NumericDates _dates;
+  bool _started = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _dates = NumericDates.of(context);
+    if (_started) return;
+    _started = true;
     switch (widget.initialValue) {
       case null:
         _mode = _Mode.day;
       case ExpiryDay(:final date):
         _mode = _Mode.day;
-        _day.text = formatDayText(date);
+        _day.text = _dates.formatDay(date);
       case ExpiryMonth(:final year, :final month):
         _mode = _Mode.month;
-        _month.text = _formatMonthText(year, month);
+        _month.text = _dates.formatMonth(year, month);
       case NoExpiry():
         _mode = _Mode.none;
     }
@@ -119,8 +72,8 @@ class _ExpiryFieldState extends State<ExpiryField> {
   }
 
   DateText? get _text => switch (_mode) {
-    _Mode.day => parseDayText(_day.text),
-    _Mode.month => parseMonthText(_month.text),
+    _Mode.day => _dates.parseDay(_day.text),
+    _Mode.month => _dates.parseMonth(_month.text),
     _Mode.none => null,
   };
 
@@ -145,7 +98,7 @@ class _ExpiryFieldState extends State<ExpiryField> {
   Future<void> _pickDay() async {
     final first = DateTime(2000);
     final last = DateTime(2100, 12, 31);
-    var initial = switch (parseDayText(_day.text)) {
+    var initial = switch (_dates.parseDay(_day.text)) {
       ValidDate(:final date) => date,
       _ => DateUtils.dateOnly(DateTime.now()),
     };
@@ -158,14 +111,16 @@ class _ExpiryFieldState extends State<ExpiryField> {
       lastDate: last,
     );
     if (picked == null || !mounted) return;
-    _day.text = formatDayText(picked);
+    _day.text = _dates.formatDay(picked);
     _changed();
   }
 
   String? _error(AppLocalizations l10n) => switch (_text) {
     ImpossibleDate() => l10n.dateDoesNotExist,
     NotADate() when widget.showErrors =>
-      _mode == _Mode.month ? l10n.monthFormatHint : l10n.dayFormatHint,
+      _mode == _Mode.month
+          ? l10n.monthFormatHint(_dates.monthPattern(l10n))
+          : l10n.dayFormatHint(_dates.dayPattern(l10n)),
     _ => null,
   };
 
@@ -194,7 +149,7 @@ class _ExpiryFieldState extends State<ExpiryField> {
             key: const ValueKey('expiry-day'),
             label: l10n.expiryModeDay,
             controller: _day,
-            placeholder: l10n.dayPlaceholder,
+            placeholder: _dates.dayPattern(l10n),
             keyboardType: TextInputType.datetime,
             error: _error(l10n),
             onChanged: (_) => _changed(),
@@ -218,7 +173,7 @@ class _ExpiryFieldState extends State<ExpiryField> {
             key: const ValueKey('expiry-month'),
             label: l10n.expiryMonthLabel,
             controller: _month,
-            placeholder: l10n.monthPlaceholder,
+            placeholder: _dates.monthPattern(l10n),
             keyboardType: TextInputType.datetime,
             error: _error(l10n),
             onChanged: (_) => _changed(),

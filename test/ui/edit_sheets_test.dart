@@ -169,9 +169,13 @@ void main() {
   Future<void> start(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
+    Locale device = const Locale('en', 'GB'),
     double scale = 1,
     Size size = const Size(390, 844),
   }) async {
+    // The order of numeric dates follows the device, not the app language.
+    tester.platformDispatcher.localeTestValue = device;
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -407,6 +411,24 @@ void main() {
       await type(tester, 'Opened on', '06/12/2026');
       await tapAndSettle(tester, button('Save'));
 
+      final ops = await queued(tester);
+      expect(ops.single.data, {'item_id': id(22), 'opened_on': '2026-12-06'});
+    });
+
+    testSheet('on a US device the dates of the pack are month first', (
+      tester,
+    ) async {
+      await start(tester, device: const Locale('en', 'US'));
+      await editItem(tester, 'Milk');
+      expect(fieldText(tester, 'Day'), '12/19/2026');
+      expect(fieldText(tester, 'Opened on'), '12/5/2026');
+
+      await type(tester, 'Opened on', '');
+      await tapAndSettle(tester, button('Save'));
+      expect(find.text('Write the date as MM/DD/YYYY.'), findsOneWidget);
+
+      await type(tester, 'Opened on', '12/6/2026');
+      await tapAndSettle(tester, button('Save'));
       final ops = await queued(tester);
       expect(ops.single.data, {'item_id': id(22), 'opened_on': '2026-12-06'});
     });

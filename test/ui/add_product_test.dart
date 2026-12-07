@@ -167,10 +167,14 @@ void main() {
   Future<void> start(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
+    Locale device = const Locale('en', 'GB'),
     double scale = 1,
     SyncState? initial,
     SyncEngine Function(PantryStore store)? engine,
   }) async {
+    // The order of numeric dates follows the device, not the app language.
+    tester.platformDispatcher.localeTestValue = device;
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     app = PantryApp();
     lookup = FakeLookup();
     await app.start(

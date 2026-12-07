@@ -404,10 +404,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expiryMonthLabel => 'Month and year';
 
   @override
-  String get dayPlaceholder => 'DD/MM/YYYY';
+  String get dateDayLetters => 'DD';
 
   @override
-  String get monthPlaceholder => 'MM/YYYY';
+  String get dateMonthLetters => 'MM';
+
+  @override
+  String get dateYearLetters => 'YYYY';
 
   @override
   String expiryValidUntil(String date) {
@@ -421,10 +424,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dateDoesNotExist => 'There is no such date.';
 
   @override
-  String get dayFormatHint => 'Write the date as DD/MM/YYYY.';
+  String dayFormatHint(String pattern) {
+    return 'Write the date as $pattern.';
+  }
 
   @override
-  String get monthFormatHint => 'Write the month as MM/YYYY.';
+  String monthFormatHint(String pattern) {
+    return 'Write the month as $pattern.';
+  }
 
   @override
   String get editItemTitle => 'Edit the pack';

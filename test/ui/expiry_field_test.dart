@@ -13,9 +13,13 @@ void main() {
     ExpiryInput? initialValue,
     bool showErrors = false,
     Locale locale = const Locale('en'),
+    Locale device = const Locale('en', 'GB'),
     double scale = 1,
   }) async {
     values = [];
+    // The order of numeric dates follows the device, not the app language.
+    tester.platformDispatcher.localeTestValue = device;
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -172,4 +176,89 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('the order of the device locale', () {
+    testWidgets('en_US: month first, in the hint, the text and the parsing', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        device: const Locale('en', 'US'),
+        initialValue: ExpiryDay(DateTime(2027, 12, 21)),
+      );
+      expect(fieldText(tester), '12/21/2027');
+
+      await type(tester, '');
+      expect(find.text('MM/DD/YYYY'), findsOneWidget);
+      await type(tester, '1/5/2027');
+      expect((values.last as ExpiryDay).date, DateTime(2027, 1, 5));
+
+      await type(tester, '02/31/2027');
+      expect(find.text('There is no such date.'), findsOneWidget);
+      expect(values.last, isNull);
+
+      await tester.tap(find.text('Month only'));
+      await tester.pump();
+      expect(find.text('MM/YYYY'), findsOneWidget);
+      await type(tester, '12/2027');
+      final month = values.last as ExpiryMonth;
+      expect((month.year, month.month), (2027, 12));
+    });
+
+    testWidgets('en_US: the calendar fills the day month first', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        device: const Locale('en', 'US'),
+        initialValue: ExpiryDay(DateTime(2026, 12, 21)),
+      );
+      await tester.tap(find.byTooltip('Pick a date'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('24'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(fieldText(tester), '12/24/2026');
+    });
+
+    testWidgets('en_US: an empty field asks for the date month first', (
+      tester,
+    ) async {
+      await start(tester, device: const Locale('en', 'US'), showErrors: true);
+      expect(find.text('Write the date as MM/DD/YYYY.'), findsOneWidget);
+    });
+
+    testWidgets('it_IT: day first, in the letters of Italian', (tester) async {
+      await start(
+        tester,
+        locale: const Locale('it'),
+        device: const Locale('it', 'IT'),
+        initialValue: const ExpiryMonth(2027, 12),
+        showErrors: true,
+      );
+      expect(fieldText(tester), '12/2027');
+      await type(tester, '');
+      expect(find.text('Scrivi il mese come MM/AAAA.'), findsOneWidget);
+
+      await tester.tap(find.text('Giorno'));
+      await tester.pump();
+      expect(find.text('Scrivi la data come GG/MM/AAAA.'), findsOneWidget);
+      await type(tester, '21/12/2027');
+      expect((values.last as ExpiryDay).date, DateTime(2027, 12, 21));
+      await type(tester, '31/02/2027');
+      expect(find.text('Questa data non esiste.'), findsOneWidget);
+    });
+
+    testWidgets('de_DE: dots, with the words of the app', (tester) async {
+      await start(
+        tester,
+        device: const Locale('de', 'DE'),
+        initialValue: ExpiryDay(DateTime(2027, 12, 21)),
+      );
+      expect(fieldText(tester), '21.12.2027');
+      await type(tester, '');
+      expect(find.text('DD.MM.YYYY'), findsOneWidget);
+    });
+  });
 }

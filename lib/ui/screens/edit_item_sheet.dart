@@ -9,6 +9,7 @@ import '../../pantry/actions.dart';
 import '../../sync/rules/operation_validators.dart';
 import '../../sync/rules/state.dart';
 import '../theme/comelo_theme.dart';
+import '../format/numeric_dates.dart';
 import '../widgets/expiry_field.dart';
 import '../widgets/item_sheet.dart';
 import '../widgets/note_field.dart';
@@ -79,16 +80,21 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
     _expiry = _expiryOf(item);
     final openedOn = item.openedOn;
     if (openedOn != null) {
-      _openedOn.text = formatDayText(DateTime.parse(openedOn));
+      _openedOn.text = NumericDates.of(
+        context,
+      ).formatDay(DateTime.parse(openedOn));
       _openedDays.text = item.openedShelfLifeDays?.toString() ?? '';
     }
   }
 
-  DateText get _openedOnText => parseDayText(_openedOn.text);
+  DateText get _openedOnText =>
+      NumericDates.of(context).parseDay(_openedOn.text);
 
   String? _openedOnError(AppLocalizations l10n) => switch (_openedOnText) {
     ImpossibleDate() => l10n.dateDoesNotExist,
-    NotADate() when _showErrors => l10n.dayFormatHint,
+    NotADate() when _showErrors => l10n.dayFormatHint(
+      NumericDates.of(context).dayPattern(l10n),
+    ),
     _ => null,
   };
 
@@ -180,7 +186,7 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
               first: NoteField(
                 label: l10n.openedOnLabel,
                 controller: _openedOn,
-                placeholder: l10n.dayPlaceholder,
+                placeholder: NumericDates.of(context).dayPattern(l10n),
                 keyboardType: TextInputType.datetime,
                 error: _openedOnError(l10n),
                 onChanged: (_) => setState(() {}),

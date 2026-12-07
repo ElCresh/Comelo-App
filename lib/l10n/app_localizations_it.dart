@@ -429,10 +429,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get expiryMonthLabel => 'Mese e anno';
 
   @override
-  String get dayPlaceholder => 'GG/MM/AAAA';
+  String get dateDayLetters => 'GG';
 
   @override
-  String get monthPlaceholder => 'MM/AAAA';
+  String get dateMonthLetters => 'MM';
+
+  @override
+  String get dateYearLetters => 'AAAA';
 
   @override
   String expiryValidUntil(String date) {
@@ -446,10 +449,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get dateDoesNotExist => 'Questa data non esiste.';
 
   @override
-  String get dayFormatHint => 'Scrivi la data come GG/MM/AAAA.';
+  String dayFormatHint(String pattern) {
+    return 'Scrivi la data come $pattern.';
+  }
 
   @override
-  String get monthFormatHint => 'Scrivi il mese come MM/AAAA.';
+  String monthFormatHint(String pattern) {
+    return 'Scrivi il mese come $pattern.';
+  }
 
   @override
   String get editItemTitle => 'Modifica la confezione';

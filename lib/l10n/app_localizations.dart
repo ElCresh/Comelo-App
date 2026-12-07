@@ -722,17 +722,23 @@ abstract class AppLocalizations {
   /// **'Month and year'**
   String get expiryMonthLabel;
 
-  /// No description provided for @dayPlaceholder.
+  /// No description provided for @dateDayLetters.
   ///
   /// In en, this message translates to:
-  /// **'DD/MM/YYYY'**
-  String get dayPlaceholder;
+  /// **'DD'**
+  String get dateDayLetters;
 
-  /// No description provided for @monthPlaceholder.
+  /// No description provided for @dateMonthLetters.
   ///
   /// In en, this message translates to:
-  /// **'MM/YYYY'**
-  String get monthPlaceholder;
+  /// **'MM'**
+  String get dateMonthLetters;
+
+  /// No description provided for @dateYearLetters.
+  ///
+  /// In en, this message translates to:
+  /// **'YYYY'**
+  String get dateYearLetters;
 
   /// No description provided for @expiryValidUntil.
   ///
@@ -755,14 +761,14 @@ abstract class AppLocalizations {
   /// No description provided for @dayFormatHint.
   ///
   /// In en, this message translates to:
-  /// **'Write the date as DD/MM/YYYY.'**
-  String get dayFormatHint;
+  /// **'Write the date as {pattern}.'**
+  String dayFormatHint(String pattern);
 
   /// No description provided for @monthFormatHint.
   ///
   /// In en, this message translates to:
-  /// **'Write the month as MM/YYYY.'**
-  String get monthFormatHint;
+  /// **'Write the month as {pattern}.'**
+  String monthFormatHint(String pattern);
 
   /// No description provided for @editItemTitle.
   ///
