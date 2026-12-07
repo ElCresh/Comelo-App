@@ -39,5 +39,7 @@
   "sourceCode": "Codice sorgente",
   "noConnection": "Nessuna connessione. Riprova.",
   "tooManyAttempts": "Troppi tentativi, riprova tra poco.",
-  "householdInUse": "In uso"
+  "householdInUse": "In uso",
+  "serverUnreachable": "Impossibile raggiungere il server.",
+  "retry": "Riprova"
 }

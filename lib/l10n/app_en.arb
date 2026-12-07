@@ -44,5 +44,7 @@
   "sourceCode": "Source code",
   "noConnection": "No connection. Try again.",
   "tooManyAttempts": "Too many attempts, try again shortly.",
-  "householdInUse": "In use"
+  "householdInUse": "In use",
+  "serverUnreachable": "Could not reach the server.",
+  "retry": "Try again"
 }

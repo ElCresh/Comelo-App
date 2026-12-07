@@ -37,7 +37,8 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  /// [instance] null keeps the instance loading; an [Exception] fails it.
+  /// [instance] null keeps the instance loading; an [Exception] fails it;
+  /// a function answers each fetch.
   Future<void> show(
     WidgetTester tester,
     Widget screen, {
@@ -54,6 +55,7 @@ void main() {
             (ref) => switch (instance) {
               null => Completer<InstanceInfo>().future,
               InstanceInfo info => Future.value(info),
+              Future<InstanceInfo> Function() fetch => fetch(),
               _ => Future<InstanceInfo>.error(instance),
             },
           ),
@@ -145,6 +147,70 @@ void main() {
         find.text('Su questo server le registrazioni sono chiuse.'),
         findsNothing,
       );
+    });
+
+    group('after a failed instance request', () {
+      late int fetches;
+      Future<InstanceInfo> failOnce() async {
+        fetches++;
+        if (fetches == 1) throw Exception('offline');
+        return _open;
+      }
+
+      setUp(() => fetches = 0);
+
+      testWidgets('offers to try again', (tester) async {
+        await show(tester, const WelcomeScreen(), instance: failOnce);
+        expect(find.text('Impossibile raggiungere il server.'), findsOneWidget);
+        expect(button('Crea account'), findsNothing);
+
+        await tapText(tester, 'Riprova');
+        expect(fetches, 2);
+        expect(button('Crea account'), findsOneWidget);
+        expect(find.text('Impossibile raggiungere il server.'), findsNothing);
+      });
+
+      testWidgets('tries again when the app comes back', (tester) async {
+        await show(tester, const WelcomeScreen(), instance: failOnce);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+
+        expect(fetches, 2);
+        expect(button('Crea account'), findsOneWidget);
+      });
+
+      testWidgets('tries again when the welcome is shown again', (
+        tester,
+      ) async {
+        await show(tester, const WelcomeScreen(), instance: failOnce);
+        await tester.tap(button('Accedi'));
+        await tester.pumpAndSettle();
+        tester.state<NavigatorState>(find.byType(Navigator)).pop();
+        await tester.pumpAndSettle();
+
+        expect(fetches, 2);
+        expect(button('Crea account'), findsOneWidget);
+      });
+
+      testWidgets('a successful answer is kept', (tester) async {
+        await show(tester, const WelcomeScreen());
+        var reads = 0;
+        // A resume does not fetch again when the instance is known.
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(WelcomeScreen)),
+        );
+        container.listen(instanceProvider, (_, _) => reads++);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        expect(reads, 0);
+        expect(button('Crea account'), findsOneWidget);
+      });
     });
 
     testWidgets('the buttons open sign in and register', (tester) async {
@@ -454,6 +520,21 @@ void main() {
   });
 
   group('large text', () {
+    for (final locale in const [Locale('en'), Locale('it')]) {
+      testWidgets('welcome offline at 2x in ${locale.languageCode}', (
+        tester,
+      ) async {
+        await show(
+          tester,
+          const WelcomeScreen(expired: true),
+          instance: Exception('offline'),
+          locale: locale,
+          scale: 2,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     final screens = <String, Widget>{
       'welcome': const WelcomeScreen(expired: true),
       'sign in': const SignInScreen(),

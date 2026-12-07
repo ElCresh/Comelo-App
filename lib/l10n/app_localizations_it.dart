@@ -137,4 +137,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get householdInUse => 'In uso';
+
+  @override
+  String get serverUnreachable => 'Impossibile raggiungere il server.';
+
+  @override
+  String get retry => 'Riprova';
 }
