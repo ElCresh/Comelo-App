@@ -1,0 +1,94 @@
+// The objects the app is made of, and how they depend on each other.
+
+import 'dart:async';
+import 'dart:ui' show Locale, PlatformDispatcher;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'account/session.dart';
+import 'account/token_store.dart';
+import 'api/account_api.dart';
+import 'api/api_client.dart';
+import 'config/server.dart';
+import 'data/database.dart';
+import 'data/pantry_store.dart';
+import 'sync/engine/sync_api.dart';
+import 'sync/engine/sync_engine.dart';
+import 'sync/engine/sync_scheduler.dart';
+
+/// The language the API answers in: Italian on an Italian device, else
+/// English.
+String apiLanguageFor(Locale locale) =>
+    locale.languageCode == 'it' ? 'it' : 'en';
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase.open();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final pantryStoreProvider = Provider<PantryStore>(
+  (ref) => PantryStore(ref.watch(databaseProvider)),
+);
+
+final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
+
+final apiProvider = Provider((ref) {
+  final tokens = ref.watch(tokenStoreProvider);
+  return buildApi(
+    server: comeloServer,
+    token: tokens.read,
+    languageCode: () => apiLanguageFor(PlatformDispatcher.instance.locale),
+  );
+});
+
+final accountApiProvider = Provider<AccountApi>(
+  (ref) => GeneratedAccountApi(ref.watch(apiProvider)),
+);
+
+final syncEngineProvider = Provider<SyncEngine>(
+  (ref) => SyncEngine(
+    store: ref.watch(pantryStoreProvider),
+    api: GeneratedSyncApi(ref.watch(apiProvider)),
+  ),
+);
+
+/// Every result of a household sync, for the screens to react to.
+final _syncResultsControllerProvider =
+    Provider<StreamController<HouseholdSyncResult>>((ref) {
+      final controller = StreamController<HouseholdSyncResult>.broadcast();
+      ref.onDispose(controller.close);
+      return controller;
+    });
+
+final syncResultsProvider = StreamProvider<HouseholdSyncResult>(
+  (ref) => ref.watch(_syncResultsControllerProvider).stream,
+);
+
+final syncSchedulerProvider = Provider<SyncScheduler>((ref) {
+  final store = ref.watch(pantryStoreProvider);
+  final results = ref.watch(_syncResultsControllerProvider);
+  final scheduler = SyncScheduler(
+    engine: ref.watch(syncEngineProvider),
+    households: () async => [
+      for (final household in await store.watchHouseholds().first) household.id,
+    ],
+    onResult: (result) {
+      if (result is SyncSignedOut) {
+        ref.read(sessionProvider.notifier).onUnauthenticated();
+      }
+      if (!results.isClosed) results.add(result);
+    },
+  );
+  ref.onDispose(scheduler.stop);
+  return scheduler;
+});
+
+final sessionProvider = NotifierProvider<SessionController, SessionState>(
+  SessionController.new,
+);
+
+/// What the server tells about itself; fetched once per launch.
+final instanceProvider = FutureProvider<InstanceInfo>(
+  (ref) => ref.watch(accountApiProvider).instance(),
+);

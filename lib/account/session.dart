@@ -1,0 +1,272 @@
+// Whether someone is signed in on this device, and the ways in and out.
+
+import 'dart:async';
+import 'dart:developer' as developer;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../api/account_api.dart';
+import '../api/api_error.dart';
+import '../data/account_models.dart';
+import '../data/pantry_store.dart';
+import '../providers.dart';
+import '../sync/engine/sync_scheduler.dart';
+import 'token_store.dart';
+
+sealed class SessionState {
+  const SessionState();
+}
+
+/// The stored session has not been read yet.
+final class SessionLoading extends SessionState {
+  const SessionLoading();
+}
+
+/// No one is signed in. [expired] when the server refused the token: the
+/// data of the person is still on the device.
+final class SignedOutState extends SessionState {
+  const SignedOutState({this.expired = false});
+
+  final bool expired;
+}
+
+final class SignedInState extends SessionState {
+  const SignedInState(this.account);
+
+  final AccountInfo account;
+}
+
+sealed class SignInOutcome {
+  const SignInOutcome();
+}
+
+final class SignInSucceeded extends SignInOutcome {
+  const SignInSucceeded();
+}
+
+/// The account has two-factor authentication: ask for the code and repeat.
+final class TwoFactorRequired extends SignInOutcome {
+  const TwoFactorRequired();
+}
+
+final class InvalidCredentials extends SignInOutcome {
+  const InvalidCredentials();
+}
+
+final class InvalidTwoFactorCode extends SignInOutcome {
+  const InvalidTwoFactorCode();
+}
+
+/// The server could not be reached or failed.
+final class SignInOffline extends SignInOutcome {
+  const SignInOffline();
+}
+
+final class SignInRateLimited extends SignInOutcome {
+  const SignInRateLimited();
+}
+
+sealed class RegisterOutcome {
+  const RegisterOutcome();
+}
+
+final class Registered extends RegisterOutcome {
+  const Registered();
+}
+
+final class RegistrationClosed extends RegisterOutcome {
+  const RegistrationClosed();
+}
+
+/// [fields] holds the messages of the server for each field.
+final class RegisterInvalid extends RegisterOutcome {
+  const RegisterInvalid(this.fields);
+
+  final Map<String, List<String>> fields;
+}
+
+/// The server could not be reached, refused for now or failed.
+final class RegisterOffline extends RegisterOutcome {
+  const RegisterOffline();
+}
+
+/// The name of the token created on a device of [platform].
+String deviceNameFor(TargetPlatform platform) => switch (platform) {
+  TargetPlatform.android => 'Comelo for Android',
+  TargetPlatform.iOS => 'Comelo for iOS',
+  _ => 'Comelo',
+};
+
+class SessionController extends Notifier<SessionState> {
+  /// Clearing the token after a 401; a new token is written after it.
+  Future<void> _clearing = Future.value();
+
+  @override
+  SessionState build() => const SessionLoading();
+
+  TokenStore get _tokens => ref.read(tokenStoreProvider);
+  AccountApi get _api => ref.read(accountApiProvider);
+  PantryStore get _store => ref.read(pantryStoreProvider);
+  SyncScheduler get _scheduler => ref.read(syncSchedulerProvider);
+
+  /// Reads the stored session at launch. With a token and the account on
+  /// the device the person is signed in at once; the account, the
+  /// households and the pantry are then refreshed from the server.
+  Future<void> restore() async {
+    final token = await _tokens.read();
+    if (token == null) {
+      state = const SignedOutState();
+      return;
+    }
+    final account = await _store.account();
+    if (account != null) {
+      state = SignedInState(account);
+      unawaited(_refreshAndSync());
+      return;
+    }
+    // The account was not stored when the token was issued: fetch it now.
+    try {
+      final me = await _api.me();
+      await _store.claimFor(me.userId);
+      state = SignedInState(me);
+      await _saveAccountData(me);
+      _startSync();
+    } on UnauthenticatedFailure {
+      await _tokens.clear();
+      state = const SignedOutState(expired: true);
+    } on ApiFailure catch (e) {
+      _log('The account could not be fetched', e);
+      await _tokens.clear();
+      state = const SignedOutState();
+    }
+  }
+
+  Future<SignInOutcome> signIn(
+    String email,
+    String password, {
+    String? twoFactorCode,
+  }) async {
+    final TokenGrant grant;
+    try {
+      grant = await _api.createToken(
+        email,
+        password,
+        deviceNameFor(defaultTargetPlatform),
+        twoFactorCode: twoFactorCode,
+      );
+    } on ValidationFailure catch (e) {
+      if (twoFactorCode != null && e.fields.containsKey('two_factor_code')) {
+        return const InvalidTwoFactorCode();
+      }
+      if (twoFactorCode == null && e.code == 'two_factor_required') {
+        return const TwoFactorRequired();
+      }
+      return const InvalidCredentials();
+    } on RateLimitedFailure {
+      return const SignInRateLimited();
+    } on ApiFailure {
+      return const SignInOffline();
+    }
+    await _signedIn(grant);
+    return const SignInSucceeded();
+  }
+
+  Future<RegisterOutcome> register(
+    String name,
+    String email,
+    String password,
+  ) async {
+    final TokenGrant grant;
+    try {
+      grant = await _api.register(
+        name,
+        email,
+        password,
+        deviceNameFor(defaultTargetPlatform),
+      );
+    } on ValidationFailure catch (e) {
+      return RegisterInvalid(e.fields);
+    } on ServerFailure catch (e) {
+      if (e.status == 403 && e.code == 'registration_closed') {
+        return const RegistrationClosed();
+      }
+      return const RegisterOffline();
+    } on ApiFailure {
+      return const RegisterOffline();
+    }
+    await _signedIn(grant);
+    return const Registered();
+  }
+
+  /// Revokes the token if the server is reachable, then removes the token
+  /// and everything stored on the device.
+  Future<void> signOut() async {
+    _scheduler.stop();
+    try {
+      await _api.revokeToken();
+    } on ApiFailure catch (e) {
+      _log('The token could not be revoked', e);
+    }
+    await _store.wipe();
+    await _tokens.clear();
+    state = const SignedOutState();
+  }
+
+  /// The server refused the token: it is removed, the data of the person
+  /// (queue included) stays until someone signs in.
+  void onUnauthenticated() {
+    if (state is! SignedInState) return;
+    _scheduler.stop();
+    _clearing = _clearing.then((_) => _tokens.clear());
+    state = const SignedOutState(expired: true);
+  }
+
+  Future<void> _signedIn(TokenGrant grant) async {
+    await _clearing;
+    await _tokens.write(grant.token);
+    await _store.claimFor(grant.account.userId);
+    try {
+      await _saveAccountData(grant.account);
+    } on ApiFailure catch (e) {
+      _log('The account data could not be fetched', e);
+    }
+    state = SignedInState(grant.account);
+    _startSync();
+  }
+
+  /// Fetches settings and households and stores them with [account].
+  Future<void> _saveAccountData(AccountInfo account) async {
+    final settings = await _api.settings();
+    final households = await _api.households();
+    await _store.saveAccount(account, settings);
+    await _store.replaceHouseholds(households);
+  }
+
+  Future<void> _refreshAndSync() async {
+    try {
+      final me = await _api.me();
+      final owner = await _store.ownerUserId();
+      if (owner != me.userId) {
+        // The token belongs to someone else than the stored data.
+        await _store.claimFor(me.userId);
+      }
+      await _saveAccountData(me);
+      if (state is SignedInState) state = SignedInState(me);
+    } on UnauthenticatedFailure {
+      onUnauthenticated();
+      return;
+    } on ApiFailure catch (e) {
+      _log('The account could not be refreshed', e);
+    }
+    if (state is SignedInState) _startSync();
+  }
+
+  void _startSync() {
+    unawaited(_scheduler.syncAll());
+    _scheduler.start();
+  }
+
+  void _log(String message, ApiFailure failure) =>
+      developer.log(message, name: 'comelo.session', error: failure);
+}

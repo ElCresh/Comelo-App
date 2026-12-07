@@ -1,0 +1,592 @@
+import 'dart:ui' show Locale;
+
+import 'package:comelo/account/session.dart';
+import 'package:comelo/account/token_store.dart';
+import 'package:comelo/api/account_api.dart';
+import 'package:comelo/api/api_error.dart';
+import 'package:comelo/data/account_models.dart';
+import 'package:comelo/data/database.dart';
+import 'package:comelo/data/pantry_store.dart';
+import 'package:comelo/providers.dart';
+import 'package:comelo/sync/engine/sync_engine.dart';
+import 'package:comelo/sync/engine/sync_scheduler.dart';
+import 'package:comelo/sync/rules/state.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const home = 'aaaaaaaa-0000-4000-8000-000000000001';
+const beach = 'aaaaaaaa-0000-4000-8000-000000000002';
+const office = 'aaaaaaaa-0000-4000-8000-000000000003';
+
+const anna = AccountInfo(userId: 1, name: 'Anna', email: 'anna@example.com');
+const bruno = AccountInfo(userId: 2, name: 'Bruno', email: 'bruno@example.com');
+
+const romeSettings = AppSettings(
+  locale: 'it',
+  timezone: 'Europe/Rome',
+  showcaseThresholdDays: 3,
+  notificationsEnabled: true,
+  notificationTime: '18:00',
+  notificationScope: 'due_soon',
+  appearance: 'system',
+);
+
+HouseholdInfo household(String id, String name) => HouseholdInfo(
+  id: id,
+  name: name,
+  role: 'owner',
+  notificationsMuted: false,
+  memberCount: 1,
+);
+
+PendingOperation operation(int n) => PendingOperation(
+  id: '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}',
+  type: 'place.create',
+  occurredAt: '2026-12-07T10:00:00Z',
+  data: {'name': 'Place $n', 'type': 'fridge'},
+);
+
+/// A server with one account per email; every call can be made to fail.
+class _FakeAccountApi implements AccountApi {
+  _FakeAccountApi(this.store);
+
+  final PantryStore store;
+
+  /// Thrown by every call when set.
+  ApiFailure? failure;
+
+  /// Thrown by `createToken` (and `register`) only, when set.
+  ApiFailure? Function(String? twoFactorCode)? tokenFailure;
+
+  /// Thrown by `settings` and `households` only, when set.
+  ApiFailure? accountDataFailure;
+
+  final Map<String, AccountInfo> accounts = {
+    anna.email: anna,
+    bruno.email: bruno,
+  };
+  final Map<int, List<HouseholdInfo>> householdsOf = {
+    anna.userId: [household(home, 'Home'), household(beach, 'Beach')],
+    bruno.userId: [household(office, 'Office')],
+  };
+
+  /// The user the last token was issued to.
+  AccountInfo? current;
+  int issued = 0;
+  int revoked = 0;
+  final List<String> deviceNames = [];
+  final List<String?> twoFactorCodes = [];
+
+  /// What the device stored when the settings were asked for.
+  ({int? owner, int queued})? seenAtSettings;
+
+  void _fail() {
+    final f = failure;
+    if (f != null) throw f;
+  }
+
+  TokenGrant _issue(AccountInfo account) {
+    current = account;
+    issued++;
+    return TokenGrant(token: 'token-$issued', account: account);
+  }
+
+  @override
+  Future<InstanceInfo> instance() async {
+    _fail();
+    return const InstanceInfo(
+      registrationOpen: true,
+      sourceUrl: 'https://github.com/ElCresh/Comelo-Web',
+    );
+  }
+
+  @override
+  Future<TokenGrant> createToken(
+    String email,
+    String password,
+    String deviceName, {
+    String? twoFactorCode,
+  }) async {
+    _fail();
+    deviceNames.add(deviceName);
+    twoFactorCodes.add(twoFactorCode);
+    final f = tokenFailure?.call(twoFactorCode);
+    if (f != null) throw f;
+    return _issue(accounts[email]!);
+  }
+
+  @override
+  Future<TokenGrant> register(
+    String name,
+    String email,
+    String password,
+    String deviceName,
+  ) async {
+    _fail();
+    deviceNames.add(deviceName);
+    final f = tokenFailure?.call(null);
+    if (f != null) throw f;
+    final account = AccountInfo(userId: 3, name: name, email: email);
+    householdsOf[3] = [household(home, 'Casa mia')];
+    return _issue(account);
+  }
+
+  @override
+  Future<void> revokeToken() async {
+    _fail();
+    revoked++;
+  }
+
+  @override
+  Future<AccountInfo> me() async {
+    _fail();
+    return current!;
+  }
+
+  @override
+  Future<AppSettings> settings() async {
+    _fail();
+    final f = accountDataFailure;
+    if (f != null) throw f;
+    seenAtSettings = (
+      owner: await store.ownerUserId(),
+      queued: (await store.pending(home)).length,
+    );
+    return romeSettings;
+  }
+
+  @override
+  Future<List<HouseholdInfo>> households() async {
+    _fail();
+    final f = accountDataFailure;
+    if (f != null) throw f;
+    return householdsOf[current!.userId]!;
+  }
+}
+
+/// Records what the session asks of the scheduler.
+class _FakeScheduler implements SyncScheduler {
+  int syncs = 0;
+  int starts = 0;
+  int stops = 0;
+
+  @override
+  Future<void> syncAll() async => syncs++;
+
+  @override
+  void requestSoon(String householdId) {}
+
+  @override
+  void start() => starts++;
+
+  @override
+  void stop() => stops++;
+}
+
+/// An engine whose every sync ends with [result].
+class _FakeEngine implements SyncEngine {
+  _FakeEngine(this.result);
+
+  HouseholdSyncResult result;
+
+  @override
+  Stream<List<OperationOutcome>> get outcomes => const Stream.empty();
+
+  @override
+  Future<HouseholdSyncResult> syncHousehold(String householdId) async => result;
+}
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  late AppDatabase db;
+  late PantryStore store;
+  late MemoryTokenStore tokens;
+  late _FakeAccountApi api;
+  late _FakeScheduler scheduler;
+  late ProviderContainer container;
+
+  ProviderContainer makeContainer({SyncEngine? engine}) {
+    final c = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        tokenStoreProvider.overrideWithValue(tokens),
+        accountApiProvider.overrideWithValue(api),
+        if (engine == null)
+          syncSchedulerProvider.overrideWithValue(scheduler)
+        else
+          syncEngineProvider.overrideWithValue(engine),
+      ],
+    );
+    addTearDown(c.dispose);
+    return c;
+  }
+
+  SessionController session() => container.read(sessionProvider.notifier);
+  SessionState state() => container.read(sessionProvider);
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    store = PantryStore(db);
+    tokens = MemoryTokenStore();
+    api = _FakeAccountApi(store);
+    scheduler = _FakeScheduler();
+    container = makeContainer();
+  });
+
+  tearDown(() => db.close());
+
+  group('sign in', () {
+    test('stores the token, the account and the households', () async {
+      expect(state(), isA<SessionLoading>());
+
+      final outcome = await session().signIn(anna.email, 'secret-password');
+
+      expect(outcome, isA<SignInSucceeded>());
+      expect(await tokens.read(), 'token-1');
+      expect((await store.account())?.userId, anna.userId);
+      expect((await store.watchSettings().first)?.timezone, 'Europe/Rome');
+      expect([
+        for (final h in await store.watchHouseholds().first) h.id,
+      ], unorderedEquals([home, beach]));
+      final signedIn = state();
+      expect(signedIn, isA<SignedInState>());
+      expect((signedIn as SignedInState).account.email, anna.email);
+      expect(scheduler.syncs, 1);
+      expect(scheduler.starts, 1);
+      expect(api.deviceNames, ['Comelo for Android']);
+    });
+
+    test('asks for the code when the account has two-factor', () async {
+      api.tokenFailure = (code) => code == null
+          ? const ValidationFailure('two_factor_required', {
+              'two_factor_code': ['The two factor code is required.'],
+            })
+          : null;
+
+      final first = await session().signIn(anna.email, 'secret-password');
+
+      expect(first, isA<TwoFactorRequired>());
+      expect(await tokens.read(), isNull);
+      expect(await store.account(), isNull);
+      expect(state(), isNot(isA<SignedInState>()));
+
+      final second = await session().signIn(
+        anna.email,
+        'secret-password',
+        twoFactorCode: '123456',
+      );
+
+      expect(second, isA<SignInSucceeded>());
+      expect(api.twoFactorCodes, [null, '123456']);
+      expect(await tokens.read(), isNotNull);
+      expect(state(), isA<SignedInState>());
+    });
+
+    test('a wrong code is an invalid code', () async {
+      api.tokenFailure = (_) => const ValidationFailure(null, {
+        'two_factor_code': ['The code is not valid.'],
+      });
+
+      final outcome = await session().signIn(
+        anna.email,
+        'secret-password',
+        twoFactorCode: '000000',
+      );
+
+      expect(outcome, isA<InvalidTwoFactorCode>());
+      expect(await tokens.read(), isNull);
+    });
+
+    test('a wrong code answered with two_factor_required is invalid', () async {
+      api.tokenFailure = (_) => const ValidationFailure('two_factor_required', {
+        'two_factor_code': ['The code is not valid.'],
+      });
+
+      final outcome = await session().signIn(
+        anna.email,
+        'secret-password',
+        twoFactorCode: '000000',
+      );
+
+      expect(outcome, isA<InvalidTwoFactorCode>());
+    });
+
+    test('a wrong password is invalid credentials', () async {
+      api.tokenFailure = (_) => const ValidationFailure(null, {
+        'email': ['These credentials do not match our records.'],
+      });
+
+      final outcome = await session().signIn(anna.email, 'wrong-password');
+
+      expect(outcome, isA<InvalidCredentials>());
+      expect(await tokens.read(), isNull);
+      expect(await store.ownerUserId(), isNull);
+    });
+
+    test('no network and too many attempts are told apart', () async {
+      api.failure = const NetworkFailure();
+      expect(
+        await session().signIn(anna.email, 'secret-password'),
+        isA<SignInOffline>(),
+      );
+
+      api.failure = const RateLimitedFailure(Duration(seconds: 30));
+      expect(
+        await session().signIn(anna.email, 'secret-password'),
+        isA<SignInRateLimited>(),
+      );
+      expect(await tokens.read(), isNull);
+    });
+
+    test('settings that cannot be fetched do not undo the sign-in', () async {
+      api.accountDataFailure = const NetworkFailure();
+
+      final outcome = await session().signIn(anna.email, 'secret-password');
+
+      expect(outcome, isA<SignInSucceeded>());
+      expect(await tokens.read(), 'token-1');
+      expect(await store.ownerUserId(), anna.userId);
+      expect(state(), isA<SignedInState>());
+      expect(scheduler.starts, 1);
+    });
+  });
+
+  group('register', () {
+    test('201 signs the person in', () async {
+      final outcome = await session().register(
+        'Carla',
+        'carla@example.com',
+        'secret-password',
+      );
+
+      expect(outcome, isA<Registered>());
+      expect(await tokens.read(), 'token-1');
+      expect((await store.account())?.email, 'carla@example.com');
+      expect(
+        [for (final h in await store.watchHouseholds().first) h.name],
+        ['Casa mia'],
+      );
+      expect(state(), isA<SignedInState>());
+      expect(scheduler.syncs, 1);
+      expect(api.deviceNames, ['Comelo for Android']);
+    });
+
+    test('403 registration_closed', () async {
+      api.tokenFailure = (_) => const ServerFailure(403, 'registration_closed');
+
+      final outcome = await session().register(
+        'Carla',
+        'carla@example.com',
+        'secret-password',
+      );
+
+      expect(outcome, isA<RegistrationClosed>());
+      expect(await tokens.read(), isNull);
+    });
+
+    test('422 carries the fields', () async {
+      const fields = {
+        'email': ['The email has already been taken.'],
+        'password': ['The password must be at least 8 characters.'],
+      };
+      api.tokenFailure = (_) => const ValidationFailure(null, fields);
+
+      final outcome = await session().register(
+        'Carla',
+        'anna@example.com',
+        'short',
+      );
+
+      expect(outcome, isA<RegisterInvalid>());
+      expect((outcome as RegisterInvalid).fields, fields);
+      expect(await tokens.read(), isNull);
+    });
+
+    test('no network', () async {
+      api.failure = const NetworkFailure();
+
+      expect(
+        await session().register('Carla', 'carla@example.com', 'password'),
+        isA<RegisterOffline>(),
+      );
+    });
+  });
+
+  group('after a 401', () {
+    Future<void> signedOutWithQueue() async {
+      await session().signIn(anna.email, 'secret-password');
+      await store.enqueue(home, operation(1));
+      await store.enqueue(home, operation(2));
+
+      session().onUnauthenticated();
+      await pumpEventQueue();
+
+      final expired = state();
+      expect(expired, isA<SignedOutState>());
+      expect((expired as SignedOutState).expired, isTrue);
+      expect(await tokens.read(), isNull);
+      expect(scheduler.stops, 1);
+      expect(await store.pending(home), hasLength(2));
+    }
+
+    test('the same person signing in again keeps the queue', () async {
+      await signedOutWithQueue();
+
+      await session().signIn(anna.email, 'secret-password');
+
+      expect(api.seenAtSettings, (owner: anna.userId, queued: 2));
+      expect(
+        [for (final op in await store.pending(home)) op.id],
+        [operation(1).id, operation(2).id],
+      );
+      expect(state(), isA<SignedInState>());
+    });
+
+    test('someone else signing in finds an empty database', () async {
+      await signedOutWithQueue();
+
+      await session().signIn(bruno.email, 'secret-password');
+
+      // Already empty, and owned by the new person, before their data came.
+      expect(api.seenAtSettings, (owner: bruno.userId, queued: 0));
+      expect(await store.pending(home), isEmpty);
+      expect((await store.account())?.userId, bruno.userId);
+      expect(
+        [for (final h in await store.watchHouseholds().first) h.id],
+        [office],
+      );
+    });
+
+    test('a 401 from a sync signs the person out', () async {
+      container = makeContainer(engine: _FakeEngine(const SyncSignedOut()));
+      final results = <HouseholdSyncResult>[];
+      container.listen(
+        syncResultsProvider,
+        (_, next) => next.whenData(results.add),
+      );
+
+      await session().signIn(anna.email, 'secret-password');
+      await pumpEventQueue();
+
+      final expired = state();
+      expect(expired, isA<SignedOutState>());
+      expect((expired as SignedOutState).expired, isTrue);
+      expect(await tokens.read(), isNull);
+      expect((await store.account())?.userId, anna.userId);
+      expect(results, isNotEmpty);
+      expect(results.first, isA<SyncSignedOut>());
+    });
+  });
+
+  group('sign out', () {
+    test('clears data and token even without network', () async {
+      await session().signIn(anna.email, 'secret-password');
+      await store.enqueue(home, operation(1));
+      api.failure = const NetworkFailure();
+
+      await session().signOut();
+
+      expect(state(), isA<SignedOutState>());
+      expect((state() as SignedOutState).expired, isFalse);
+      expect(await tokens.read(), isNull);
+      expect(await store.ownerUserId(), isNull);
+      expect(await store.pending(home), isEmpty);
+      expect(await store.watchHouseholds().first, isEmpty);
+      expect(scheduler.stops, 1);
+    });
+
+    test('revokes the token when the server is reachable', () async {
+      await session().signIn(anna.email, 'secret-password');
+
+      await session().signOut();
+
+      expect(api.revoked, 1);
+      expect(await tokens.read(), isNull);
+    });
+  });
+
+  group('restore', () {
+    test('with a token and local data, without network', () async {
+      await store.claimFor(anna.userId);
+      await store.saveAccount(anna, romeSettings);
+      await store.replaceHouseholds([household(home, 'Home')]);
+      await tokens.write('token-saved');
+      api.failure = const NetworkFailure();
+
+      await session().restore();
+
+      final restored = state();
+      expect(restored, isA<SignedInState>());
+      expect((restored as SignedInState).account.userId, anna.userId);
+      await pumpEventQueue();
+      expect(state(), isA<SignedInState>());
+      expect(await tokens.read(), 'token-saved');
+      expect(scheduler.starts, 1);
+    });
+
+    test('without a token', () async {
+      await session().restore();
+
+      expect(state(), isA<SignedOutState>());
+      expect((state() as SignedOutState).expired, isFalse);
+    });
+
+    test('refreshes the account in the background', () async {
+      await store.claimFor(anna.userId);
+      await store.saveAccount(anna, romeSettings);
+      await tokens.write('token-saved');
+      api.current = const AccountInfo(
+        userId: 1,
+        name: 'Anna Maria',
+        email: 'anna@example.com',
+      );
+
+      await session().restore();
+      await pumpEventQueue();
+
+      expect((state() as SignedInState).account.name, 'Anna Maria');
+      expect((await store.account())?.name, 'Anna Maria');
+      expect([
+        for (final h in await store.watchHouseholds().first) h.id,
+      ], unorderedEquals([home, beach]));
+      expect(scheduler.syncs, 1);
+      expect(scheduler.starts, 1);
+    });
+
+    test('a revoked token found while refreshing signs out', () async {
+      await store.claimFor(anna.userId);
+      await store.saveAccount(anna, romeSettings);
+      await tokens.write('token-saved');
+      api.failure = const UnauthenticatedFailure();
+
+      await session().restore();
+      await pumpEventQueue();
+
+      expect((state() as SignedOutState).expired, isTrue);
+      expect(await tokens.read(), isNull);
+      expect(await store.account(), isNotNull);
+    });
+  });
+
+  test('the instance is read from the server', () async {
+    final instance = await container.read(instanceProvider.future);
+
+    expect(instance.registrationOpen, isTrue);
+  });
+
+  test('device names', () {
+    expect(deviceNameFor(TargetPlatform.android), 'Comelo for Android');
+    expect(deviceNameFor(TargetPlatform.iOS), 'Comelo for iOS');
+    expect(deviceNameFor(TargetPlatform.linux), 'Comelo');
+  });
+
+  test('the API speaks Italian only to Italian devices', () {
+    expect(apiLanguageFor(const Locale('it', 'IT')), 'it');
+    expect(apiLanguageFor(const Locale('es')), 'en');
+    expect(apiLanguageFor(const Locale('en', 'US')), 'en');
+  });
+}
