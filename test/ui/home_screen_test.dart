@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comelo/account/session.dart';
 import 'package:comelo/account/token_store.dart';
 import 'package:comelo/api/account_api.dart';
@@ -6,6 +8,8 @@ import 'package:comelo/data/account_models.dart';
 import 'package:comelo/data/database.dart';
 import 'package:comelo/data/pantry_store.dart';
 import 'package:comelo/l10n/app_localizations.dart';
+import 'package:comelo/pantry/actions.dart';
+import 'package:comelo/pantry/notices.dart';
 import 'package:comelo/pantry/pantry_view.dart';
 import 'package:comelo/providers.dart';
 import 'package:comelo/sync/engine/sync_engine.dart';
@@ -16,7 +20,8 @@ import 'package:comelo/ui/screens/household_picker_screen.dart';
 import 'package:comelo/ui/theme/comelo_theme.dart';
 import 'package:comelo/ui/widgets/household_label.dart';
 import 'package:comelo/ui/widgets/showcase_shelf.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:comelo/ui/widgets/sync_status.dart';
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -125,8 +130,13 @@ class _FakeEngine implements SyncEngine {
   final List<String> synced = [];
   Future<HouseholdSyncResult> Function(String householdId)? onSync;
 
+  final _outcomes = StreamController<List<OperationOutcome>>.broadcast();
+
   @override
-  Stream<List<OperationOutcome>> get outcomes => const Stream.empty();
+  Stream<List<OperationOutcome>> get outcomes => _outcomes.stream;
+
+  /// Tells the outcomes of a request, as the engine does after one.
+  void tell(List<OperationOutcome> outcomes) => _outcomes.add(outcomes);
 
   @override
   Future<HouseholdSyncResult> syncHousehold(String householdId) async {
@@ -621,6 +631,130 @@ void main() {
     await start(tester, households: const []);
     expect(find.text('You are not part of any household yet.'), findsOneWidget);
   });
+
+  ProviderContainer container(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(HomeScreen)));
+
+  Future<void> setLastSyncedAt(
+    WidgetTester tester,
+    String householdId,
+    DateTime at,
+  ) => tester.runAsync(
+    () => (db.update(db.households)..where((h) => h.id.equals(householdId)))
+        .write(HouseholdsCompanion(lastSyncedAt: Value(at.toIso8601String()))),
+  );
+
+  testHome('a notice of an operation queued here shows', (tester) async {
+    await start(tester);
+    final c = container(tester);
+    final ids = (await tester.runAsync(() async {
+      final shown = await c.read(shownStateProvider(home).future);
+      final yogurt = pantryView(
+        shown,
+      ).items.singleWhere((row) => row.productId == id(10));
+      return c.read(pantryActionsProvider).consume(yogurt, 2);
+    }))!;
+
+    engine.tell([
+      OperationOutcome(
+        operationId: ids.single,
+        status: OperationStatus.reduced,
+        reason: 'insufficient_count',
+      ),
+    ]);
+    await settle(tester);
+
+    expect(
+      find.text(
+        'Fewer packages were left than that: the others had already been taken.',
+      ),
+      findsOneWidget,
+    );
+    // The notice is shown once: the id is no longer waited for.
+    expect(c.read(ownOperationsProvider).take(ids.single), isFalse);
+  });
+
+  testHome('a notice of an operation of another phone does not show', (
+    tester,
+  ) async {
+    await start(tester);
+
+    engine.tell([
+      OperationOutcome(
+        operationId: id(99),
+        status: OperationStatus.rejected,
+        reason: 'unknown_item',
+      ),
+    ]);
+    await settle(tester);
+
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testHome('the bar tells when the household is not synced', (tester) async {
+    await start(tester);
+    expect(find.byType(SyncStatus), findsNothing);
+
+    await setLastSyncedAt(
+      tester,
+      home,
+      now.subtract(const Duration(minutes: 5)),
+    );
+    engine.onSync = (_) async => const SyncOffline();
+    await pull(tester, find.byType(ShowcaseShelf));
+    expect(find.text('Not synced · 5 min ago'), findsOneWidget);
+
+    engine.onSync = null;
+    await tester.tap(find.byType(SyncStatus));
+    await settle(tester);
+    expect(engine.synced, [home, home]);
+    expect(find.byType(SyncStatus), findsNothing);
+  });
+
+  testHome('the bar shows the status of the active household only', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      households: [household(home, 'Home'), household(seaside, 'Seaside')],
+    );
+    engine.onSync = (householdId) async => householdId == home
+        ? Synced(DateTime.utc(2026, 12, 7))
+        : const SyncOffline();
+    await pull(tester, find.byType(ShowcaseShelf));
+    expect(find.byType(SyncStatus), findsNothing);
+  });
+
+  for (final locale in const [Locale('en'), Locale('it')]) {
+    testHome(
+      'no overflow at text scale 2 with the status in ${locale.languageCode}',
+      (tester) async {
+        await start(
+          tester,
+          households: [household(home, 'Home'), household(seaside, 'Seaside')],
+          locale: locale,
+          scale: 2,
+        );
+        await setLastSyncedAt(
+          tester,
+          home,
+          now.subtract(const Duration(hours: 3)),
+        );
+        engine.onSync = (_) async => const SyncOffline();
+        await pull(tester, find.byType(ShowcaseShelf));
+
+        final l10n = await AppLocalizations.delegate.load(locale);
+        expect(find.byType(SyncStatus), findsOneWidget);
+        expect(
+          find.text(l10n.notSyncedFor(syncAge(l10n, const Duration(hours: 3)))),
+          findsOneWidget,
+        );
+        expect(find.byTooltip(l10n.changeHousehold), findsOneWidget);
+        expect(find.byTooltip(l10n.menu), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   for (final locale in const [Locale('en'), Locale('it')]) {
     testHome('no overflow at text scale 2 in ${locale.languageCode}', (

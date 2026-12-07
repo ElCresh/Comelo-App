@@ -21,6 +21,7 @@ class UseSoonScreen extends StatelessWidget {
     this.thresholdDays = 7,
     this.onRefresh,
     this.barActions = const [],
+    this.barStatus,
   });
 
   final List<Place> places;
@@ -33,6 +34,9 @@ class UseSoonScreen extends StatelessWidget {
 
   /// Buttons at the right end of the title bar.
   final List<Widget> barActions;
+
+  /// A line under the title, such as the sync status.
+  final Widget? barStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +51,11 @@ class UseSoonScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: WoodBar(title: l10n.useSoonTitle, actions: barActions),
+      appBar: WoodBar(
+        title: l10n.useSoonTitle,
+        actions: barActions,
+        status: barStatus,
+      ),
       body: _refreshable(
         CustomScrollView(
           // Scrollable even when the content fits, so it can be pulled down.

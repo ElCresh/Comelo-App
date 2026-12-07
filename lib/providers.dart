@@ -81,6 +81,26 @@ final reportSyncResultProvider = Provider<void Function(HouseholdSyncResult)>((
   };
 });
 
+/// The result of the last sync of each household while the app runs; a
+/// household gone has none.
+class LastSyncResults extends Notifier<Map<String, HouseholdSyncResult>> {
+  @override
+  Map<String, HouseholdSyncResult> build() => const {};
+
+  void record(String householdId, HouseholdSyncResult result) {
+    state = {
+      for (final entry in state.entries)
+        if (entry.key != householdId) entry.key: entry.value,
+      if (result is! SyncHouseholdGone) householdId: result,
+    };
+  }
+}
+
+final lastSyncResultsProvider =
+    NotifierProvider<LastSyncResults, Map<String, HouseholdSyncResult>>(
+      LastSyncResults.new,
+    );
+
 final syncSchedulerProvider = Provider<SyncScheduler>((ref) {
   final store = ref.watch(pantryStoreProvider);
   final report = ref.watch(reportSyncResultProvider);
@@ -93,7 +113,8 @@ final syncSchedulerProvider = Provider<SyncScheduler>((ref) {
           household.id,
       ];
     },
-    onResult: (result) {
+    onResult: (householdId, result) {
+      ref.read(lastSyncResultsProvider.notifier).record(householdId, result);
       if (result is SyncSignedOut) {
         ref.read(sessionProvider.notifier).onUnauthenticated();
       }

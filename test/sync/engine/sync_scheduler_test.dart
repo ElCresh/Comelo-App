@@ -45,17 +45,32 @@ class _FakeEngine implements SyncEngine {
 void main() {
   late _FakeEngine engine;
   late List<HouseholdSyncResult> results;
+  late List<String> resultHouseholds;
 
   SyncScheduler scheduler({List<String> households = const ['home']}) =>
       SyncScheduler(
         engine: engine,
         households: () async => households,
-        onResult: results.add,
+        onResult: (householdId, result) {
+          resultHouseholds.add(householdId);
+          results.add(result);
+        },
       );
 
   setUp(() {
     engine = _FakeEngine();
     results = [];
+    resultHouseholds = [];
+  });
+
+  test('each result comes with its household', () {
+    fakeAsync((async) {
+      scheduler(households: ['home', 'seaside']).syncAll();
+      async.flushMicrotasks();
+
+      expect(resultHouseholds, ['home', 'seaside']);
+      expect(results, hasLength(2));
+    });
   });
 
   test('three requests within a second give one sync 2 s after the last', () {
@@ -170,7 +185,7 @@ void main() {
       final s = SyncScheduler(
         engine: failing,
         households: () async => ['home'],
-        onResult: results.add,
+        onResult: (_, result) => results.add(result),
       );
 
       s.syncAll();

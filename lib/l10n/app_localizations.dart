@@ -427,6 +427,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// No description provided for @noticeInsufficientCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer packages were left than that: the others had already been taken.'**
+  String get noticeInsufficientCount;
+
+  /// No description provided for @noticeItemGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is no longer in the pantry.'**
+  String get noticeItemGone;
+
+  /// No description provided for @noticeUnknownProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'This product no longer exists.'**
+  String get noticeUnknownProduct;
+
+  /// No description provided for @noticeUnknownPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'That place no longer exists.'**
+  String get noticeUnknownPlace;
+
+  /// No description provided for @noticePlaceDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'That place has been deleted.'**
+  String get noticePlaceDeleted;
+
+  /// No description provided for @noticePlaceNotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This place still has products: move or use them first.'**
+  String get noticePlaceNotEmpty;
+
+  /// No description provided for @noticeIdConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'That place already exists.'**
+  String get noticeIdConflict;
+
+  /// No description provided for @noticeSamePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'It is already in that place.'**
+  String get noticeSamePlace;
+
+  /// No description provided for @noticeTargetMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'That place changed in the meantime. Try again.'**
+  String get noticeTargetMismatch;
+
+  /// No description provided for @noticeAlreadyOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'This package is already open.'**
+  String get noticeAlreadyOpened;
+
+  /// No description provided for @noticeNotOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'This package is not open.'**
+  String get noticeNotOpened;
+
+  /// No description provided for @noticeOpenedOnRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'The opening date is needed.'**
+  String get noticeOpenedOnRequired;
+
+  /// No description provided for @noticeInvalidBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'This barcode is not valid.'**
+  String get noticeInvalidBarcode;
+
+  /// No description provided for @noticeBarcodeInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Another product already has this barcode.'**
+  String get noticeBarcodeInUse;
+
+  /// No description provided for @noticeInvalidData.
+  ///
+  /// In en, this message translates to:
+  /// **'A product needs a name or a barcode.'**
+  String get noticeInvalidData;
+
+  /// No description provided for @noticeNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The change was not saved. Try again.'**
+  String get noticeNotSaved;
+
+  /// No description provided for @notSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced'**
+  String get notSynced;
+
+  /// No description provided for @notSyncedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced · {age}'**
+  String notSyncedFor(String age);
+
+  /// No description provided for @syncAgeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min ago'**
+  String syncAgeMinutes(int count);
+
+  /// No description provided for @syncAgeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String syncAgeHours(int count);
+
+  /// No description provided for @syncAgeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{count} days ago}}'**
+  String syncAgeDays(int count);
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
 }
 
 class _AppLocalizationsDelegate

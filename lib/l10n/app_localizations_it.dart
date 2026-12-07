@@ -195,4 +195,95 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get cancel => 'Annulla';
+
+  @override
+  String get noticeInsufficientCount =>
+      'Ne restavano meno: le altre erano già state tolte.';
+
+  @override
+  String get noticeItemGone => 'Questo prodotto non è più in dispensa.';
+
+  @override
+  String get noticeUnknownProduct => 'Questo prodotto non esiste più.';
+
+  @override
+  String get noticeUnknownPlace => 'Quel posto non esiste più.';
+
+  @override
+  String get noticePlaceDeleted => 'Quel posto è stato eliminato.';
+
+  @override
+  String get noticePlaceNotEmpty =>
+      'In questo posto ci sono ancora prodotti: spostali o usali prima.';
+
+  @override
+  String get noticeIdConflict => 'Questo posto esiste già.';
+
+  @override
+  String get noticeSamePlace => 'È già in quel posto.';
+
+  @override
+  String get noticeTargetMismatch =>
+      'Nel frattempo quel posto è cambiato. Riprova.';
+
+  @override
+  String get noticeAlreadyOpened => 'Questa confezione è già aperta.';
+
+  @override
+  String get noticeNotOpened => 'Questa confezione non è aperta.';
+
+  @override
+  String get noticeOpenedOnRequired => 'Serve la data di apertura.';
+
+  @override
+  String get noticeInvalidBarcode => 'Questo codice a barre non è valido.';
+
+  @override
+  String get noticeBarcodeInUse =>
+      'Un altro prodotto ha già questo codice a barre.';
+
+  @override
+  String get noticeInvalidData =>
+      'Un prodotto deve avere un nome o un codice a barre.';
+
+  @override
+  String get noticeNotSaved => 'La modifica non è stata salvata. Riprova.';
+
+  @override
+  String get notSynced => 'Non sincronizzato';
+
+  @override
+  String notSyncedFor(String age) {
+    return 'Non sincronizzato · $age';
+  }
+
+  @override
+  String syncAgeMinutes(int count) {
+    return 'da $count min';
+  }
+
+  @override
+  String syncAgeHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'da $count ore',
+      one: 'da 1 ora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncAgeDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'da $count giorni',
+      one: 'da 1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncNow => 'Sincronizza ora';
 }

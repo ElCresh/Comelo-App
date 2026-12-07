@@ -7,10 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app.dart';
 import '../../data/account_models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../pantry/notices.dart';
 import '../../pantry/pantry_view.dart';
 import '../../providers.dart';
 import '../../sync/engine/sync_engine.dart';
+import '../../sync/rules/state.dart';
 import '../widgets/pinned_note.dart';
+import '../widgets/sync_status.dart';
 import 'auth/auth_note.dart';
 import 'household_picker_screen.dart';
 import 'use_soon_screen.dart';
@@ -22,6 +25,8 @@ const _defaultThresholdDays = 7;
 ///
 /// Every household is synced on a pull and when the app comes back to the
 /// foreground; the periodic syncs stop while the app is in the background.
+/// The operations queued on this phone that the server reduced or rejected
+/// are told in a snack bar.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -31,10 +36,12 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   late final AppLifecycleListener _lifecycle;
+  late final StreamSubscription<List<OperationOutcome>> _outcomes;
 
   @override
   void initState() {
     super.initState();
+    _outcomes = ref.read(syncEngineProvider).outcomes.listen(_showNotices);
     _lifecycle = AppLifecycleListener(
       onResume: () {
         unawaited(_refresh());
@@ -47,6 +54,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    unawaited(_outcomes.cancel());
     super.dispose();
   }
 
@@ -57,6 +65,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await ref.read(sessionProvider.notifier).refreshAccountData();
     if (!mounted) return;
     await ref.read(syncSchedulerProvider).syncAll();
+  }
+
+  /// Tells the outcomes of the operations queued on this phone, one snack
+  /// bar per answered request.
+  void _showNotices(List<OperationOutcome> outcomes) {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final own = ref.read(ownOperationsProvider);
+    final notices = <String>{
+      for (final outcome in outcomes)
+        if (own.take(outcome.operationId)) ?noticeFor(l10n, outcome),
+    };
+    if (notices.isEmpty) return;
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.showSnackBar(SnackBar(content: Text(notices.join('\n'))));
   }
 
   void _showGone(SyncHouseholdGone gone) {
@@ -106,6 +130,9 @@ class _Pantry extends ConsumerWidget {
     final now = settings == null
         ? utcNow.toLocal()
         : nowIn(settings.timezone, utcNow);
+    final offline = ref.watch(
+      lastSyncResultsProvider.select((r) => r[household.id] is SyncOffline),
+    );
     final (:places, :items) = pantryView(shown);
     return UseSoonScreen(
       places: places,
@@ -117,6 +144,7 @@ class _Pantry extends ConsumerWidget {
         if (households.length > 1) const _PickerButton(),
         const _MenuButton(),
       ],
+      barStatus: offline ? SyncStatus(householdId: household.id) : null,
     );
   }
 }

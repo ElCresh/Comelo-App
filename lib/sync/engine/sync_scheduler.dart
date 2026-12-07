@@ -11,7 +11,8 @@ class SyncScheduler {
   SyncScheduler({
     required SyncEngine engine,
     required Future<List<String>> Function() households,
-    required void Function(HouseholdSyncResult) onResult,
+    required void Function(String householdId, HouseholdSyncResult result)
+    onResult,
     Duration debounce = const Duration(seconds: 2),
     Duration period = const Duration(seconds: 30),
   }) : _engine = engine,
@@ -22,7 +23,7 @@ class SyncScheduler {
 
   final SyncEngine _engine;
   final Future<List<String>> Function() _households;
-  final void Function(HouseholdSyncResult) _onResult;
+  final void Function(String householdId, HouseholdSyncResult result) _onResult;
   final Duration _debounce;
   final Duration _period;
 
@@ -96,7 +97,7 @@ class SyncScheduler {
 
   Future<void> _runOnce(String householdId) async {
     try {
-      _onResult(await _engine.syncHousehold(householdId));
+      _onResult(householdId, await _engine.syncHousehold(householdId));
     } catch (e, stack) {
       _log('Sync of $householdId failed', e, stack);
     }

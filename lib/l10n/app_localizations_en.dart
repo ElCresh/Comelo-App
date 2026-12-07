@@ -195,4 +195,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get noticeInsufficientCount =>
+      'Fewer packages were left than that: the others had already been taken.';
+
+  @override
+  String get noticeItemGone => 'This product is no longer in the pantry.';
+
+  @override
+  String get noticeUnknownProduct => 'This product no longer exists.';
+
+  @override
+  String get noticeUnknownPlace => 'That place no longer exists.';
+
+  @override
+  String get noticePlaceDeleted => 'That place has been deleted.';
+
+  @override
+  String get noticePlaceNotEmpty =>
+      'This place still has products: move or use them first.';
+
+  @override
+  String get noticeIdConflict => 'That place already exists.';
+
+  @override
+  String get noticeSamePlace => 'It is already in that place.';
+
+  @override
+  String get noticeTargetMismatch =>
+      'That place changed in the meantime. Try again.';
+
+  @override
+  String get noticeAlreadyOpened => 'This package is already open.';
+
+  @override
+  String get noticeNotOpened => 'This package is not open.';
+
+  @override
+  String get noticeOpenedOnRequired => 'The opening date is needed.';
+
+  @override
+  String get noticeInvalidBarcode => 'This barcode is not valid.';
+
+  @override
+  String get noticeBarcodeInUse => 'Another product already has this barcode.';
+
+  @override
+  String get noticeInvalidData => 'A product needs a name or a barcode.';
+
+  @override
+  String get noticeNotSaved => 'The change was not saved. Try again.';
+
+  @override
+  String get notSynced => 'Not synced';
+
+  @override
+  String notSyncedFor(String age) {
+    return 'Not synced · $age';
+  }
+
+  @override
+  String syncAgeMinutes(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String syncAgeHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncAgeDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncNow => 'Sync now';
 }

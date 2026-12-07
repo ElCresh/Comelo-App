@@ -187,6 +187,17 @@ class PantryStore {
             ],
           );
 
+  /// The time of the last snapshot or changes stored for a household; null
+  /// before the first one or for a household not on the device. Emits on
+  /// every change.
+  Stream<DateTime?> watchLastSyncedAt(String householdId) =>
+      (_db.select(
+        _db.households,
+      )..where((h) => h.id.equals(householdId))).watch().map((rows) {
+        final at = rows.firstOrNull?.lastSyncedAt;
+        return at == null ? null : DateTime.parse(at);
+      }).distinct();
+
   /// Removes a household with its state and its queue.
   Future<void> removeHousehold(String householdId) => _db.transaction(() async {
     await _deleteServerState(householdId);
