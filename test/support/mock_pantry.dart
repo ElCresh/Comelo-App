@@ -38,6 +38,8 @@ List<PantryItem> mockItems(DateTime now) {
     counter++;
     return PantryItem(
       id: 'item-$counter',
+      productId: 'product-$counter',
+      itemIds: ['item-$counter'],
       name: name,
       placeId: placeId,
       shape: shape,

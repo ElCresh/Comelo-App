@@ -20,6 +20,8 @@ void main() {
   PantryItem item(String id, String name, String placeId, int? days) =>
       PantryItem(
         id: id,
+        productId: 'product-$id',
+        itemIds: [id],
         name: name,
         placeId: placeId,
         shape: PackageShape.jar,

@@ -11,6 +11,8 @@ void main() {
 
   PantryItem item(String name, DateTime? date) => PantryItem(
     id: name,
+    productId: 'product-$name',
+    itemIds: [name],
     name: name,
     placeId: 'fridge',
     shape: PackageShape.jar,

@@ -16,7 +16,8 @@ import '../sync/rules/state.dart';
 /// The places not deleted, by position, and one [PantryItem] per row of
 /// [shown]: identical items (same product, place and expiry, not opened)
 /// are one row with their counts added up, as in the sync rules. The id of
-/// a row is the id of its oldest item.
+/// a row is the id of its oldest item; the product of a merged product is
+/// the one it was merged into.
 ({List<Place> places, List<PantryItem> items}) pantryView(SyncState shown) {
   final placeRows = [...shown.places]
     ..sort((a, b) {
@@ -44,22 +45,27 @@ import '../sync/rules/state.dart';
       if (!i.closed && i.count > 0 && placeIds.contains(i.placeId)) i,
   ]..sort(_byCreation);
 
-  final rows = <Object, ({ItemRow first, int count})>{};
+  final rows = <Object, ({ItemRow first, int count, List<String> ids})>{};
   for (final i in open) {
     final Object key = i.openedOn != null
         ? i.id
         : (i.productId, i.placeId, i.expiryDate, i.expiryMonthOnly);
     final row = rows[key];
     rows[key] = row == null
-        ? (first: i, count: i.count)
-        : (first: row.first, count: row.count + i.count);
+        ? (first: i, count: i.count, ids: [i.id])
+        : (
+            first: row.first,
+            count: row.count + i.count,
+            ids: row.ids..add(i.id),
+          );
   }
 
   final items = [
-    for (final (:first, :count) in rows.values)
+    for (final (:first, :count, :ids) in rows.values)
       _pantryItem(
         first,
         count,
+        ids,
         products[first.productId] ?? products[aliases[first.productId]],
       ),
   ];
@@ -71,15 +77,22 @@ int _byCreation(ItemRow a, ItemRow b) {
   return byTime != 0 ? byTime : a.id.compareTo(b.id);
 }
 
-PantryItem _pantryItem(ItemRow item, int count, ProductRow? product) =>
-    PantryItem(
-      id: item.id,
-      name: _name(product),
-      placeId: item.placeId,
-      shape: _shape(product?.resolvedShape),
-      expiry: _expiry(item),
-      count: count,
-    );
+PantryItem _pantryItem(
+  ItemRow item,
+  int count,
+  List<String> itemIds,
+  ProductRow? product,
+) => PantryItem(
+  id: item.id,
+  productId: product?.id ?? item.productId,
+  itemIds: List.unmodifiable(itemIds),
+  name: _name(product),
+  placeId: item.placeId,
+  shape: _shape(product?.resolvedShape),
+  expiry: _expiry(item),
+  count: count,
+  opened: item.openedOn != null,
+);
 
 String _name(ProductRow? product) {
   final name = product?.name?.trim();

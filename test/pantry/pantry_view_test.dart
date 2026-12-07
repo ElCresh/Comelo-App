@@ -186,6 +186,27 @@ void main() {
         ),
       );
       expect(view.items.single.name, 'Yogurt');
+      expect(view.items.single.productId, id(11));
+    });
+
+    test('a row lists its identical items, oldest first', () {
+      final view = pantryView(
+        SyncState(
+          places: [place(1, 'Fridge', 0)],
+          products: [product(10, 'Yogurt')],
+          items: [
+            item(21, count: 2),
+            item(20, count: 1),
+            item(22, openedOn: '2026-12-05'),
+          ],
+        ),
+      );
+      final row = view.items.firstWhere((i) => !i.opened);
+      expect(row.id, id(20));
+      expect(row.itemIds, [id(20), id(21)]);
+      expect(row.productId, id(10));
+      final opened = view.items.firstWhere((i) => i.opened);
+      expect(opened.itemIds, [id(22)]);
     });
   });
 

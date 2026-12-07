@@ -29,15 +29,25 @@ class ExpiryDate {
 class PantryItem {
   const PantryItem({
     required this.id,
+    required this.productId,
+    required this.itemIds,
     required this.name,
     required this.placeId,
     required this.shape,
     this.expiry,
     this.quantity,
     this.count = 1,
+    this.opened = false,
   });
 
+  /// The oldest item of the row: the one the actions on the row act on.
   final String id;
+
+  final String productId;
+
+  /// The identical items of the row, oldest first; [id] is the first.
+  final List<String> itemIds;
+
   final String name;
   final String placeId;
   final PackageShape shape;
@@ -46,4 +56,7 @@ class PantryItem {
 
   /// Packages in the row: identical items are shown as one.
   final int count;
+
+  /// Whether the package is opened: an opened item is a row of its own.
+  final bool opened;
 }
