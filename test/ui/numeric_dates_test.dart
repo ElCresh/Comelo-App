@@ -240,9 +240,9 @@ void main() {
   });
   group('every intl locale reads back what it writes', () {
     // Never the locale of the dates of a device, so their patterns are never
-    // used: Flutter writes the old codes in, iw, mo and sh as id, he, ro and
-    // sr, which are checked themselves, and intl has no date symbols for mo
-    // and sh.
+    // used: Flutter writes the old codes in, iw and mo as id, he and ro,
+    // which are checked themselves, and intl has no date symbols for mo and
+    // sh, so a device in sh falls back to the language of the app.
     const neverUsed = {'in', 'iw', 'mo', 'sh'};
 
     final locales = dateTimePatternMap().keys
