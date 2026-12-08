@@ -345,5 +345,10 @@
   "noticeAlreadySplit": "È già stato diviso.",
   "noticeInsufficientPieces": "Restavano meno {pieces}: il resto era già stato tolto.",
   "noticeAlreadyOpenedPieces": "Questo prodotto è già aperto.",
-  "noticeNotOpenedPieces": "Questo prodotto non è aperto."
+  "noticeNotOpenedPieces": "Questo prodotto non è aperto.",
+  "editItemPiecesTitle": "Date",
+  "saveDates": "Salva le date",
+  "openedProduct": "Prodotto aperto",
+  "useSomeLeadPieces": "Il prodotto risulterà aperto. Quanti giorni dura dopo l’apertura?",
+  "moveHintPieces": "Un tocco sul posto sposta il prodotto e chiude la scheda."
 }

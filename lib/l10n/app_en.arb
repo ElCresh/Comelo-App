@@ -409,5 +409,10 @@
   "noticeInsufficientPieces": "Fewer {pieces} were left than that: the rest had already been taken.",
   "@noticeInsufficientPieces": {"placeholders": {"pieces": {"type": "String"}}},
   "noticeAlreadyOpenedPieces": "This product is already open.",
-  "noticeNotOpenedPieces": "This product is not open."
+  "noticeNotOpenedPieces": "This product is not open.",
+  "editItemPiecesTitle": "Dates",
+  "saveDates": "Save the dates",
+  "openedProduct": "Opened product",
+  "useSomeLeadPieces": "The product will be marked as open. How many days does it keep once opened?",
+  "moveHintPieces": "Tapping a place moves the product and closes the sheet."
 }

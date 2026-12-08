@@ -12,6 +12,7 @@ import '../../pantry/actions.dart';
 import '../../pantry/pantry_view.dart';
 import '../../pantry/piece_name.dart';
 import '../../sync/rules/expiry.dart';
+import '../../sync/rules/package_quantity.dart';
 import '../../sync/rules/state.dart';
 import '../format/due_label.dart';
 import '../format/numeric_dates.dart';
@@ -147,8 +148,10 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
   Future<void> _useSome(RowSheetData data) async {
     final answer = await showDialog<_ShelfLife>(
       context: context,
-      builder: (context) =>
-          _UseSomeDialog(proposed: data.product?.openedShelfLifeDays),
+      builder: (context) => _UseSomeDialog(
+        proposed: data.product?.openedShelfLifeDays,
+        pieces: data.row.countsPieces,
+      ),
     );
     if (answer == null || !mounted) return;
     await _run((a) => a.open(data.row, shelfLifeDays: answer.days));
@@ -470,9 +473,12 @@ typedef _ShelfLife = ({int? days});
 
 /// Asks how long the package keeps once opened, proposing [proposed].
 class _UseSomeDialog extends StatefulWidget {
-  const _UseSomeDialog({required this.proposed});
+  const _UseSomeDialog({required this.proposed, required this.pieces});
 
   final int? proposed;
+
+  /// Whether the row counts pieces: the text then says "product".
+  final bool pieces;
 
   @override
   State<_UseSomeDialog> createState() => _UseSomeDialogState();
@@ -513,7 +519,7 @@ class _UseSomeDialogState extends State<_UseSomeDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.useSomeLead),
+          Text(widget.pieces ? l10n.useSomeLeadPieces : l10n.useSomeLead),
           const SizedBox(height: 12),
           NoteField(
             label: l10n.openedShelfLifeLabel,
@@ -714,9 +720,14 @@ Color dangerButtonBorder(ComeloPalette palette) =>
 
 /// The packages (or pieces) in the row of [item], or null for a single one.
 String? countLabel(BuildContext context, PantryItem item) {
-  if (item.count < 2) return null;
   final l10n = AppLocalizations.of(context)!;
-  return item.countsPieces
-      ? pieceAmount(l10n, item.shape, item.count)
-      : l10n.itemCount(item.count);
+  if (item.countsPieces) {
+    return pieceAmountOf(
+      l10n,
+      item.shape,
+      item.count,
+      packageUnits(item.packageDescription).unitQuantity,
+    );
+  }
+  return item.count > 1 ? l10n.itemCount(item.count) : null;
 }

@@ -634,10 +634,13 @@ void main() {
 
     test('split refuses a row of pieces and a number out of 2 to 99', () async {
       await actions.split(await fridgeRow(), 4);
-      expect(() async => actions.split(await fridgeRow(), 4), throwsStateError);
+      await expectLater(
+        () async => actions.split(await fridgeRow(), 4),
+        throwsStateError,
+      );
       await store.replaceServerState(home, pantry(), 2);
       for (final bad in [1, 100]) {
-        expect(
+        await expectLater(
           () async => actions.split(await fridgeRow(), bad),
           throwsArgumentError,
         );

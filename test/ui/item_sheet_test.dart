@@ -55,12 +55,13 @@ ProductRow product(
   int? openedShelfLifeDays,
   int? unitsPerPackage,
   String shape = 'jar',
+  String? package,
 }) => ProductRow(
   id: id(n),
   barcode: null,
   name: name,
   brand: null,
-  packageDescription: null,
+  packageDescription: package,
   shape: null,
   resolvedShape: shape,
   typicalShelfLifeDays: null,
@@ -955,6 +956,58 @@ void main() {
       await tapAndSettle(tester, button('Thrown away'));
       expect(
         find.text('Throw away 2 jars of Yogurt 4 x 125 g.'),
+        findsOneWidget,
+      );
+    });
+
+    SyncState pieces() => state(
+      moreProducts: [
+        product(30, 'Pot yogurt', unitsPerPackage: 4, package: '4 x 125 g'),
+        product(31, 'Pot skyr', unitsPerPackage: 2),
+      ],
+      moreItems: [
+        item(40, 30, '2026-12-27', count: 8, countsPieces: true),
+        item(
+          41,
+          31,
+          '2026-12-27',
+          openedOn: '2026-12-05',
+          openedShelfLifeDays: 3,
+          countsPieces: true,
+        ),
+      ],
+    );
+
+    testSheet('a row of pieces says its amount of Q at every count', (
+      tester,
+    ) async {
+      await start(tester, initial: pieces());
+      await openFromPad(tester, 'Pot yogurt');
+      expect(inSheet(find.textContaining('8 jars of 125 g')), findsOneWidget);
+      await tester.tapAt(const Offset(195, 20));
+      await settle(tester);
+
+      // An opened piece: 1 jar, no quantity known.
+      await openFromPad(tester, 'Pot skyr');
+      expect(inSheet(find.textContaining('1 jar')), findsOneWidget);
+      expect(inSheet(find.textContaining('jars')), findsNothing);
+    });
+
+    testSheet('the sheets of a piece say product, not package', (tester) async {
+      await start(tester, initial: pieces());
+      await openFromPad(tester, 'Pot yogurt');
+      await tapAndSettle(tester, button('Use some'));
+      expect(
+        find.text(
+          'The product will be marked as open. How many days does it keep '
+          'once opened?',
+        ),
+        findsOneWidget,
+      );
+      await tapAndSettle(tester, find.text('Cancel'));
+      await tapAndSettle(tester, button('Move'));
+      expect(
+        find.text('Tapping a place moves the product and closes the sheet.'),
         findsOneWidget,
       );
     });

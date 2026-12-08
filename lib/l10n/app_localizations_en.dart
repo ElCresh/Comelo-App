@@ -1340,4 +1340,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noticeNotOpenedPieces => 'This product is not open.';
+
+  @override
+  String get editItemPiecesTitle => 'Dates';
+
+  @override
+  String get saveDates => 'Save the dates';
+
+  @override
+  String get openedProduct => 'Opened product';
+
+  @override
+  String get useSomeLeadPieces =>
+      'The product will be marked as open. How many days does it keep once opened?';
+
+  @override
+  String get moveHintPieces =>
+      'Tapping a place moves the product and closes the sheet.';
 }

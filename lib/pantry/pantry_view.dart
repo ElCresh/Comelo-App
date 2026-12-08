@@ -118,6 +118,7 @@ PantryItem _pantryItem(
   name: _name(product, unnamed),
   placeId: item.placeId,
   shape: _shape(product?.resolvedShape),
+  packageDescription: product?.packageDescription,
   expiry: _expiry(item),
   count: count,
   opened: item.openedOn != null,

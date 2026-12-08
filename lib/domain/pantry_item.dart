@@ -41,6 +41,7 @@ class PantryItem {
     required this.shape,
     this.expiry,
     this.quantity,
+    this.packageDescription,
     this.count = 1,
     this.opened = false,
     this.countsPieces = false,
@@ -59,6 +60,9 @@ class PantryItem {
   final PackageShape shape;
   final ExpiryDate? expiry;
   final String? quantity;
+
+  /// The quantity written on the package of the product ("4 x 125 g").
+  final String? packageDescription;
 
   /// Packages in the row: identical items are shown as one.
   final int count;

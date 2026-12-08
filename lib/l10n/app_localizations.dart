@@ -2179,6 +2179,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This product is not open.'**
   String get noticeNotOpenedPieces;
+
+  /// No description provided for @editItemPiecesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get editItemPiecesTitle;
+
+  /// No description provided for @saveDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the dates'**
+  String get saveDates;
+
+  /// No description provided for @openedProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened product'**
+  String get openedProduct;
+
+  /// No description provided for @useSomeLeadPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'The product will be marked as open. How many days does it keep once opened?'**
+  String get useSomeLeadPieces;
+
+  /// No description provided for @moveHintPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Tapping a place moves the product and closes the sheet.'**
+  String get moveHintPieces;
 }
 
 class _AppLocalizationsDelegate

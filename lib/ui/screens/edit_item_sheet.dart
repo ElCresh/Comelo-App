@@ -152,7 +152,9 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
 
     return PaperSheet(
       children: [
-        SheetTitle(l10n.editItemTitle),
+        SheetTitle(
+          row.countsPieces ? l10n.editItemPiecesTitle : l10n.editItemTitle,
+        ),
         const SizedBox(height: 4),
         Text(details, style: bodyStyle(color: context.palette.inkMuted)),
         if (start != null) ...[
@@ -166,7 +168,9 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
             const SizedBox(height: 16),
             Divider(height: 1, color: context.palette.labelBorder),
             const SizedBox(height: 14),
-            _OpenedTitle(l10n.openedPackage),
+            _OpenedTitle(
+              row.countsPieces ? l10n.openedProduct : l10n.openedPackage,
+            ),
             const SizedBox(height: 10),
             SheetPair(
               stretch: false,
@@ -199,7 +203,7 @@ class _EditItemSheetState extends ConsumerState<EditItemSheet>
               onPressed: enabled ? closeSheet : null,
             ),
             second: ComeloRaisedButton(
-              label: l10n.save,
+              label: row.countsPieces ? l10n.saveDates : l10n.save,
               primary: true,
               onPressed: enabled ? () => _save(row) : null,
             ),

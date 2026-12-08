@@ -89,7 +89,8 @@ class _MoveSheetState extends ConsumerState<MoveSheet>
             ),
             const SizedBox(height: 10),
           ],
-        if (others.isNotEmpty) SheetHint(l10n.moveHint),
+        if (others.isNotEmpty)
+          SheetHint(row.countsPieces ? l10n.moveHintPieces : l10n.moveHint),
         const SizedBox(height: 6),
         NoteLink(l10n.cancel, onTap: closeSheet),
       ],

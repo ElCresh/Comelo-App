@@ -319,6 +319,38 @@ void main() {
   }
 
   group('the pack', () {
+    testSheet('a row of pieces edits "Dates", not "the pack"', (tester) async {
+      await start(
+        tester,
+        initial: SyncState(
+          places: [
+            PlaceRow(id: fridge, name: 'Fridge', type: 'fridge', position: 0),
+          ],
+          products: [product(10, 'Yogurt')],
+          items: [
+            ItemRow(
+              id: id(20),
+              productId: id(10),
+              placeId: fridge,
+              count: 4,
+              expiryDate: '2026-12-09',
+              expiryMonthOnly: false,
+              openedOn: null,
+              openedShelfLifeDays: null,
+              closed: false,
+              createdAt: '2026-12-01T08:00:00Z',
+              countsPieces: true,
+            ),
+          ],
+        ),
+      );
+      await editItem(tester, 'Yogurt');
+
+      expect(find.text('Dates'), findsOneWidget);
+      expect(find.text('Edit the pack'), findsNothing);
+      expect(button('Save the dates'), findsOneWidget);
+    });
+
     testSheet('Edit on the item sheet opens the pack form', (tester) async {
       await start(tester);
       await editItem(tester, 'Butter');
