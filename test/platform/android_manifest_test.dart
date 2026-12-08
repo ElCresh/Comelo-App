@@ -48,4 +48,45 @@ void main() {
       ),
     );
   });
+  test('the scheduled notifications: permissions and receivers', () {
+    expect(manifest, contains('android.permission.POST_NOTIFICATIONS'));
+    expect(manifest, contains('android.permission.RECEIVE_BOOT_COMPLETED'));
+    expect(
+      manifest,
+      contains(
+        'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver',
+      ),
+    );
+    expect(
+      manifest,
+      contains(
+        'com.dexterous.flutterlocalnotifications.'
+        'ScheduledNotificationBootReceiver',
+      ),
+    );
+  });
+
+  test('no exact alarms, also from the libraries', () {
+    for (final permission in const [
+      'SCHEDULE_EXACT_ALARM',
+      'USE_EXACT_ALARM',
+    ]) {
+      expect(
+        manifest,
+        matches(
+          RegExp(
+            '<uses-permission android:name="android.permission.$permission"'
+            r'\s+tools:node="remove"\s*/>',
+          ),
+        ),
+      );
+    }
+  });
+
+  test('the small icon of the notifications is there', () {
+    expect(
+      File('android/app/src/main/res/drawable/ic_stat_comelo.xml').existsSync(),
+      isTrue,
+    );
+  });
 }

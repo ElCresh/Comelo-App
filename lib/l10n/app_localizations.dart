@@ -1586,6 +1586,54 @@ abstract class AppLocalizations {
   /// **'Everything within the showcase days'**
   String get settingsScopeThreshold;
 
+  /// No description provided for @settingsNotificationsDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are turned off for Comelo in the settings of the phone.'**
+  String get settingsNotificationsDenied;
+
+  /// No description provided for @settingsOpenSystemSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the phone settings'**
+  String get settingsOpenSystemSettings;
+
+  /// No description provided for @notificationChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry reminders'**
+  String get notificationChannelName;
+
+  /// No description provided for @notificationExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 expired} other{{count} expired}}'**
+  String notificationExpired(int count);
+
+  /// No description provided for @notificationToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 today} other{{count} today}}'**
+  String notificationToday(int count);
+
+  /// No description provided for @notificationTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 tomorrow} other{{count} tomorrow}}'**
+  String notificationTomorrow(int count);
+
+  /// No description provided for @notificationLater.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 in the next {days} days} other{{count} in the next {days} days}}'**
+  String notificationLater(int count, int days);
+
+  /// No description provided for @notificationSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get notificationSeparator;
+
   /// No description provided for @householdsYours.
   ///
   /// In en, this message translates to:

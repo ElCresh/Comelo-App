@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
+import 'fake_notifications.dart';
 import 'pantry_app.dart';
 import 'settings_api.dart';
 
@@ -29,6 +30,7 @@ class SettingsApp {
     bool wholeApp = false,
     List<HouseholdInfo>? households,
     List<Override> overrides = const [],
+    FakeNotificationPlatform? notifications,
   }) async {
     api = SettingsAccountApi(settings);
     await app.start(
@@ -42,6 +44,7 @@ class SettingsApp {
       settings: settings,
       wholeApp: wholeApp,
       households: households,
+      notifications: notifications,
       overrides: [
         openUrlProvider.overrideWithValue((uri) async {
           opened.add(uri);

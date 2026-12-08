@@ -941,6 +941,63 @@ class AppLocalizationsIt extends AppLocalizations {
       'Tutto ciò che scade entro i giorni della vetrina';
 
   @override
+  String get settingsNotificationsDenied =>
+      'Le notifiche di Comelo sono spente nelle impostazioni del telefono.';
+
+  @override
+  String get settingsOpenSystemSettings => 'Apri le impostazioni del telefono';
+
+  @override
+  String get notificationChannelName => 'Promemoria delle scadenze';
+
+  @override
+  String notificationExpired(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count scaduti',
+      one: '1 scaduto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notificationToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count oggi',
+      one: '1 oggi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notificationTomorrow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count domani',
+      one: '1 domani',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notificationLater(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nei prossimi $days giorni',
+      one: '1 nei prossimi $days giorni',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationSeparator => ', ';
+
+  @override
   String get householdsYours => 'Le tue case';
 
   @override

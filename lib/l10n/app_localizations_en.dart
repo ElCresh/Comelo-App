@@ -910,6 +910,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsScopeThreshold => 'Everything within the showcase days';
 
   @override
+  String get settingsNotificationsDenied =>
+      'Notifications are turned off for Comelo in the settings of the phone.';
+
+  @override
+  String get settingsOpenSystemSettings => 'Open the phone settings';
+
+  @override
+  String get notificationChannelName => 'Expiry reminders';
+
+  @override
+  String notificationExpired(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expired',
+      one: '1 expired',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notificationToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count today',
+      one: '1 today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notificationTomorrow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tomorrow',
+      one: '1 tomorrow',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notificationLater(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count in the next $days days',
+      one: '1 in the next $days days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notificationSeparator => ', ';
+
+  @override
   String get householdsYours => 'Your households';
 
   @override

@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fake_notifications.dart';
 import 'fake_session.dart';
 
 const pantryHome = 'aaaaaaaa-0000-4000-8000-000000000001';
@@ -125,10 +126,13 @@ Future<void> settle(WidgetTester tester) async {
 /// drawn in the light of [brightness]; with [wholeApp] the whole app is
 /// started instead, following the device and the [settings] of the account.
 /// [home] replaces the home screen when the whole app is not started; [api]
-/// replaces the account calls; [households] the households stored.
+/// replaces the account calls; [households] the households stored. The
+/// notifications of the system are [notifications], by default ones that
+/// are allowed and only recorded.
 class PantryApp {
   late AppDatabase db;
   late PantryStore store;
+  late FakeNotificationPlatform notifications;
 
   Future<void> start(
     WidgetTester tester,
@@ -144,7 +148,9 @@ class PantryApp {
     Widget home = const HomeScreen(),
     AccountApi? api,
     List<HouseholdInfo>? households,
+    FakeNotificationPlatform? notifications,
   }) async {
+    this.notifications = notifications ?? FakeNotificationPlatform();
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -176,6 +182,7 @@ class PantryApp {
           ),
           tokenStoreProvider.overrideWithValue(tokens),
           clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 7, 10)),
+          notificationPlatformProvider.overrideWithValue(this.notifications),
           ...overrides,
         ],
         child: wholeApp

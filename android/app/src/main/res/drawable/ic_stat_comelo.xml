@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small icon of the notifications: the logo (a note pinned up, with a C)
+     as a white silhouette; the system tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- The note. -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:pathData="M14,14 H50 A3,3 0 0 1 53,17 V51 A3,3 0 0 1 50,54 H14 A3,3 0 0 1 11,51 V17 A3,3 0 0 1 14,14 Z" />
+    <!-- The C. -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:pathData="M42,25 Q34,17 25,23 Q17,30 20,41 Q24,51 35,49 Q40,48 43,44" />
+    <!-- The pin. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M26,12 A6,6 0 1 0 38,12 A6,6 0 1 0 26,12 Z" />
+</vector>

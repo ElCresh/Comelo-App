@@ -16,6 +16,7 @@ import 'api/product_lookup_api.dart';
 import 'config/server.dart';
 import 'data/database.dart';
 import 'data/pantry_store.dart';
+import 'notifications/notification_scheduler.dart';
 import 'sync/engine/sync_api.dart';
 import 'sync/engine/sync_engine.dart';
 import 'sync/engine/sync_scheduler.dart';
@@ -224,3 +225,19 @@ final openUrlProvider = Provider<UrlOpener>(
   (ref) =>
       (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
 );
+
+/// The notifications of the system; replaced in tests.
+final notificationPlatformProvider = Provider<NotificationPlatform>(
+  (ref) => PluginNotificationPlatform(),
+);
+
+/// Schedules the morning notifications from what is on the device.
+final notificationSchedulerProvider = Provider<NotificationScheduler>((ref) {
+  final scheduler = NotificationScheduler(
+    platform: ref.watch(notificationPlatformProvider),
+    inputs: () => readNotificationInputs(ref),
+    clock: ref.watch(clockProvider),
+  );
+  ref.onDispose(scheduler.dispose);
+  return scheduler;
+});

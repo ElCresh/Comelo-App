@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'account/session.dart';
 import 'invite/invite_links.dart';
 import 'l10n/app_localizations.dart';
+import 'notifications/notification_scheduler.dart';
 import 'pantry/pantry_view.dart';
 import 'providers.dart';
 import 'ui/screens/auth/welcome_screen.dart';
@@ -37,6 +38,8 @@ class _ComeloAppState extends ConsumerState<ComeloApp> {
     super.initState();
     // An invitation that came before the app was drawn.
     scheduleMicrotask(_showInvite);
+    // A notification tapped before the app was drawn.
+    scheduleMicrotask(_openTapped);
   }
 
   /// Pushes the page of the waiting invitation, unless it is shown already
@@ -53,6 +56,28 @@ class _ComeloAppState extends ConsumerState<ComeloApp> {
     unawaited(navigator.push(route));
   }
 
+  /// Shows the use soon page of the household of the notification tapped:
+  /// that household becomes the active one and every page on top of the
+  /// pantry is closed. Waits while the stored session is read.
+  Future<void> _openTapped() async {
+    if (!mounted) return;
+    final householdId = ref.read(notificationTapProvider);
+    if (householdId == null) return;
+    final session = ref.read(sessionProvider);
+    if (session is SessionLoading) return;
+    ref.read(notificationTapProvider.notifier).clear();
+    if (session is! SignedInState) return;
+    final households = await ref.read(householdsProvider.future);
+    if (!mounted) return;
+    if (households.any((h) => h.id == householdId)) {
+      await ref.read(activeHouseholdProvider.notifier).choose(householdId);
+      if (!mounted) return;
+    }
+    _navigator.currentState?.popUntil((route) => route.isFirst);
+    // An invitation still waiting stays on top, as after signing in.
+    scheduleMicrotask(_showInvite);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Signing in or out drops the screens pushed on top of the old one; an
@@ -66,7 +91,11 @@ class _ComeloAppState extends ConsumerState<ComeloApp> {
         }
         _navigator.currentState?.popUntil((route) => route.isFirst);
         scheduleMicrotask(_showInvite);
+        scheduleMicrotask(_openTapped);
       }
+    });
+    ref.listen<String?>(notificationTapProvider, (_, householdId) {
+      if (householdId != null) scheduleMicrotask(_openTapped);
     });
     ref.listen<String?>(pendingInviteProvider, (_, token) {
       if (token != null) scheduleMicrotask(_showInvite);

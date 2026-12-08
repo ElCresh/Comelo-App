@@ -1,9 +1,11 @@
 import 'package:comelo/api/api_error.dart';
+import 'package:comelo/notifications/notification_scheduler.dart';
 import 'package:comelo/ui/screens/settings/preferences_section.dart';
 import 'package:comelo/ui/widgets/item_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/fake_notifications.dart';
 import '../../../support/pantry_app.dart';
 import '../../../support/settings_app.dart';
 
@@ -135,6 +137,99 @@ void main() {
     expect(sent.appearance, pantrySettings.appearance);
     expect((await app.storedSettings(tester))!.timezone, 'Asia/Tokyo');
   });
+
+  final enabled = pantrySettings.copyWith(notificationsEnabled: true);
+
+  settingsTest('turning the notifications on asks for the permission', (
+    tester,
+    app,
+  ) async {
+    await app.start(tester, const PreferencesSection());
+    final l10n = await l10nFor(const Locale('en'));
+
+    await tapVisible(tester, find.text(l10n.settingsDailyNotification));
+
+    expect(app.app.notifications.calls, contains('requestPermission'));
+    final asked = await tester.runAsync(
+      () => app.app.store.preference(notificationPermissionAskedKey),
+    );
+    expect(asked, isNotNull);
+  });
+
+  settingsTest('turning them off does not ask', (tester, app) async {
+    await app.start(tester, const PreferencesSection(), settings: enabled);
+    final l10n = await l10nFor(const Locale('en'));
+
+    await tapVisible(tester, find.text(l10n.settingsDailyNotification));
+
+    expect(app.app.notifications.calls, isNot(contains('requestPermission')));
+  });
+
+  settingsTest('a refused permission is told, with the way to the settings '
+      'of the system', (tester, app) async {
+    await app.start(
+      tester,
+      const PreferencesSection(),
+      settings: enabled,
+      notifications: FakeNotificationPlatform(allowed: false),
+    );
+    final l10n = await l10nFor(const Locale('en'));
+
+    expect(find.text(l10n.settingsNotificationsDenied), findsOneWidget);
+    await tapVisible(tester, find.text(l10n.settingsOpenSystemSettings));
+    expect(app.app.notifications.calls, contains('openSettings'));
+  });
+
+  settingsTest('a permission refused when asked is told at once', (
+    tester,
+    app,
+  ) async {
+    await app.start(
+      tester,
+      const PreferencesSection(),
+      notifications: FakeNotificationPlatform(allowOnRequest: false),
+    );
+    final l10n = await l10nFor(const Locale('en'));
+    expect(find.text(l10n.settingsNotificationsDenied), findsNothing);
+
+    await tapVisible(tester, find.text(l10n.settingsDailyNotification));
+
+    expect(find.text(l10n.settingsNotificationsDenied), findsOneWidget);
+  });
+
+  settingsTest('with the permission, or the notifications off, nothing is '
+      'told', (tester, app) async {
+    await app.start(
+      tester,
+      const PreferencesSection(),
+      notifications: FakeNotificationPlatform(allowed: false),
+    );
+    final l10n = await l10nFor(const Locale('en'));
+    expect(find.text(l10n.settingsNotificationsDenied), findsNothing);
+    expect(find.text(l10n.settingsOpenSystemSettings), findsNothing);
+  });
+
+  for (final locale in const [Locale('en'), Locale('it')]) {
+    for (final brightness in Brightness.values) {
+      settingsTest('the refused permission at text scale 2 in '
+          '${locale.languageCode}, $brightness', (tester, app) async {
+        await app.start(
+          tester,
+          const PreferencesSection(),
+          locale: locale,
+          scale: 2,
+          brightness: brightness,
+          settings: enabled,
+          notifications: FakeNotificationPlatform(allowed: false),
+        );
+        final l10n = await l10nFor(locale);
+        await tester.ensureVisible(find.text(l10n.settingsOpenSystemSettings));
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.settingsNotificationsDenied), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 
   for (final locale in const [Locale('en'), Locale('it')]) {
     for (final brightness in Brightness.values) {

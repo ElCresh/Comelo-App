@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,7 +9,9 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../../account/settings_actions.dart';
 import '../../../data/account_models.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../notifications/notification_scheduler.dart';
 import '../../../pantry/pantry_view.dart';
+import '../../../providers.dart';
 import '../../theme/comelo_theme.dart';
 import '../../widgets/item_sheet.dart';
 import '../../widgets/note_field.dart';
@@ -101,6 +105,15 @@ class _PreferencesSectionState extends ConsumerState<PreferencesSection> {
     }
   }
 
+  /// Turning the notifications on asks the system for the permission
+  /// (Android 13 and later, iOS) at once, before Save.
+  void _toggleNotifications(bool on) {
+    _change((f) => f.copyWith(notificationsEnabled: on));
+    if (on) {
+      unawaited(ref.read(notificationPermissionProvider.notifier).request());
+    }
+  }
+
   Future<void> _pickTimezone() async {
     final zone = await showPaperSheet<String>(
       context,
@@ -144,6 +157,8 @@ class _PreferencesSectionState extends ConsumerState<PreferencesSection> {
         children: [SettingsLead(l10n.settingsNotLoaded)],
       );
     }
+    final denied =
+        ref.watch(notificationPermissionProvider).valueOrNull == false;
     String? error(String field) => fieldError(l10n, _outcome, field);
     final other = otherFieldsError(l10n, _outcome, const {
       'timezone',
@@ -200,9 +215,9 @@ class _PreferencesSectionState extends ConsumerState<PreferencesSection> {
             SettingsSwitch(
               label: l10n.settingsDailyNotification,
               value: form.notificationsEnabled,
-              onChanged: (on) =>
-                  _change((f) => f.copyWith(notificationsEnabled: on)),
+              onChanged: _toggleNotifications,
             ),
+            if (form.notificationsEnabled && denied) const _PermissionDenied(),
             _PickerField(
               label: l10n.settingsNotificationTime,
               value: form.notificationTime,
@@ -237,6 +252,30 @@ class _PreferencesSectionState extends ConsumerState<PreferencesSection> {
         if (other != null) ...[const SizedBox(height: 10), NoteError(other)],
         const SizedBox(height: 10),
         SettingsOutcomeNote(_outcome),
+      ],
+    );
+  }
+}
+
+/// The system does not let the app post notifications: said, with the way
+/// to the notification settings of the app.
+class _PermissionDenied extends ConsumerWidget {
+  const _PermissionDenied();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NoteError(l10n.settingsNotificationsDenied),
+        const SizedBox(height: 8),
+        ComeloRaisedButton(
+          label: l10n.settingsOpenSystemSettings,
+          onPressed: () =>
+              unawaited(ref.read(notificationPlatformProvider).openSettings()),
+        ),
+        const SizedBox(height: 6),
       ],
     );
   }

@@ -7,6 +7,7 @@ import 'package:timezone/data/latest.dart' as tz;
 
 import 'app.dart';
 import 'invite/invite_links.dart';
+import 'notifications/notification_scheduler.dart';
 import 'providers.dart';
 
 void main() {
@@ -17,6 +18,8 @@ void main() {
   unawaited(container.read(sessionProvider.notifier).restore());
   // Early, so the link that opened the app is not missed.
   listenToInviteLinks(container, AppLinks().uriLinkStream);
+  // Also early, for the notification whose tap opened the app.
+  startNotifications(container);
   runApp(
     UncontrolledProviderScope(container: container, child: const ComeloApp()),
   );
