@@ -86,10 +86,13 @@ class NotePad extends StatefulWidget {
 }
 
 /// Whether [item] is found by the text [query] of the search field: its
-/// name holds the query, whatever the case. An empty query finds all.
+/// name or its brand holds the query, whatever the case. An empty query
+/// finds all.
 bool matchesSearch(PantryItem item, String query) {
   final q = query.trim().toLowerCase();
-  return q.isEmpty || item.name.toLowerCase().contains(q);
+  return q.isEmpty ||
+      item.name.toLowerCase().contains(q) ||
+      (item.brand?.toLowerCase().contains(q) ?? false);
 }
 
 const double _titleSize = 17;
@@ -666,8 +669,19 @@ class _PadRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final quantity = item.quantity ?? countLabel(context, item);
-    final name = Text(
-      item.name,
+    // The brand follows the name in the same line, so a long name cuts the
+    // brand first.
+    final name = Text.rich(
+      TextSpan(
+        text: item.name,
+        children: [
+          if (item.brand != null)
+            TextSpan(
+              text: '  ${item.brand}',
+              style: bodyStyle(color: palette.inkMuted, size: 13),
+            ),
+        ],
+      ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: bodyStyle(

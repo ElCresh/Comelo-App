@@ -313,6 +313,53 @@ void main() {
     expect(matches, greaterThanOrEqualTo(3));
   });
 
+  testWidgets('a row shows the brand after the name and search finds it', (
+    tester,
+  ) async {
+    setSurface(tester, const Size(360, 3000));
+    final place = mockPlaces.first.id;
+    final items = [
+      PantryItem(
+        id: 'brand-1',
+        productId: 'p-1',
+        itemIds: const ['brand-1'],
+        name: 'Arrosto di suino',
+        brand: 'Lidl',
+        placeId: place,
+        shape: PackageShape.tray,
+      ),
+      PantryItem(
+        id: 'brand-2',
+        productId: 'p-2',
+        itemIds: const ['brand-2'],
+        name: 'Pane',
+        placeId: place,
+        shape: PackageShape.bag,
+      ),
+    ];
+    await tester.pumpWidget(app(mockPlaces, items));
+    await tester.pumpAndSettle();
+
+    final pad = find.byType(NotePad);
+    expect(
+      find.descendant(of: pad, matching: find.text('Arrosto di suino  Lidl')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: pad, matching: find.text('Pane')),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField), 'lidl');
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: pad, matching: find.text('Arrosto di suino  Lidl')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: pad, matching: find.text('Pane')), findsNothing);
+  });
+
   testWidgets('large text does not overflow', (tester) async {
     setSurface(tester, const Size(360, 780));
     await tester.pumpWidget(app(mockPlaces, mockItems(now), scale: 2.0));

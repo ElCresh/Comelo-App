@@ -116,6 +116,7 @@ PantryItem _pantryItem(
   productId: product?.id ?? item.productId,
   itemIds: List.unmodifiable(itemIds),
   name: _name(product, unnamed),
+  brand: _brand(product),
   placeId: item.placeId,
   shape: _shape(product?.resolvedShape),
   packageDescription: product?.packageDescription,
@@ -129,6 +130,11 @@ String _name(ProductRow? product, String unnamed) {
   final name = product?.name?.trim();
   if (name != null && name.isNotEmpty) return name;
   return product?.barcode ?? unnamed;
+}
+
+String? _brand(ProductRow? product) {
+  final brand = product?.brand?.trim();
+  return brand == null || brand.isEmpty ? null : brand;
 }
 
 final Map<String, PackageShape> _shapes = {

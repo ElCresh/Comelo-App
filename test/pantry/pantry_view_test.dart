@@ -14,12 +14,13 @@ ProductRow product(
   int n,
   String? name, {
   String? barcode,
+  String? brand,
   String shape = 'jar',
 }) => ProductRow(
   id: id(n),
   barcode: barcode,
   name: name,
-  brand: null,
+  brand: brand,
   packageDescription: null,
   shape: null,
   resolvedShape: shape,
@@ -198,6 +199,21 @@ void main() {
         PackageShape.generic,
         PackageShape.carton,
       ]);
+    });
+
+    test('a row carries the brand of the product, if any', () {
+      final view = pantryView(
+        SyncState(
+          places: [place(1, 'Fridge', 0)],
+          products: [
+            product(10, 'Arrosto di suino', brand: ' Lidl '),
+            product(11, 'Pane', brand: '  '),
+          ],
+          items: [item(20), item(21, productId: 11)],
+        ),
+      );
+      final brands = {for (final i in view.items) i.name: i.brand};
+      expect(brands, {'Arrosto di suino': 'Lidl', 'Pane': null});
     });
 
     test('a product without a name is shown by its barcode', () {

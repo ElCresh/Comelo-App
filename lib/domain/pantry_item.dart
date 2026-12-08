@@ -39,6 +39,7 @@ class PantryItem {
     required this.name,
     required this.placeId,
     required this.shape,
+    this.brand,
     this.expiry,
     this.quantity,
     this.packageDescription,
@@ -56,6 +57,10 @@ class PantryItem {
   final List<String> itemIds;
 
   final String name;
+
+  /// The brand of the product, written after the name; null when it has none.
+  final String? brand;
+
   final String placeId;
   final PackageShape shape;
   final ExpiryDate? expiry;

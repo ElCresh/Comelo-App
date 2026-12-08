@@ -474,7 +474,7 @@ void main() {
       });
       expect(ops.single.data['item_id'], matches(_uuid));
       // Back on the pantry, the new packages show at once.
-      expect(find.text('Greek yogurt'), findsWidgets);
+      expect(find.text('Greek yogurt  Fage'), findsWidgets);
     });
 
     SyncState withMultipack() {
