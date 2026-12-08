@@ -31,8 +31,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   bool _busy = false;
 
-  /// The messages of the server, already in the language of the device,
-  /// for the fields on this screen.
+  /// The messages for the fields on this screen the server refused.
   Map<String, String> _fieldErrors = const {};
   String? _error;
 
@@ -77,16 +76,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           break;
         case RegisterInvalid(:final fields):
           _fieldErrors = {
-            for (final MapEntry(:key, :value) in fields.entries)
-              if (_shownFields.contains(key) && value.isNotEmpty)
-                key: value.first,
+            if (fields.contains('name')) 'name': l10n.registerNameInvalid,
+            if (fields.contains('email')) 'email': l10n.registerEmailInvalid,
+            if (fields.contains('password'))
+              'password': l10n.registerPasswordInvalid,
           };
-          // A field this screen does not show: its message stands alone.
-          final others = [
-            for (final MapEntry(:key, :value) in fields.entries)
-              if (!_shownFields.contains(key)) ...value,
-          ];
-          if (others.isNotEmpty) _error = others.join('\n');
+          // A field this screen does not show: a message that stands alone.
+          if (fields.contains('invitation_token')) {
+            _error = l10n.inviteInvalid;
+          } else if (fields.any((f) => !_shownFields.contains(f))) {
+            _error = l10n.registerInvalid;
+          }
         case RegistrationClosed():
           _error = l10n.registrationClosed;
         case RegisterOffline():

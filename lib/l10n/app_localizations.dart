@@ -302,6 +302,30 @@ abstract class AppLocalizations {
   /// **'Enter your details to create an account.'**
   String get registerLead;
 
+  /// No description provided for @registerNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name of up to 255 characters.'**
+  String get registerNameInvalid;
+
+  /// No description provided for @registerEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address not valid or already used by another account.'**
+  String get registerEmailInvalid;
+
+  /// No description provided for @registerPasswordInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Password too weak. Use at least 12 characters, with upper and lower case letters, numbers and symbols, and not one found in a data breach.'**
+  String get registerPasswordInvalid;
+
+  /// No description provided for @registerInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The details could not be accepted. Check them and try again.'**
+  String get registerInvalid;
+
   /// No description provided for @nameLabel.
   ///
   /// In en, this message translates to:

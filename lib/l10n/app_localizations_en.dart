@@ -120,6 +120,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerLead => 'Enter your details to create an account.';
 
   @override
+  String get registerNameInvalid => 'Enter a name of up to 255 characters.';
+
+  @override
+  String get registerEmailInvalid =>
+      'Email address not valid or already used by another account.';
+
+  @override
+  String get registerPasswordInvalid =>
+      'Password too weak. Use at least 12 characters, with upper and lower case letters, numbers and symbols, and not one found in a data breach.';
+
+  @override
+  String get registerInvalid =>
+      'The details could not be accepted. Check them and try again.';
+
+  @override
   String get nameLabel => 'Name';
 
   @override

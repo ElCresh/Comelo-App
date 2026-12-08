@@ -700,7 +700,7 @@ void main() {
       );
 
       expect(outcome, isA<RegisterInvalid>());
-      expect((outcome as RegisterInvalid).fields, fields);
+      expect((outcome as RegisterInvalid).fields, {'email', 'password'});
       expect(await tokens.read(), isNull);
     });
 

@@ -80,11 +80,12 @@ final class RegistrationClosed extends RegisterOutcome {
   const RegistrationClosed();
 }
 
-/// [fields] holds the messages of the server for each field.
+/// The server refused these [fields] (by name; its texts are not kept, as
+/// they are not in the language of the app).
 final class RegisterInvalid extends RegisterOutcome {
   const RegisterInvalid(this.fields);
 
-  final Map<String, List<String>> fields;
+  final Set<String> fields;
 }
 
 /// The server could not be reached or failed.
@@ -286,7 +287,7 @@ class SessionController extends Notifier<SessionState> {
         invitationToken: invitationToken,
       );
     } on ValidationFailure catch (e) {
-      return RegisterInvalid(e.fields);
+      return RegisterInvalid(e.fields.keys.toSet());
     } on ServerFailure catch (e) {
       if (e.status == 403 && e.code == 'registration_closed') {
         return const RegistrationClosed();

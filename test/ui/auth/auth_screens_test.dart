@@ -47,6 +47,7 @@ void main() {
     Object? instance = _open,
     Locale locale = const Locale('it'),
     double scale = 1,
+    bool evening = false,
     UrlOpener? opener,
   }) async {
     phone(tester);
@@ -71,7 +72,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          theme: comeloTheme(),
+          theme: comeloTheme(evening ? Brightness.dark : Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           locale: locale,
@@ -493,46 +494,84 @@ void main() {
       ]);
     });
 
-    testWidgets('the error of the server goes under its field', (tester) async {
-      session.onRegister = (_) async => const RegisterInvalid({
-        'email': ['Questo indirizzo è già registrato.'],
-      });
+    testWidgets('the error of a field goes under it, in the app language', (
+      tester,
+    ) async {
+      session.onRegister = (_) async =>
+          const RegisterInvalid({'email', 'password'});
       await show(tester, const RegisterScreen());
       await fill(tester);
       await tester.tap(button('Crea account'));
       await tester.pumpAndSettle();
 
+      final l10n = await AppLocalizations.delegate.load(const Locale('it'));
       expect(
         find.descendant(
           of: field('Indirizzo email'),
-          matching: find.text('Questo indirizzo è già registrato.'),
+          matching: find.text(l10n.registerEmailInvalid),
         ),
         findsOneWidget,
       );
+      expect(
+        find.descendant(
+          of: field('Password'),
+          matching: find.text(l10n.registerPasswordInvalid),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: field('Nome'),
+          matching: find.text(l10n.registerNameInvalid),
+        ),
+        findsNothing,
+      );
     });
 
-    testWidgets('the error of an unknown field is shown on its own', (
-      tester,
-    ) async {
-      session.onRegister = (_) async => const RegisterInvalid({
-        'device_name': ['Il nome del dispositivo è troppo lungo.'],
-      });
+    testWidgets('a name refused is told in the app language', (tester) async {
+      session.onRegister = (_) async => const RegisterInvalid({'name'});
       await show(tester, const RegisterScreen());
       await fill(tester);
       await tester.tap(button('Crea account'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Il nome del dispositivo è troppo lungo.'),
-        findsOneWidget,
-      );
+      final l10n = await AppLocalizations.delegate.load(const Locale('it'));
+      expect(find.text(l10n.registerNameInvalid), findsOneWidget);
+    });
+
+    testWidgets('a field this screen does not show: a generic message', (
+      tester,
+    ) async {
+      session.onRegister = (_) async => const RegisterInvalid({'device_name'});
+      await show(tester, const RegisterScreen());
+      await fill(tester);
+      await tester.tap(button('Crea account'));
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('it'));
+      expect(find.text(l10n.registerInvalid), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(NoteField),
-          matching: find.text('Il nome del dispositivo è troppo lungo.'),
+          matching: find.text(l10n.registerInvalid),
         ),
         findsNothing,
       );
+    });
+
+    testWidgets('an invitation refused says so, not the generic message', (
+      tester,
+    ) async {
+      session.onRegister = (_) async =>
+          const RegisterInvalid({'invitation_token'});
+      await show(tester, const RegisterScreen(invitationToken: 'abc'));
+      await fill(tester);
+      await tester.tap(button('Crea account'));
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('it'));
+      expect(find.text(l10n.inviteInvalid), findsOneWidget);
+      expect(find.text(l10n.registerInvalid), findsNothing);
     });
 
     testWidgets('registration closed', (tester) async {
@@ -601,23 +640,51 @@ void main() {
       'register': const RegisterScreen(),
     };
     for (final locale in const [Locale('en'), Locale('it')]) {
-      for (final MapEntry(key: name, value: screen) in screens.entries) {
-        testWidgets('$name at 2x in ${locale.languageCode} does not overflow', (
-          tester,
-        ) async {
-          session.onSignIn = (_) async => const InvalidCredentials();
-          await show(tester, screen, locale: locale, scale: 2);
-          expect(tester.takeException(), isNull);
-
-          // Errors under the fields make the note longer still.
-          final submit = find.byType(ComeloRaisedButton).first;
-          if (screen is SignInScreen) {
-            await tester.ensureVisible(submit);
-            await tester.tap(submit);
-            await tester.pumpAndSettle();
+      for (final evening in const [false, true]) {
+        for (final MapEntry(key: name, value: screen) in screens.entries) {
+          testWidgets('$name at 2x in ${locale.languageCode}, '
+              '${evening ? 'evening' : 'day'} does not overflow', (
+            tester,
+          ) async {
+            session.onSignIn = (_) async => const InvalidCredentials();
+            session.onRegister = (_) async =>
+                const RegisterInvalid({'name', 'email', 'password'});
+            await show(
+              tester,
+              screen,
+              locale: locale,
+              scale: 2,
+              evening: evening,
+            );
             expect(tester.takeException(), isNull);
-          }
-        });
+
+            // Errors under the fields make the note longer still.
+            final submit = find.byType(ComeloRaisedButton).first;
+            if (screen is SignInScreen) {
+              await tester.ensureVisible(submit);
+              await tester.tap(submit);
+              await tester.pumpAndSettle();
+              expect(tester.takeException(), isNull);
+            }
+            if (screen is RegisterScreen) {
+              for (final label in [
+                locale.languageCode == 'it' ? 'Nome' : 'Name',
+                locale.languageCode == 'it'
+                    ? 'Indirizzo email'
+                    : 'Email address',
+                'Password',
+              ]) {
+                await tester.enterText(input(label), 'x');
+              }
+              final create = find.byType(ComeloRaisedButton).first;
+              await tester.ensureVisible(create);
+              await tester.tap(create);
+              await tester.pumpAndSettle();
+              expect(session.registerCalls, isNotEmpty);
+              expect(tester.takeException(), isNull);
+            }
+          });
+        }
       }
     }
   });
