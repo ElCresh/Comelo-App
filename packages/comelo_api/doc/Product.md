@@ -17,6 +17,7 @@ Name | Type | Description | Notes
 **resolvedShape** | [**Shape**](Shape.md) | Computed by the server, never stored: `shape` if not null; otherwise the shape derived from Open Food Facts (the first mapped `packagings[].shape`, then `categories_tags` from the most specific, with `data/packaging-shapes.json`); otherwise `generic`.  | 
 **typicalShelfLifeDays** | **int** | Usual shelf life of loose food, used to propose an expiry date. | 
 **openedShelfLifeDays** | **int** | Days the product keeps once opened, as last used. | 
+**unitsPerPackage** | **int** | Pieces in one package of a multipack (\"4 x 125 g\" has 4). Null means not decided and behaves like 1. Changing it never changes existing items; it applies to later additions and to `item.split`.  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

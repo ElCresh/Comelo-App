@@ -128,6 +128,8 @@ Class | Method | HTTP request | Description
  - [ItemOpenData](doc/ItemOpenData.md)
  - [ItemOpenOperation](doc/ItemOpenOperation.md)
  - [ItemRemoveOperation](doc/ItemRemoveOperation.md)
+ - [ItemSplitData](doc/ItemSplitData.md)
+ - [ItemSplitOperation](doc/ItemSplitOperation.md)
  - [ItemUpdateData](doc/ItemUpdateData.md)
  - [ItemUpdateOperation](doc/ItemUpdateOperation.md)
  - [Member](doc/Member.md)

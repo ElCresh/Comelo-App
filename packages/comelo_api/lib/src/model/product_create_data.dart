@@ -20,6 +20,7 @@ part 'product_create_data.g.dart';
 /// * [shape] 
 /// * [typicalShelfLifeDays] 
 /// * [openedShelfLifeDays] 
+/// * [unitsPerPackage] - Pieces per package; optional, so older clients that omit it leave it unchanged.
 @BuiltValue()
 abstract class ProductCreateData implements Built<ProductCreateData, ProductCreateDataBuilder> {
   @BuiltValueField(wireName: r'product_id')
@@ -47,6 +48,10 @@ abstract class ProductCreateData implements Built<ProductCreateData, ProductCrea
 
   @BuiltValueField(wireName: r'opened_shelf_life_days')
   int? get openedShelfLifeDays;
+
+  /// Pieces per package; optional, so older clients that omit it leave it unchanged.
+  @BuiltValueField(wireName: r'units_per_package')
+  int? get unitsPerPackage;
 
   ProductCreateData._();
 
@@ -122,6 +127,13 @@ class _$ProductCreateDataSerializer implements PrimitiveSerializer<ProductCreate
       yield r'opened_shelf_life_days';
       yield serializers.serialize(
         object.openedShelfLifeDays,
+        specifiedType: const FullType.nullable(int),
+      );
+    }
+    if (object.unitsPerPackage != null) {
+      yield r'units_per_package';
+      yield serializers.serialize(
+        object.unitsPerPackage,
         specifiedType: const FullType.nullable(int),
       );
     }
@@ -210,6 +222,14 @@ class _$ProductCreateDataSerializer implements PrimitiveSerializer<ProductCreate
           ) as int?;
           if (valueDes == null) continue;
           result.openedShelfLifeDays = valueDes;
+          break;
+        case r'units_per_package':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
+          if (valueDes == null) continue;
+          result.unitsPerPackage = valueDes;
           break;
         default:
           unhandled.add(key);

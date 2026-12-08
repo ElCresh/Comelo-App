@@ -31,6 +31,8 @@ doc/ItemMoveOperation.md
 doc/ItemOpenData.md
 doc/ItemOpenOperation.md
 doc/ItemRemoveOperation.md
+doc/ItemSplitData.md
+doc/ItemSplitOperation.md
 doc/ItemUpdateData.md
 doc/ItemUpdateOperation.md
 doc/Member.md
@@ -115,6 +117,8 @@ lib/src/model/item_move_operation.dart
 lib/src/model/item_open_data.dart
 lib/src/model/item_open_operation.dart
 lib/src/model/item_remove_operation.dart
+lib/src/model/item_split_data.dart
+lib/src/model/item_split_operation.dart
 lib/src/model/item_update_data.dart
 lib/src/model/item_update_operation.dart
 lib/src/model/member.dart

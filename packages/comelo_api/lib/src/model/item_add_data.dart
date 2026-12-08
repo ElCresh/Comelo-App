@@ -9,7 +9,7 @@ import 'package:built_value/serializer.dart';
 
 part 'item_add_data.g.dart';
 
-/// If the item exists (and is not opened: `item_opened`), `count` is added and a closed item is reopened; the other fields of `data` are ignored. Otherwise the item is created (`unknown_product`, `unknown_place`, `id_conflict`); a deleted place is restored (`place_restored`). With `expiry_month_only`, `expiry_date` is stored as the first day of its month. 
+/// If the item exists (and is not opened: `item_opened`), `count` is added and a closed item is reopened; the other fields of `data` are ignored. Otherwise the item is created (`unknown_product`, `unknown_place`, `id_conflict`); a deleted place is restored (`place_restored`). With `expiry_month_only`, `expiry_date` is stored as the first day of its month. Without `counts_pieces` the item counts packages. 
 ///
 /// Properties:
 /// * [itemId] 
@@ -18,6 +18,7 @@ part 'item_add_data.g.dart';
 /// * [count] 
 /// * [expiryDate] 
 /// * [expiryMonthOnly] 
+/// * [countsPieces] - Used only when the item is created: `count` is then a number of pieces, not of packages. Ignored for an existing item, which keeps its own value. 
 @BuiltValue()
 abstract class ItemAddData implements Built<ItemAddData, ItemAddDataBuilder> {
   @BuiltValueField(wireName: r'item_id')
@@ -38,13 +39,18 @@ abstract class ItemAddData implements Built<ItemAddData, ItemAddDataBuilder> {
   @BuiltValueField(wireName: r'expiry_month_only')
   bool? get expiryMonthOnly;
 
+  /// Used only when the item is created: `count` is then a number of pieces, not of packages. Ignored for an existing item, which keeps its own value. 
+  @BuiltValueField(wireName: r'counts_pieces')
+  bool? get countsPieces;
+
   ItemAddData._();
 
   factory ItemAddData([void updates(ItemAddDataBuilder b)]) = _$ItemAddData;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ItemAddDataBuilder b) => b
-      ..expiryMonthOnly = false;
+      ..expiryMonthOnly = false
+      ..countsPieces = false;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ItemAddData> get serializer => _$ItemAddDataSerializer();
@@ -93,6 +99,13 @@ class _$ItemAddDataSerializer implements PrimitiveSerializer<ItemAddData> {
       yield r'expiry_month_only';
       yield serializers.serialize(
         object.expiryMonthOnly,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.countsPieces != null) {
+      yield r'counts_pieces';
+      yield serializers.serialize(
+        object.countsPieces,
         specifiedType: const FullType(bool),
       );
     }
@@ -162,6 +175,14 @@ class _$ItemAddDataSerializer implements PrimitiveSerializer<ItemAddData> {
           ) as bool?;
           if (valueDes == null) continue;
           result.expiryMonthOnly = valueDes;
+          break;
+        case r'counts_pieces':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.countsPieces = valueDes;
           break;
         default:
           unhandled.add(key);

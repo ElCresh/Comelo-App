@@ -16,6 +16,7 @@ Name | Type | Description | Notes
 **shape** | [**Shape**](Shape.md) |  | [optional] 
 **typicalShelfLifeDays** | **int** |  | [optional] 
 **openedShelfLifeDays** | **int** |  | [optional] 
+**unitsPerPackage** | **int** | Pieces per package; optional, so older clients that omit it leave it unchanged. | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

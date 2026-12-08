@@ -37,6 +37,8 @@ import 'package:comelo_api/src/model/item_move_operation.dart';
 import 'package:comelo_api/src/model/item_open_data.dart';
 import 'package:comelo_api/src/model/item_open_operation.dart';
 import 'package:comelo_api/src/model/item_remove_operation.dart';
+import 'package:comelo_api/src/model/item_split_data.dart';
+import 'package:comelo_api/src/model/item_split_operation.dart';
 import 'package:comelo_api/src/model/item_update_data.dart';
 import 'package:comelo_api/src/model/item_update_operation.dart';
 import 'package:comelo_api/src/model/member.dart';
@@ -103,6 +105,8 @@ part 'serializers.g.dart';
   ItemOpenData,
   ItemOpenOperation,
   ItemRemoveOperation,
+  ItemSplitData,
+  ItemSplitOperation,
   ItemUpdateData,
   ItemUpdateOperation,
   Member,

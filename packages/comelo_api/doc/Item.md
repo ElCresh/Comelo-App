@@ -17,6 +17,7 @@ Name | Type | Description | Notes
 **openedOn** | [**Date**](Date.md) | Not null for an opened item. | 
 **openedShelfLifeDays** | **int** | Only for opened items. | 
 **closed** | **bool** | True when `count` is 0. | 
+**countsPieces** | **bool** | False when `count` counts packages, true when it counts pieces of a multipack (see `item.split`). Set when the item is created and never changed; items with a different value are never identical.  | 
 **createdAt** | [**DateTime**](DateTime.md) | When the server received the operation that created the item; unchanged when the item is reopened. | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

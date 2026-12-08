@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:comelo/domain/pantry_item.dart';
 import 'package:comelo/domain/place.dart';
 import 'package:comelo/sync/rules/operation_validators.dart';
+import 'package:comelo_api/comelo_api.dart' show OperationReason;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
@@ -32,6 +33,20 @@ void main() {
 
   test('PlaceType has the values of the contract, in order', () {
     expect([for (final t in PlaceType.values) t.name], enumOf('PlaceType'));
+  });
+
+  test('ItemSplitData limits match the contract', () {
+    final properties = schema('ItemSplitData')['properties']! as Map;
+    final units = properties['units_per_package']! as Map;
+    expect(units['type'], 'integer');
+    expect(units['minimum'], 2);
+    expect(units['maximum'], 99);
+    expect(schema('ItemSplitData')['required'], contains('new_item_id'));
+  });
+
+  test('already_split is a reason of the contract and of the client', () {
+    expect(enumOf('OperationReason'), contains('already_split'));
+    expect(OperationReason.alreadySplit.name, 'alreadySplit');
   });
 
   test('the package shapes are the Shape of the contract, in order', () {

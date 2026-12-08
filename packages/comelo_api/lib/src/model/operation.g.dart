@@ -28,6 +28,8 @@ const OperationTypeEnum _$operationTypeEnum_itemPeriodOpen =
     const OperationTypeEnum._('itemPeriodOpen');
 const OperationTypeEnum _$operationTypeEnum_itemPeriodMove =
     const OperationTypeEnum._('itemPeriodMove');
+const OperationTypeEnum _$operationTypeEnum_itemPeriodSplit =
+    const OperationTypeEnum._('itemPeriodSplit');
 const OperationTypeEnum _$operationTypeEnum_itemPeriodUpdate =
     const OperationTypeEnum._('itemPeriodUpdate');
 const OperationTypeEnum _$operationTypeEnum_unknownDefaultOpenApi =
@@ -57,6 +59,8 @@ OperationTypeEnum _$operationTypeEnumValueOf(String name) {
       return _$operationTypeEnum_itemPeriodOpen;
     case 'itemPeriodMove':
       return _$operationTypeEnum_itemPeriodMove;
+    case 'itemPeriodSplit':
+      return _$operationTypeEnum_itemPeriodSplit;
     case 'itemPeriodUpdate':
       return _$operationTypeEnum_itemPeriodUpdate;
     case 'unknownDefaultOpenApi':
@@ -79,6 +83,7 @@ final BuiltSet<OperationTypeEnum> _$operationTypeEnumValues =
   _$operationTypeEnum_itemPeriodRemove,
   _$operationTypeEnum_itemPeriodOpen,
   _$operationTypeEnum_itemPeriodMove,
+  _$operationTypeEnum_itemPeriodSplit,
   _$operationTypeEnum_itemPeriodUpdate,
   _$operationTypeEnum_unknownDefaultOpenApi,
 ]);
@@ -100,6 +105,7 @@ class _$OperationTypeEnumSerializer
     'itemPeriodRemove': 'item.remove',
     'itemPeriodOpen': 'item.open',
     'itemPeriodMove': 'item.move',
+    'itemPeriodSplit': 'item.split',
     'itemPeriodUpdate': 'item.update',
     'unknownDefaultOpenApi': 'unknown_default_open_api',
   };
@@ -115,6 +121,7 @@ class _$OperationTypeEnumSerializer
     'item.remove': 'itemPeriodRemove',
     'item.open': 'itemPeriodOpen',
     'item.move': 'itemPeriodMove',
+    'item.split': 'itemPeriodSplit',
     'item.update': 'itemPeriodUpdate',
     'unknown_default_open_api': 'unknownDefaultOpenApi',
   };

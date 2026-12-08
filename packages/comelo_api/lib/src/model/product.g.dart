@@ -25,6 +25,8 @@ class _$Product extends Product {
   final int? typicalShelfLifeDays;
   @override
   final int? openedShelfLifeDays;
+  @override
+  final int? unitsPerPackage;
 
   factory _$Product([void Function(ProductBuilder)? updates]) =>
       (ProductBuilder()..update(updates))._build();
@@ -38,7 +40,8 @@ class _$Product extends Product {
       this.shape,
       required this.resolvedShape,
       this.typicalShelfLifeDays,
-      this.openedShelfLifeDays})
+      this.openedShelfLifeDays,
+      this.unitsPerPackage})
       : super._();
   @override
   Product rebuild(void Function(ProductBuilder) updates) =>
@@ -59,7 +62,8 @@ class _$Product extends Product {
         shape == other.shape &&
         resolvedShape == other.resolvedShape &&
         typicalShelfLifeDays == other.typicalShelfLifeDays &&
-        openedShelfLifeDays == other.openedShelfLifeDays;
+        openedShelfLifeDays == other.openedShelfLifeDays &&
+        unitsPerPackage == other.unitsPerPackage;
   }
 
   @override
@@ -74,6 +78,7 @@ class _$Product extends Product {
     _$hash = $jc(_$hash, resolvedShape.hashCode);
     _$hash = $jc(_$hash, typicalShelfLifeDays.hashCode);
     _$hash = $jc(_$hash, openedShelfLifeDays.hashCode);
+    _$hash = $jc(_$hash, unitsPerPackage.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -89,7 +94,8 @@ class _$Product extends Product {
           ..add('shape', shape)
           ..add('resolvedShape', resolvedShape)
           ..add('typicalShelfLifeDays', typicalShelfLifeDays)
-          ..add('openedShelfLifeDays', openedShelfLifeDays))
+          ..add('openedShelfLifeDays', openedShelfLifeDays)
+          ..add('unitsPerPackage', unitsPerPackage))
         .toString();
   }
 }
@@ -137,6 +143,11 @@ class ProductBuilder implements Builder<Product, ProductBuilder> {
   set openedShelfLifeDays(int? openedShelfLifeDays) =>
       _$this._openedShelfLifeDays = openedShelfLifeDays;
 
+  int? _unitsPerPackage;
+  int? get unitsPerPackage => _$this._unitsPerPackage;
+  set unitsPerPackage(int? unitsPerPackage) =>
+      _$this._unitsPerPackage = unitsPerPackage;
+
   ProductBuilder() {
     Product._defaults(this);
   }
@@ -153,6 +164,7 @@ class ProductBuilder implements Builder<Product, ProductBuilder> {
       _resolvedShape = $v.resolvedShape;
       _typicalShelfLifeDays = $v.typicalShelfLifeDays;
       _openedShelfLifeDays = $v.openedShelfLifeDays;
+      _unitsPerPackage = $v.unitsPerPackage;
       _$v = null;
     }
     return this;
@@ -184,6 +196,7 @@ class ProductBuilder implements Builder<Product, ProductBuilder> {
               resolvedShape, r'Product', 'resolvedShape'),
           typicalShelfLifeDays: typicalShelfLifeDays,
           openedShelfLifeDays: openedShelfLifeDays,
+          unitsPerPackage: unitsPerPackage,
         );
     replace(_$result);
     return _$result;

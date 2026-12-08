@@ -9,7 +9,7 @@ import 'package:built_value/serializer.dart';
 
 part 'item_open_data.g.dart';
 
-/// Takes one package from the item into a new opened item `new_item_id` with `count` 1 and the same product, place and expiry. If the item is closed, the package comes from its oldest identical item (by `created_at`, then `id`); `item_closed` (no opened item is created) only if there is none. `already_opened`, `id_conflict`. Without `opened_shelf_life_days` the product's last used value applies; with it, it also becomes the product's last used value. 
+/// Takes one package from the item into a new opened item `new_item_id` with `count` 1 and the same product, place, expiry and `counts_pieces`. If the item is closed, the package comes from its oldest identical item (by `created_at`, then `id`); `item_closed` (no opened item is created) only if there is none. `already_opened`, `id_conflict`. Without `opened_shelf_life_days` the product's last used value applies; with it, it also becomes the product's last used value. 
 ///
 /// Properties:
 /// * [itemId] 

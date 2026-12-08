@@ -8,7 +8,7 @@ import 'package:built_value/serializer.dart';
 
 part 'item_count_data.g.dart';
 
-/// Data of `item.consume`, `item.discard` and `item.remove`. Removes `count` packages from the item and, if it is closed or has fewer, the rest from its identical items (same product, place and expiry, not opened, not closed), oldest first by `created_at` then `id`. `applied` when all were taken; `reduced` `insufficient_count` only if the whole group had fewer; `item_closed` if the item is closed and has no identical items left. An item that reaches zero is closed. 
+/// Data of `item.consume`, `item.discard` and `item.remove`. Removes `count` packages from the item and, if it is closed or has fewer, the rest from its identical items (same product, place, expiry and `counts_pieces`, not opened, not closed), oldest first by `created_at` then `id`. `applied` when all were taken; `reduced` `insufficient_count` only if the whole group had fewer; `item_closed` if the item is closed and has no identical items left. An item that reaches zero is closed. 
 ///
 /// Properties:
 /// * [itemId] 

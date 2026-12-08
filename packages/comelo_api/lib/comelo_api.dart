@@ -43,6 +43,8 @@ export 'package:comelo_api/src/model/item_move_operation.dart';
 export 'package:comelo_api/src/model/item_open_data.dart';
 export 'package:comelo_api/src/model/item_open_operation.dart';
 export 'package:comelo_api/src/model/item_remove_operation.dart';
+export 'package:comelo_api/src/model/item_split_data.dart';
+export 'package:comelo_api/src/model/item_split_operation.dart';
 export 'package:comelo_api/src/model/item_update_data.dart';
 export 'package:comelo_api/src/model/item_update_operation.dart';
 export 'package:comelo_api/src/model/member.dart';

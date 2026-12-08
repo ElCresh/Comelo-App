@@ -26,6 +26,8 @@ class _$Item extends Item {
   @override
   final bool closed;
   @override
+  final bool countsPieces;
+  @override
   final DateTime createdAt;
 
   factory _$Item([void Function(ItemBuilder)? updates]) =>
@@ -41,6 +43,7 @@ class _$Item extends Item {
       this.openedOn,
       this.openedShelfLifeDays,
       required this.closed,
+      required this.countsPieces,
       required this.createdAt})
       : super._();
   @override
@@ -63,6 +66,7 @@ class _$Item extends Item {
         openedOn == other.openedOn &&
         openedShelfLifeDays == other.openedShelfLifeDays &&
         closed == other.closed &&
+        countsPieces == other.countsPieces &&
         createdAt == other.createdAt;
   }
 
@@ -78,6 +82,7 @@ class _$Item extends Item {
     _$hash = $jc(_$hash, openedOn.hashCode);
     _$hash = $jc(_$hash, openedShelfLifeDays.hashCode);
     _$hash = $jc(_$hash, closed.hashCode);
+    _$hash = $jc(_$hash, countsPieces.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -95,6 +100,7 @@ class _$Item extends Item {
           ..add('openedOn', openedOn)
           ..add('openedShelfLifeDays', openedShelfLifeDays)
           ..add('closed', closed)
+          ..add('countsPieces', countsPieces)
           ..add('createdAt', createdAt))
         .toString();
   }
@@ -141,6 +147,10 @@ class ItemBuilder implements Builder<Item, ItemBuilder> {
   bool? get closed => _$this._closed;
   set closed(bool? closed) => _$this._closed = closed;
 
+  bool? _countsPieces;
+  bool? get countsPieces => _$this._countsPieces;
+  set countsPieces(bool? countsPieces) => _$this._countsPieces = countsPieces;
+
   DateTime? _createdAt;
   DateTime? get createdAt => _$this._createdAt;
   set createdAt(DateTime? createdAt) => _$this._createdAt = createdAt;
@@ -161,6 +171,7 @@ class ItemBuilder implements Builder<Item, ItemBuilder> {
       _openedOn = $v.openedOn;
       _openedShelfLifeDays = $v.openedShelfLifeDays;
       _closed = $v.closed;
+      _countsPieces = $v.countsPieces;
       _createdAt = $v.createdAt;
       _$v = null;
     }
@@ -196,6 +207,8 @@ class ItemBuilder implements Builder<Item, ItemBuilder> {
           openedShelfLifeDays: openedShelfLifeDays,
           closed:
               BuiltValueNullFieldError.checkNotNull(closed, r'Item', 'closed'),
+          countsPieces: BuiltValueNullFieldError.checkNotNull(
+              countsPieces, r'Item', 'countsPieces'),
           createdAt: BuiltValueNullFieldError.checkNotNull(
               createdAt, r'Item', 'createdAt'),
         );

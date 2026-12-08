@@ -19,6 +19,7 @@ const OperationReason _$itemClosed = const OperationReason._('itemClosed');
 const OperationReason _$itemOpened = const OperationReason._('itemOpened');
 const OperationReason _$alreadyOpened =
     const OperationReason._('alreadyOpened');
+const OperationReason _$alreadySplit = const OperationReason._('alreadySplit');
 const OperationReason _$notOpened = const OperationReason._('notOpened');
 const OperationReason _$openedOnRequired =
     const OperationReason._('openedOnRequired');
@@ -58,6 +59,8 @@ OperationReason _$valueOf(String name) {
       return _$itemOpened;
     case 'alreadyOpened':
       return _$alreadyOpened;
+    case 'alreadySplit':
+      return _$alreadySplit;
     case 'notOpened':
       return _$notOpened;
     case 'openedOnRequired':
@@ -98,6 +101,7 @@ final BuiltSet<OperationReason> _$values =
   _$itemClosed,
   _$itemOpened,
   _$alreadyOpened,
+  _$alreadySplit,
   _$notOpened,
   _$openedOnRequired,
   _$samePlace,
@@ -123,6 +127,7 @@ class _$OperationReasonMeta {
   OperationReason get itemClosed => _$itemClosed;
   OperationReason get itemOpened => _$itemOpened;
   OperationReason get alreadyOpened => _$alreadyOpened;
+  OperationReason get alreadySplit => _$alreadySplit;
   OperationReason get notOpened => _$notOpened;
   OperationReason get openedOnRequired => _$openedOnRequired;
   OperationReason get samePlace => _$samePlace;
@@ -159,6 +164,7 @@ class _$OperationReasonSerializer
     'itemClosed': 'item_closed',
     'itemOpened': 'item_opened',
     'alreadyOpened': 'already_opened',
+    'alreadySplit': 'already_split',
     'notOpened': 'not_opened',
     'openedOnRequired': 'opened_on_required',
     'samePlace': 'same_place',
@@ -182,6 +188,7 @@ class _$OperationReasonSerializer
     'item_closed': 'itemClosed',
     'item_opened': 'itemOpened',
     'already_opened': 'alreadyOpened',
+    'already_split': 'alreadySplit',
     'not_opened': 'notOpened',
     'opened_on_required': 'openedOnRequired',
     'same_place': 'samePlace',

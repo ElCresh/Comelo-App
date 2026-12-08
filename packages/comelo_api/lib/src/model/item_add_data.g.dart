@@ -19,6 +19,8 @@ class _$ItemAddData extends ItemAddData {
   final Date? expiryDate;
   @override
   final bool? expiryMonthOnly;
+  @override
+  final bool? countsPieces;
 
   factory _$ItemAddData([void Function(ItemAddDataBuilder)? updates]) =>
       (ItemAddDataBuilder()..update(updates))._build();
@@ -29,7 +31,8 @@ class _$ItemAddData extends ItemAddData {
       required this.placeId,
       required this.count,
       this.expiryDate,
-      this.expiryMonthOnly})
+      this.expiryMonthOnly,
+      this.countsPieces})
       : super._();
   @override
   ItemAddData rebuild(void Function(ItemAddDataBuilder) updates) =>
@@ -47,7 +50,8 @@ class _$ItemAddData extends ItemAddData {
         placeId == other.placeId &&
         count == other.count &&
         expiryDate == other.expiryDate &&
-        expiryMonthOnly == other.expiryMonthOnly;
+        expiryMonthOnly == other.expiryMonthOnly &&
+        countsPieces == other.countsPieces;
   }
 
   @override
@@ -59,6 +63,7 @@ class _$ItemAddData extends ItemAddData {
     _$hash = $jc(_$hash, count.hashCode);
     _$hash = $jc(_$hash, expiryDate.hashCode);
     _$hash = $jc(_$hash, expiryMonthOnly.hashCode);
+    _$hash = $jc(_$hash, countsPieces.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -71,7 +76,8 @@ class _$ItemAddData extends ItemAddData {
           ..add('placeId', placeId)
           ..add('count', count)
           ..add('expiryDate', expiryDate)
-          ..add('expiryMonthOnly', expiryMonthOnly))
+          ..add('expiryMonthOnly', expiryMonthOnly)
+          ..add('countsPieces', countsPieces))
         .toString();
   }
 }
@@ -104,6 +110,10 @@ class ItemAddDataBuilder implements Builder<ItemAddData, ItemAddDataBuilder> {
   set expiryMonthOnly(bool? expiryMonthOnly) =>
       _$this._expiryMonthOnly = expiryMonthOnly;
 
+  bool? _countsPieces;
+  bool? get countsPieces => _$this._countsPieces;
+  set countsPieces(bool? countsPieces) => _$this._countsPieces = countsPieces;
+
   ItemAddDataBuilder() {
     ItemAddData._defaults(this);
   }
@@ -117,6 +127,7 @@ class ItemAddDataBuilder implements Builder<ItemAddData, ItemAddDataBuilder> {
       _count = $v.count;
       _expiryDate = $v.expiryDate;
       _expiryMonthOnly = $v.expiryMonthOnly;
+      _countsPieces = $v.countsPieces;
       _$v = null;
     }
     return this;
@@ -148,6 +159,7 @@ class ItemAddDataBuilder implements Builder<ItemAddData, ItemAddDataBuilder> {
               count, r'ItemAddData', 'count'),
           expiryDate: expiryDate,
           expiryMonthOnly: expiryMonthOnly,
+          countsPieces: countsPieces,
         );
     replace(_$result);
     return _$result;

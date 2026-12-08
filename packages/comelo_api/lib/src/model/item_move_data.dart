@@ -8,7 +8,7 @@ import 'package:built_value/serializer.dart';
 
 part 'item_move_data.g.dart';
 
-/// Moves `count` packages to `place_id`, taken from the item and, if it is closed or has fewer, from its identical items, oldest first (`reduced` `insufficient_count` only if the whole group had fewer; `item_closed` if it is closed with no identical items left). If `target_item_id` exists it must be identical to the source in the destination place (same product and expiry, both not opened), otherwise `target_mismatch`; it is incremented and reopened if closed. Otherwise it is created with the source's fields, opening included. `unknown_place`, `place_deleted`, `same_place`, `item_closed`, `id_conflict`. 
+/// Moves `count` packages to `place_id`, taken from the item and, if it is closed or has fewer, from its identical items, oldest first (`reduced` `insufficient_count` only if the whole group had fewer; `item_closed` if it is closed with no identical items left). If `target_item_id` exists it must be identical to the source in the destination place (same product, expiry and `counts_pieces`, both not opened), otherwise `target_mismatch`; it is incremented and reopened if closed. Otherwise it is created with the source's fields, opening and `counts_pieces` included. `unknown_place`, `place_deleted`, `same_place`, `item_closed`, `id_conflict`. 
 ///
 /// Properties:
 /// * [itemId] 

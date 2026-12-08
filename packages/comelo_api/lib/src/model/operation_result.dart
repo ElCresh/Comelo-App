@@ -27,7 +27,7 @@ abstract class OperationResult implements Built<OperationResult, OperationResult
 
   @BuiltValueField(wireName: r'reason')
   OperationReason? get reason;
-  // enum reasonEnum {  insufficient_count,  merged,  place_restored,  unknown_item,  unknown_product,  unknown_place,  item_closed,  item_opened,  already_opened,  not_opened,  opened_on_required,  same_place,  target_mismatch,  place_deleted,  place_not_empty,  id_conflict,  invalid_barcode,  barcode_in_use,  invalid_data,  unsupported_operation,  };
+  // enum reasonEnum {  insufficient_count,  merged,  place_restored,  unknown_item,  unknown_product,  unknown_place,  item_closed,  item_opened,  already_opened,  already_split,  not_opened,  opened_on_required,  same_place,  target_mismatch,  place_deleted,  place_not_empty,  id_conflict,  invalid_barcode,  barcode_in_use,  invalid_data,  unsupported_operation,  };
 
   OperationResult._();
 

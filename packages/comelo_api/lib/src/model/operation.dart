@@ -9,6 +9,7 @@ import 'package:comelo_api/src/model/item_discard_operation.dart';
 import 'package:comelo_api/src/model/item_update_operation.dart';
 import 'package:comelo_api/src/model/product_update_operation.dart';
 import 'package:comelo_api/src/model/item_add_operation.dart';
+import 'package:comelo_api/src/model/item_split_operation.dart';
 import 'package:comelo_api/src/model/place_create_operation.dart';
 import 'package:comelo_api/src/model/place_update_operation.dart';
 import 'package:built_collection/built_collection.dart';
@@ -32,7 +33,7 @@ part 'operation.g.dart';
 /// * [data] 
 @BuiltValue()
 abstract class Operation implements Built<Operation, OperationBuilder> {
-  /// One Of [ItemAddOperation], [ItemConsumeOperation], [ItemDiscardOperation], [ItemMoveOperation], [ItemOpenOperation], [ItemRemoveOperation], [ItemUpdateOperation], [PlaceCreateOperation], [PlaceDeleteOperation], [PlaceUpdateOperation], [ProductCreateOperation], [ProductUpdateOperation]
+  /// One Of [ItemAddOperation], [ItemConsumeOperation], [ItemDiscardOperation], [ItemMoveOperation], [ItemOpenOperation], [ItemRemoveOperation], [ItemSplitOperation], [ItemUpdateOperation], [PlaceCreateOperation], [PlaceDeleteOperation], [PlaceUpdateOperation], [ProductCreateOperation], [ProductUpdateOperation]
   OneOf get oneOf;
 
   static const String discriminatorFieldName = r'type';
@@ -44,6 +45,7 @@ abstract class Operation implements Built<Operation, OperationBuilder> {
     r'item.move': ItemMoveOperation,
     r'item.open': ItemOpenOperation,
     r'item.remove': ItemRemoveOperation,
+    r'item.split': ItemSplitOperation,
     r'item.update': ItemUpdateOperation,
     r'place.create': PlaceCreateOperation,
     r'place.delete': PlaceDeleteOperation,
@@ -82,6 +84,9 @@ extension OperationDiscriminatorExt on Operation {
         }
         if (this is ItemRemoveOperation) {
             return r'item.remove';
+        }
+        if (this is ItemSplitOperation) {
+            return r'item.split';
         }
         if (this is ItemUpdateOperation) {
             return r'item.update';
@@ -123,6 +128,9 @@ extension OperationBuilderDiscriminatorExt on OperationBuilder {
         }
         if (this is ItemRemoveOperationBuilder) {
             return r'item.remove';
+        }
+        if (this is ItemSplitOperationBuilder) {
+            return r'item.split';
         }
         if (this is ItemUpdateOperationBuilder) {
             return r'item.update';
@@ -182,7 +190,7 @@ class _$OperationSerializer implements PrimitiveSerializer<Operation> {
     final discIndex = serializedList.indexOf(Operation.discriminatorFieldName) + 1;
     final discValue = serializers.deserialize(serializedList[discIndex], specifiedType: FullType(String)) as String;
     oneOfDataSrc = serialized;
-    final oneOfTypes = [ItemAddOperation, ItemConsumeOperation, ItemDiscardOperation, ItemMoveOperation, ItemOpenOperation, ItemRemoveOperation, ItemUpdateOperation, PlaceCreateOperation, PlaceDeleteOperation, PlaceUpdateOperation, ProductCreateOperation, ProductUpdateOperation, ];
+    final oneOfTypes = [ItemAddOperation, ItemConsumeOperation, ItemDiscardOperation, ItemMoveOperation, ItemOpenOperation, ItemRemoveOperation, ItemSplitOperation, ItemUpdateOperation, PlaceCreateOperation, PlaceDeleteOperation, PlaceUpdateOperation, ProductCreateOperation, ProductUpdateOperation, ];
     Object oneOfResult;
     Type oneOfType;
     switch (discValue) {
@@ -227,6 +235,13 @@ class _$OperationSerializer implements PrimitiveSerializer<Operation> {
           specifiedType: FullType(ItemRemoveOperation),
         ) as ItemRemoveOperation;
         oneOfType = ItemRemoveOperation;
+        break;
+      case r'item.split':
+        oneOfResult = serializers.deserialize(
+          oneOfDataSrc,
+          specifiedType: FullType(ItemSplitOperation),
+        ) as ItemSplitOperation;
+        oneOfType = ItemSplitOperation;
         break;
       case r'item.update':
         oneOfResult = serializers.deserialize(
@@ -303,6 +318,8 @@ class OperationTypeEnum extends EnumClass {
   static const OperationTypeEnum itemPeriodOpen = _$operationTypeEnum_itemPeriodOpen;
   @BuiltValueEnumConst(wireName: r'item.move')
   static const OperationTypeEnum itemPeriodMove = _$operationTypeEnum_itemPeriodMove;
+  @BuiltValueEnumConst(wireName: r'item.split')
+  static const OperationTypeEnum itemPeriodSplit = _$operationTypeEnum_itemPeriodSplit;
   @BuiltValueEnumConst(wireName: r'item.update')
   static const OperationTypeEnum itemPeriodUpdate = _$operationTypeEnum_itemPeriodUpdate;
   @BuiltValueEnumConst(wireName: r'unknown_default_open_api', fallback: true)

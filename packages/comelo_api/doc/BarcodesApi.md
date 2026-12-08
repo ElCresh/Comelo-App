@@ -17,7 +17,7 @@ Method | HTTP request | Description
 
 Product data for a barcode
 
-Product data from Open Food Facts, used to propose the fields of a new product. The server normalizes the code to EAN-13 (12 and 8 digit codes are padded with leading zeros) and answers from its shared cache; on a miss it asks Open Food Facts and caches the answer, \"not found\" included (`found: false`, retried after 30 days). The device never contacts Open Food Facts directly.  Codes that are not 8, 12 or 13 digits are 422 `invalid_barcode`. In-store and restricted-circulation codes (EAN-13 prefixes `02`, `04`, `20`-`29`, or EAN-8 codes starting with `0` or `2`, such as variable-weight labels from the deli counter) do not identify a product: they are never looked up and are 422 `restricted_barcode`; the product is then created without a barcode. 
+Product data from Open Food Facts, used to propose the fields of a new product. The server normalizes the code to EAN-13 (12 and 8 digit codes are padded with leading zeros) and answers from its shared cache; on a miss it asks Open Food Facts and caches the answer, \"not found\" included (`found: false`, retried after 1 day). The device never contacts Open Food Facts directly.  Codes that are not 8, 12 or 13 digits are 422 `invalid_barcode`. In-store and restricted-circulation codes (EAN-13 prefixes `02`, `04`, `20`-`29`, such as variable-weight labels from the deli counter) do not identify a product: they are never looked up and are 422 `restricted_barcode`; the product is then created without a barcode. EAN-8 codes are never restricted: store-brand products carry them, so they are normalized to 13 digits and looked up like any other. 
 
 ### Example
 ```dart

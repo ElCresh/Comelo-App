@@ -23,6 +23,8 @@ class _$ProductUpdateData extends ProductUpdateData {
   final int? typicalShelfLifeDays;
   @override
   final int? openedShelfLifeDays;
+  @override
+  final int? unitsPerPackage;
 
   factory _$ProductUpdateData(
           [void Function(ProductUpdateDataBuilder)? updates]) =>
@@ -36,7 +38,8 @@ class _$ProductUpdateData extends ProductUpdateData {
       this.packageDescription,
       this.shape,
       this.typicalShelfLifeDays,
-      this.openedShelfLifeDays})
+      this.openedShelfLifeDays,
+      this.unitsPerPackage})
       : super._();
   @override
   ProductUpdateData rebuild(void Function(ProductUpdateDataBuilder) updates) =>
@@ -57,7 +60,8 @@ class _$ProductUpdateData extends ProductUpdateData {
         packageDescription == other.packageDescription &&
         shape == other.shape &&
         typicalShelfLifeDays == other.typicalShelfLifeDays &&
-        openedShelfLifeDays == other.openedShelfLifeDays;
+        openedShelfLifeDays == other.openedShelfLifeDays &&
+        unitsPerPackage == other.unitsPerPackage;
   }
 
   @override
@@ -71,6 +75,7 @@ class _$ProductUpdateData extends ProductUpdateData {
     _$hash = $jc(_$hash, shape.hashCode);
     _$hash = $jc(_$hash, typicalShelfLifeDays.hashCode);
     _$hash = $jc(_$hash, openedShelfLifeDays.hashCode);
+    _$hash = $jc(_$hash, unitsPerPackage.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -85,7 +90,8 @@ class _$ProductUpdateData extends ProductUpdateData {
           ..add('packageDescription', packageDescription)
           ..add('shape', shape)
           ..add('typicalShelfLifeDays', typicalShelfLifeDays)
-          ..add('openedShelfLifeDays', openedShelfLifeDays))
+          ..add('openedShelfLifeDays', openedShelfLifeDays)
+          ..add('unitsPerPackage', unitsPerPackage))
         .toString();
   }
 }
@@ -129,6 +135,11 @@ class ProductUpdateDataBuilder
   set openedShelfLifeDays(int? openedShelfLifeDays) =>
       _$this._openedShelfLifeDays = openedShelfLifeDays;
 
+  int? _unitsPerPackage;
+  int? get unitsPerPackage => _$this._unitsPerPackage;
+  set unitsPerPackage(int? unitsPerPackage) =>
+      _$this._unitsPerPackage = unitsPerPackage;
+
   ProductUpdateDataBuilder() {
     ProductUpdateData._defaults(this);
   }
@@ -144,6 +155,7 @@ class ProductUpdateDataBuilder
       _shape = $v.shape;
       _typicalShelfLifeDays = $v.typicalShelfLifeDays;
       _openedShelfLifeDays = $v.openedShelfLifeDays;
+      _unitsPerPackage = $v.unitsPerPackage;
       _$v = null;
     }
     return this;
@@ -174,6 +186,7 @@ class ProductUpdateDataBuilder
           shape: shape,
           typicalShelfLifeDays: typicalShelfLifeDays,
           openedShelfLifeDays: openedShelfLifeDays,
+          unitsPerPackage: unitsPerPackage,
         );
     replace(_$result);
     return _$result;
