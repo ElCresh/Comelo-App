@@ -454,6 +454,34 @@ void main() {
     },
   );
 
+  test('an outcome says its operation and the shape of the pieces', () async {
+    await engine.syncHousehold(home);
+    // Another device splits the yogurts into pieces.
+    server.applyFromElsewhere([
+      op(54, 'item.split', {
+        'item_id': id(20),
+        'new_item_id': id(26),
+        'units_per_package': 2,
+      }),
+    ]);
+    await engine.syncHousehold(home);
+    await store.enqueue(home, consume(55, 20, 9));
+    await store.enqueue(home, consume(56, 21, 9));
+    final published = <List<OperationOutcome>>[];
+    final subscription = engine.outcomes.listen(published.add);
+
+    expect(await engine.syncHousehold(home), isA<Synced>());
+    await pumpEventQueue();
+    await subscription.cancel();
+
+    final byOperation = {for (final o in published.single) o.operationId: o};
+    expect(byOperation[id(55)]!.operationType, 'item.consume');
+    expect(byOperation[id(55)]!.pieceShape, 'generic');
+    // Item 21 still counts packages.
+    expect(byOperation[id(56)]!.operationType, 'item.consume');
+    expect(byOperation[id(56)]!.pieceShape, isNull);
+  });
+
   test('outcomes can be listened to by more than one listener', () async {
     final first = engine.outcomes.listen((_) {});
     final second = engine.outcomes.listen((_) {});

@@ -52,6 +52,7 @@ class NewProduct {
     this.brand,
     this.packageDescription,
     this.shape,
+    this.unitsPerPackage,
   });
 
   final String? barcode;
@@ -60,12 +61,17 @@ class NewProduct {
   final String? packageDescription;
   final PackageShape? shape;
 
+  /// Pieces per package, 1 to 99, when the person was asked: 1 is sent as
+  /// it is, to say it is not a multipack.
+  final int? unitsPerPackage;
+
   Map<String, Object?> toData() => {
     if (barcode != null) 'barcode': barcode,
     'name': name,
     if (brand != null) 'brand': brand,
     if (packageDescription != null) 'package_description': packageDescription,
     if (shape != null) 'shape': shape!.assetName,
+    'units_per_package': ?unitsPerPackage,
   };
 }
 
@@ -89,6 +95,7 @@ class ProductChanges {
     this.shape,
     this.typicalShelfLifeDays,
     this.openedShelfLifeDays,
+    this.unitsPerPackage,
   });
 
   final Field<String?>? barcode;
@@ -101,6 +108,10 @@ class ProductChanges {
   final Field<int?>? typicalShelfLifeDays;
   final Field<int?>? openedShelfLifeDays;
 
+  /// Pieces per package, 1 to 99. It can be changed but not cleared: left
+  /// null it stays as it is.
+  final int? unitsPerPackage;
+
   Map<String, Object?> toData() => {
     if (barcode case final f?) 'barcode': f.value,
     'name': ?name,
@@ -109,6 +120,7 @@ class ProductChanges {
     if (shape case final f?) 'shape': f.value?.assetName,
     if (typicalShelfLifeDays case final f?) 'typical_shelf_life_days': f.value,
     if (openedShelfLifeDays case final f?) 'opened_shelf_life_days': f.value,
+    'units_per_package': ?unitsPerPackage,
   };
 }
 
@@ -260,17 +272,22 @@ class PantryActions {
     ]);
   });
 
-  /// Adds [count] packages of a product of the household.
+  /// Adds [count] packages of a product of the household. A product of
+  /// [unitsPerPackage] 2 or more is a multipack: it is added as that many
+  /// pieces per package, counted as pieces.
   Future<List<String>> addItem({
     required String productId,
     required String placeId,
     required int count,
     ExpiryInput? expiry,
+    int? unitsPerPackage,
   }) => _serial(
-    () async => _queue([_itemAdd(productId, placeId, count, expiry)]),
+    () async =>
+        _queue([_itemAdd(productId, placeId, count, expiry, unitsPerPackage)]),
   );
 
-  /// Creates [product] and adds [count] packages of it.
+  /// Creates [product] and adds [count] packages of it, as pieces when
+  /// the product says it holds 2 or more of them.
   Future<List<String>> addNewProduct(
     NewProduct product, {
     required String placeId,
@@ -283,9 +300,34 @@ class PantryActions {
         'product_id': productId,
         ...product.toData(),
       }),
-      _itemAdd(productId, placeId, count, expiry),
+      _itemAdd(productId, placeId, count, expiry, product.unitsPerPackage),
     ]);
   });
+
+  /// Splits every item of [row] into pieces, [unitsPerPackage] (2 to 99)
+  /// for each package: the number the person saw when asked to confirm,
+  /// whatever the product says by now. One `item.split` per item, each with
+  /// a new item id for the pieces of an opened package that stay closed.
+  /// Throws a [StateError] when the row already counts pieces.
+  Future<List<String>> split(PantryItem row, int unitsPerPackage) =>
+      _serial(() async {
+        if (unitsPerPackage < 2 || unitsPerPackage > 99) {
+          throw ArgumentError.value(
+            unitsPerPackage,
+            'unitsPerPackage',
+            'must be 2 to 99',
+          );
+        }
+        if (row.countsPieces) throw StateError('The row is already split');
+        return _queue([
+          for (final itemId in row.itemIds)
+            _operation('item.split', {
+              'item_id': itemId,
+              'units_per_package': unitsPerPackage,
+              'new_item_id': _uuid.v4(),
+            }),
+        ]);
+      });
 
   /// Creates a place after the last one.
   Future<List<String>> createPlace(String name, PlaceType type) =>
@@ -363,16 +405,19 @@ class PantryActions {
     String placeId,
     int count,
     ExpiryInput? expiry,
+    int? unitsPerPackage,
   ) {
     if (count < 1) {
       throw ArgumentError.value(count, 'count', 'must be at least 1');
     }
+    final multipack = unitsPerPackage != null && unitsPerPackage >= 2;
     return _operation('item.add', {
       'item_id': _uuid.v4(),
       'product_id': productId,
       'place_id': placeId,
-      'count': count,
+      'count': multipack ? count * unitsPerPackage : count,
       if (expiry != null) ..._expiryData(expiry),
+      if (multipack) 'counts_pieces': true,
     });
   }
 

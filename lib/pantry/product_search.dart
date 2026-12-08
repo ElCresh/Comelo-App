@@ -13,6 +13,7 @@ class CatalogMatch {
     this.packageDescription,
     this.barcode,
     required this.shape,
+    this.unitsPerPackage,
     this.lastUsedAt,
   });
 
@@ -24,6 +25,9 @@ class CatalogMatch {
   final String? packageDescription;
   final String? barcode;
   final PackageShape shape;
+
+  /// Pieces per package; null when not decided, which behaves as 1.
+  final int? unitsPerPackage;
 
   /// `created_at` of its most recent package, opened or closed; null when
   /// it never had one.
@@ -61,6 +65,7 @@ List<CatalogMatch> searchCatalog(SyncState shown, String text) {
           packageDescription: p.packageDescription,
           barcode: p.barcode,
           shape: _shapeOf(p.resolvedShape),
+          unitsPerPackage: p.unitsPerPackage,
           lastUsedAt: lastUsed[p.id],
         ),
   ];

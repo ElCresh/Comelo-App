@@ -10,6 +10,7 @@ import '../../domain/urgency.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pantry/actions.dart';
 import '../../pantry/pantry_view.dart';
+import '../../pantry/piece_name.dart';
 import '../../sync/rules/expiry.dart';
 import '../../sync/rules/state.dart';
 import '../format/due_label.dart';
@@ -170,11 +171,34 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
     final confirmed = await showConfirmSheet(
       context,
       title: l10n.discardQuestion,
-      body: l10n.discardLead(count, row.name),
+      body: row.countsPieces
+          ? l10n.discardLeadPieces(
+              pieceAmount(l10n, row.shape, count),
+              row.name,
+            )
+          : l10n.discardLead(count, row.name),
       confirmLabel: l10n.discardConfirm,
     );
     if (!confirmed || !mounted) return;
     await _run((a) => a.discard(row, count));
+  }
+
+  /// Asks to confirm splitting the packages of [row] into [units] pieces
+  /// each; the split uses the number the person saw here, whatever the
+  /// product says by then.
+  Future<void> _split(PantryItem row, int units) async {
+    final l10n = AppLocalizations.of(context)!;
+    final pieces = piecesOf(l10n, row.shape);
+    final confirmed = await showConfirmSheet(
+      context,
+      title: l10n.splitQuestion(pieces),
+      body: row.opened
+          ? l10n.splitLeadOpened(row.name, units, pieces, units - 1)
+          : l10n.splitLead(row.name, units, pieces),
+      confirmLabel: l10n.splitConfirm,
+    );
+    if (!confirmed || !mounted) return;
+    await _run((a) => a.split(row, units));
   }
 
   void _move(PantryItem row, int count) {
@@ -192,6 +216,10 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
     final enabled = !busy;
     VoidCallback? when(VoidCallback action) => enabled ? action : null;
     final onEdit = widget.onEdit;
+    final units = data.product?.unitsPerPackage;
+    final splitUnits = !row.countsPieces && units != null && units >= 2
+        ? units
+        : null;
 
     final usedUp = ComeloRaisedButton(
       label: l10n.actionUsedUp,
@@ -230,6 +258,9 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
           CountStepper(
             value: count,
             max: row.count,
+            label: row.countsPieces
+                ? capitalized(piecesOf(l10n, row.shape))
+                : null,
             onChanged: (value) => setState(() => _count = value),
           ),
           const SizedBox(height: 6),
@@ -247,6 +278,14 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
           SheetPair(first: useSome, second: thrownAway),
           gap,
           SheetPair(first: move, second: edit),
+        ],
+        if (splitUnits != null) ...[
+          gap,
+          ComeloRaisedButton(
+            key: const ValueKey('item-split'),
+            label: l10n.splitInto(piecesOf(l10n, row.shape)),
+            onPressed: when(() => _split(row, splitUnits)),
+          ),
         ],
         const SizedBox(height: 8),
         NoteLink(
@@ -673,6 +712,11 @@ Color dangerButtonBottom(ComeloPalette palette) =>
 Color dangerButtonBorder(ComeloPalette palette) =>
     Color.lerp(palette.urgent, Colors.black, 0.55)!;
 
-/// The packages in the row of [item], or null for a single one.
-String? countLabel(BuildContext context, PantryItem item) =>
-    item.count > 1 ? AppLocalizations.of(context)!.itemCount(item.count) : null;
+/// The packages (or pieces) in the row of [item], or null for a single one.
+String? countLabel(BuildContext context, PantryItem item) {
+  if (item.count < 2) return null;
+  final l10n = AppLocalizations.of(context)!;
+  return item.countsPieces
+      ? pieceAmount(l10n, item.shape, item.count)
+      : l10n.itemCount(item.count);
+}

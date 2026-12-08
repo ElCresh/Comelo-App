@@ -489,6 +489,162 @@ void main() {
     });
   });
 
+  group('multipacks', () {
+    test('adding 2 packages of a 4-piece product queues count 8 with '
+        'counts_pieces', () async {
+      await actions.addItem(
+        productId: yogurt,
+        placeId: freezer,
+        count: 2,
+        unitsPerPackage: 4,
+      );
+
+      final data = (await queue()).single.data;
+      expect(data['count'], 8);
+      expect(data['counts_pieces'], isTrue);
+      final row = (await rows()).singleWhere((r) => r.placeId == freezer);
+      expect(row.countsPieces, isTrue);
+      expect(row.count, 8);
+    });
+
+    test('1 piece, or not decided, adds plain packages', () async {
+      await actions.addItem(
+        productId: yogurt,
+        placeId: freezer,
+        count: 2,
+        unitsPerPackage: 1,
+      );
+      await actions.addItem(productId: yogurt, placeId: freezer, count: 3);
+
+      for (final op in await queue()) {
+        expect(op.data.containsKey('counts_pieces'), isFalse);
+      }
+      expect((await queue()).map((o) => o.data['count']), [2, 3]);
+    });
+
+    test('a new multipack product is created with the pieces, then added as '
+        'pieces', () async {
+      await actions.addNewProduct(
+        const NewProduct(name: 'Beer', unitsPerPackage: 6),
+        placeId: fridge,
+        count: 2,
+      );
+
+      final ops = await queue();
+      expect(ops[0].data['units_per_package'], 6);
+      expect(ops[1].data['count'], 12);
+      expect(ops[1].data['counts_pieces'], isTrue);
+    });
+
+    test('a new product with 1 piece sends the 1 and plain packages', () async {
+      await actions.addNewProduct(
+        const NewProduct(name: 'Beer', unitsPerPackage: 1),
+        placeId: fridge,
+        count: 2,
+      );
+
+      final ops = await queue();
+      expect(ops[0].data['units_per_package'], 1);
+      expect(ops[1].data['count'], 2);
+      expect(ops[1].data.containsKey('counts_pieces'), isFalse);
+    });
+
+    test(
+      'updateProduct sends the pieces per package only when given',
+      () async {
+        await actions.updateProduct(
+          yogurt,
+          const ProductChanges(unitsPerPackage: 6),
+        );
+        await actions.updateProduct(yogurt, const ProductChanges());
+
+        expect((await queue()).single.data, {
+          'product_id': yogurt,
+          'units_per_package': 6,
+        });
+      },
+    );
+
+    test('split queues one item.split per item of the row', () async {
+      final row = await fridgeRow();
+      final ids = await actions.split(row, 4);
+
+      final ops = await queue();
+      expect(ids, [for (final o in ops) o.id]);
+      expect(ops.map((o) => o.type), ['item.split', 'item.split']);
+      expect(ops.map((o) => o.data['item_id']), [id(20), id(21)]);
+      expect(ops.map((o) => o.data['units_per_package']), [4, 4]);
+      final fresh = [for (final o in ops) o.data['new_item_id']];
+      expect(fresh, everyElement(matches(_uuid)));
+      expect(fresh.toSet(), hasLength(2));
+      expect(scheduler.requested, [home]);
+      // Shown at once: 3 packages are 12 pieces.
+      final split = await fridgeRow();
+      expect(split.countsPieces, isTrue);
+      expect(split.count, 12);
+    });
+
+    test(
+      'split uses the number it is given, not the one of the product',
+      () async {
+        await actions.updateProduct(
+          yogurt,
+          const ProductChanges(unitsPerPackage: 6),
+        );
+        await actions.split(await fridgeRow(), 4);
+
+        expect((await queue()).last.data['units_per_package'], 4);
+      },
+    );
+
+    test(
+      'split of an opened package: 1 opened piece, the rest closed',
+      () async {
+        await store.replaceServerState(
+          home,
+          pantry(
+            extra: [
+              ItemRow(
+                id: id(22),
+                productId: yogurt,
+                placeId: fridge,
+                count: 1,
+                expiryDate: '2026-12-20',
+                expiryMonthOnly: false,
+                openedOn: '2026-12-05',
+                openedShelfLifeDays: 3,
+                closed: false,
+                createdAt: '2026-12-03T08:00:00Z',
+              ),
+            ],
+          ),
+          2,
+        );
+        final opened = (await rows()).singleWhere((r) => r.opened);
+        await actions.split(opened, 4);
+
+        final after = await rows();
+        final pieces = after.where((r) => r.countsPieces).toList();
+        expect(pieces.map((r) => (r.opened, r.count)).toSet(), {
+          (true, 1),
+          (false, 3),
+        });
+      },
+    );
+
+    test('split refuses a row of pieces and a number out of 2 to 99', () async {
+      await actions.split(await fridgeRow(), 4);
+      expect(() async => actions.split(await fridgeRow(), 4), throwsStateError);
+      await store.replaceServerState(home, pantry(), 2);
+      for (final bad in [1, 100]) {
+        expect(
+          () async => actions.split(await fridgeRow(), bad),
+          throwsArgumentError,
+        );
+      }
+    });
+  });
+
   group('places', () {
     test('createPlace goes after the last place', () async {
       await actions.createPlace('Cellar', PlaceType.other);

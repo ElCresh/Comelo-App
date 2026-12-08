@@ -2053,6 +2053,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opening an invitation needs a connection. Try again when you are online.'**
   String get inviteOffline;
+
+  /// No description provided for @pieceJar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{jar} other{jars}}'**
+  String pieceJar(int count);
+
+  /// No description provided for @pieceBottle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{bottle} other{bottles}}'**
+  String pieceBottle(int count);
+
+  /// No description provided for @pieceCan.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{can} other{cans}}'**
+  String pieceCan(int count);
+
+  /// No description provided for @piecePiece.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{piece} other{pieces}}'**
+  String piecePiece(int count);
+
+  /// No description provided for @pieceAmountOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} of {quantity}'**
+  String pieceAmountOf(String amount, String quantity);
+
+  /// No description provided for @addPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages'**
+  String get addPackages;
+
+  /// No description provided for @piecesPerPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces per package'**
+  String get piecesPerPackage;
+
+  /// No description provided for @piecesPerPackageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many pieces one package holds: 1 if it is not a multipack.'**
+  String get piecesPerPackageHint;
+
+  /// No description provided for @piecesPerPackageEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to what you add or split from now on; what is already in the pantry stays as it is.'**
+  String get piecesPerPackageEditHint;
+
+  /// No description provided for @piecesPerPackageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1 if it is not a multipack.'**
+  String get piecesPerPackageEmpty;
+
+  /// No description provided for @piecesPerPackageRange.
+  ///
+  /// In en, this message translates to:
+  /// **'From 1 to 99.'**
+  String get piecesPerPackageRange;
+
+  /// No description provided for @splitInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into {pieces}'**
+  String splitInto(String pieces);
+
+  /// No description provided for @splitQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into {pieces}?'**
+  String splitQuestion(String pieces);
+
+  /// No description provided for @splitLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Each package of {name} becomes {count} {pieces}. This cannot be undone.'**
+  String splitLead(String name, int count, String pieces);
+
+  /// No description provided for @splitLeadOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'The open package of {name} becomes {count} {pieces}: 1 in use and {rest} still closed.'**
+  String splitLeadOpened(String name, int count, String pieces, int rest);
+
+  /// No description provided for @splitConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get splitConfirm;
+
+  /// No description provided for @discardLeadPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Throw away {amount} of {name}.'**
+  String discardLeadPieces(String amount, String name);
+
+  /// No description provided for @noticeAlreadySplit.
+  ///
+  /// In en, this message translates to:
+  /// **'This was already split.'**
+  String get noticeAlreadySplit;
+
+  /// No description provided for @noticeInsufficientPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer {pieces} were left than that: the rest had already been taken.'**
+  String noticeInsufficientPieces(String pieces);
+
+  /// No description provided for @noticeAlreadyOpenedPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is already open.'**
+  String get noticeAlreadyOpenedPieces;
+
+  /// No description provided for @noticeNotOpenedPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'This product is not open.'**
+  String get noticeNotOpenedPieces;
 }
 
 class _AppLocalizationsDelegate

@@ -49,18 +49,24 @@ final fridge = id(1);
 final freezer = id(2);
 final pantry = id(3);
 
-ProductRow product(int n, String name, {int? openedShelfLifeDays}) =>
-    ProductRow(
-      id: id(n),
-      barcode: null,
-      name: name,
-      brand: null,
-      packageDescription: null,
-      shape: null,
-      resolvedShape: 'jar',
-      typicalShelfLifeDays: null,
-      openedShelfLifeDays: openedShelfLifeDays,
-    );
+ProductRow product(
+  int n,
+  String name, {
+  int? openedShelfLifeDays,
+  int? unitsPerPackage,
+  String shape = 'jar',
+}) => ProductRow(
+  id: id(n),
+  barcode: null,
+  name: name,
+  brand: null,
+  packageDescription: null,
+  shape: null,
+  resolvedShape: shape,
+  typicalShelfLifeDays: null,
+  openedShelfLifeDays: openedShelfLifeDays,
+  unitsPerPackage: unitsPerPackage,
+);
 
 ItemRow item(
   int n,
@@ -69,6 +75,7 @@ ItemRow item(
   int count = 1,
   String? openedOn,
   int? openedShelfLifeDays,
+  bool countsPieces = false,
 }) => ItemRow(
   id: id(n),
   productId: id(productId),
@@ -80,12 +87,18 @@ ItemRow item(
   openedShelfLifeDays: openedShelfLifeDays,
   closed: false,
   createdAt: '2026-12-01T08:00:${n.toString().padLeft(2, '0')}Z',
+  countsPieces: countsPieces,
 );
 
 /// Today is 7 December 2026 in Rome; the shelf shows 5 days ahead. The
 /// yogurt is a row of 3 packages (items 20 and 21), the milk an opened
 /// package, the butter a single one; the Greek yogurt is not on the shelf.
-SyncState state({List<ItemRow>? yogurts, ItemRow? milk}) => SyncState(
+SyncState state({
+  List<ItemRow>? yogurts,
+  ItemRow? milk,
+  List<ProductRow> moreProducts = const [],
+  List<ItemRow> moreItems = const [],
+}) => SyncState(
   places: [
     PlaceRow(id: fridge, name: 'Fridge', type: 'fridge', position: 0),
     PlaceRow(id: freezer, name: 'Freezer', type: 'freezer', position: 1),
@@ -96,6 +109,7 @@ SyncState state({List<ItemRow>? yogurts, ItemRow? milk}) => SyncState(
     product(11, 'Milk'),
     product(12, 'Butter'),
     product(13, 'Greek yogurt'),
+    ...moreProducts,
   ],
   items: [
     ...yogurts ??
@@ -110,6 +124,7 @@ SyncState state({List<ItemRow>? yogurts, ItemRow? milk}) => SyncState(
         ),
     item(23, 12, '2026-12-10'),
     item(24, 13, '2026-12-30'),
+    ...moreItems,
   ],
 );
 
@@ -203,6 +218,7 @@ void main() {
     Size size = const Size(390, 844),
     bool evening = false,
     Widget home_ = const HomeScreen(),
+    SyncState? initial,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -213,7 +229,7 @@ void main() {
       await store.claimFor(_account.userId);
       await store.saveAccount(_account, _settings);
       await store.replaceHouseholds(await _FakeAccountApi().households());
-      await store.replaceServerState(home, state(), 1);
+      await store.replaceServerState(home, initial ?? state(), 1);
     });
     final tokens = MemoryTokenStore();
     await tester.runAsync(() => tokens.write('token-saved'));
@@ -810,4 +826,152 @@ void main() {
       }
     }
   }
+  group('multipacks', () {
+    SyncState multipacks() => state(
+      moreProducts: [
+        product(30, 'Yogurt 4 x 125 g', unitsPerPackage: 4),
+        product(31, 'Beer 6 x 33 cl', unitsPerPackage: 6, shape: 'bottle'),
+        product(32, 'Tuna', unitsPerPackage: 3, shape: 'can'),
+        product(33, 'Biscuits', unitsPerPackage: 1, shape: 'box'),
+      ],
+      moreItems: [
+        item(40, 30, '2026-12-27', count: 2),
+        item(41, 30, '2026-12-27'),
+        item(42, 31, '2026-12-28', count: 6, countsPieces: true),
+        item(
+          43,
+          32,
+          '2026-12-29',
+          openedOn: '2026-12-05',
+          openedShelfLifeDays: 3,
+        ),
+        item(44, 33, '2026-12-26'),
+      ],
+    );
+
+    testSheet('split is offered only for a multipack product and a packages '
+        'item', (tester) async {
+      await start(tester, initial: multipacks());
+
+      await openFromPad(tester, 'Yogurt 4 x 125 g');
+      expect(inSheet(button('Split into jars')), findsOneWidget);
+      await tester.tapAt(const Offset(195, 20));
+      await settle(tester);
+
+      // Counting pieces already: nothing to split.
+      await openFromPad(tester, 'Beer 6 x 33 cl');
+      expect(find.byType(ItemSheet), findsOneWidget);
+      expect(find.textContaining('Split into'), findsNothing);
+      await tester.tapAt(const Offset(195, 20));
+      await settle(tester);
+
+      // Pieces per package of 1: not a multipack.
+      await openFromPad(tester, 'Biscuits');
+      expect(find.byType(ItemSheet), findsOneWidget);
+      expect(find.textContaining('Split into'), findsNothing);
+      await tester.tapAt(const Offset(195, 20));
+      await settle(tester);
+
+      // Not decided either.
+      await openFromPad(tester, 'Butter');
+      expect(find.byType(ItemSheet), findsOneWidget);
+      expect(find.textContaining('Split into'), findsNothing);
+    });
+
+    testSheet('split asks first, then queues one item.split per item', (
+      tester,
+    ) async {
+      await start(tester, initial: multipacks());
+      await openFromPad(tester, 'Yogurt 4 x 125 g');
+      await tapAndSettle(tester, button('Split into jars'));
+
+      expect(find.text('Split into jars?'), findsOneWidget);
+      expect(
+        find.text(
+          'Each package of Yogurt 4 x 125 g becomes 4 jars. '
+          'This cannot be undone.',
+        ),
+        findsOneWidget,
+      );
+      expect(await queued(tester), isEmpty);
+
+      await tapAndSettle(tester, confirmButton);
+
+      expect(find.byType(ItemSheet), findsNothing);
+      final ops = await queued(tester);
+      expect([for (final op in ops) op.type], ['item.split', 'item.split']);
+      expect([for (final op in ops) op.data['item_id']], [id(40), id(41)]);
+      expect([for (final op in ops) op.data['units_per_package']], [4, 4]);
+      final fresh = {for (final op in ops) op.data['new_item_id']};
+      expect(fresh, hasLength(2));
+      expect(fresh, isNot(contains(id(40))));
+    });
+
+    testSheet('Cancel of the split asks nothing of the pantry', (tester) async {
+      await start(tester, initial: multipacks());
+      await openFromPad(tester, 'Yogurt 4 x 125 g');
+      await tapAndSettle(tester, button('Split into jars'));
+      await tapAndSettle(tester, button('Cancel'));
+
+      expect(find.byType(ItemSheet), findsOneWidget);
+      expect(await queued(tester), isEmpty);
+    });
+
+    testSheet('an opened package says what its split leaves', (tester) async {
+      await start(tester, initial: multipacks());
+      await openFromPad(tester, 'Tuna');
+      await tapAndSettle(tester, button('Split into cans'));
+
+      expect(
+        find.text(
+          'The open package of Tuna becomes 3 cans: 1 in use and 2 still '
+          'closed.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testSheet('an item that counts pieces says jars', (tester) async {
+      await start(
+        tester,
+        initial: state(
+          moreProducts: [product(30, 'Yogurt 4 x 125 g', unitsPerPackage: 4)],
+          moreItems: [item(40, 30, '2026-12-27', count: 8, countsPieces: true)],
+        ),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(NotePad),
+          matching: find.textContaining('8 jars', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      await openFromPad(tester, 'Yogurt 4 x 125 g');
+
+      expect(inSheet(find.text('Jars')), findsOneWidget);
+      expect(inSheet(find.textContaining('8 jars')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('count-more')));
+      await tester.pump();
+      await tapAndSettle(tester, button('Thrown away'));
+      expect(
+        find.text('Throw away 2 jars of Yogurt 4 x 125 g.'),
+        findsOneWidget,
+      );
+    });
+
+    testSheet('the split reads in Italian', (tester) async {
+      await start(tester, locale: const Locale('it'), initial: multipacks());
+      await openFromPad(tester, 'Yogurt 4 x 125 g');
+      await tapAndSettle(tester, button('Dividi in vasetti'));
+
+      expect(find.text('Dividere in vasetti?'), findsOneWidget);
+      expect(
+        find.text(
+          'Ogni confezione di Yogurt 4 x 125 g diventa 4 vasetti. '
+          'Non si può annullare.',
+        ),
+        findsOneWidget,
+      );
+    });
+  });
 }

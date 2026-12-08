@@ -12,6 +12,7 @@ import '../../../pantry/pantry_view.dart';
 import '../../../pantry/product_search.dart';
 import '../../../providers.dart';
 import '../../../sync/rules/barcode.dart';
+import '../../../sync/rules/package_quantity.dart';
 import '../../../sync/rules/state.dart';
 import '../../theme/comelo_theme.dart';
 import '../../widgets/item_sheet.dart';
@@ -359,6 +360,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
       brand: brand,
       packageDescription: quantity,
       proposedShape: shape,
+      proposedUnits: packageUnits(quantity).units,
       byHand: !named,
     );
   }

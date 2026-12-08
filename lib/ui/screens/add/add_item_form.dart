@@ -6,8 +6,10 @@ import '../../../domain/place.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../pantry/actions.dart';
 import '../../../pantry/pantry_view.dart';
+import '../../../pantry/piece_name.dart';
 import '../../../pantry/product_search.dart';
 import '../../../sync/rules/operation_validators.dart';
+import '../../../sync/rules/package_quantity.dart';
 import '../../../sync/rules/state.dart';
 import '../../theme/comelo_theme.dart';
 import '../../widgets/count_stepper.dart';
@@ -41,6 +43,7 @@ class NewProductChoice extends AddChoice {
     this.brand,
     this.packageDescription,
     this.proposedShape,
+    this.proposedUnits,
     this.byHand = false,
   });
 
@@ -53,6 +56,11 @@ class NewProductChoice extends AddChoice {
   /// The shape Open Food Facts derives, only drawn: the server gives it to
   /// the product once it completes it from the barcode.
   final PackageShape? proposedShape;
+
+  /// The pieces per package read from the quantity of Open Food Facts
+  /// ("4 x 125 g" gives 4): when there is one, the form asks the person to
+  /// confirm it.
+  final int? proposedUnits;
   final bool byHand;
 }
 
@@ -86,6 +94,9 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
     with SheetState<AddItemForm> {
   late final _name = TextEditingController(text: _newChoice?.name ?? '');
   late final _brand = TextEditingController(text: _newChoice?.brand ?? '');
+  late final _units = TextEditingController(
+    text: _newChoice?.proposedUnits?.toString() ?? '',
+  );
   int _count = 1;
   ExpiryInput? _expiry;
 
@@ -103,10 +114,36 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
 
   bool get _byHand => _newChoice?.byHand ?? false;
 
+  /// Whether the pieces per package are asked: a new product with a
+  /// proposal.
+  bool get _showUnits => _newChoice?.proposedUnits != null;
+
+  /// The pieces per package of the product being added: the catalogue's,
+  /// or the one written in the form when it was asked; null when not
+  /// decided or not valid.
+  int? get _unitsPerPackage => switch (widget.choice) {
+    CatalogChoice(:final match) => match.unitsPerPackage,
+    NewProductChoice() => _showUnits ? parseUnitsPerPackage(_units.text) : null,
+  };
+
+  /// The quantity written on the package of the product being added.
+  String? get _packageDescription => switch (widget.choice) {
+    CatalogChoice(:final match) => match.packageDescription,
+    final NewProductChoice c => c.packageDescription,
+  };
+
+  /// The shape the product is drawn with, which names its pieces.
+  PackageShape get _pieceShape => switch (widget.choice) {
+    CatalogChoice(:final match) => match.shape,
+    final NewProductChoice c =>
+      _shape ?? c.proposedShape ?? PackageShape.generic,
+  };
+
   @override
   void dispose() {
     _name.dispose();
     _brand.dispose();
+    _units.dispose();
     super.dispose();
   }
 
@@ -124,6 +161,23 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
         : l10n.textTooLong;
   }
 
+  /// An asked field left empty is not "not decided": it must be confirmed.
+  String? _unitsError(AppLocalizations l10n) {
+    if (!_showUnits) return null;
+    if (_units.text.trim().isEmpty) return l10n.piecesPerPackageEmpty;
+    return parseUnitsPerPackage(_units.text) == null
+        ? l10n.piecesPerPackageRange
+        : null;
+  }
+
+  /// "= 8 jars of 125 g": what the counter adds for a multipack, null for
+  /// anything else.
+  String? _piecesLine(AppLocalizations l10n) {
+    final units = _unitsPerPackage;
+    if (units == null || units < 2) return null;
+    return '= ${pieceAmountOf(l10n, _pieceShape, _count * units, packageUnits(_packageDescription).unitQuantity)}';
+  }
+
   Future<void> _add() async {
     final placeId = _placeId;
     if (busy || placeId == null) return;
@@ -131,7 +185,8 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
     final expiry = _expiry;
     if (expiry == null ||
         _nameError(l10n) != null ||
-        _brandError(l10n) != null) {
+        _brandError(l10n) != null ||
+        _unitsError(l10n) != null) {
       setState(() => _showErrors = true);
       return;
     }
@@ -143,6 +198,7 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
             placeId: placeId,
             count: _count,
             expiry: expiry,
+            unitsPerPackage: match.unitsPerPackage,
           );
         case final NewProductChoice c:
           await actions.addNewProduct(
@@ -152,6 +208,9 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
               brand: _byHand ? _optional(_brand) : c.brand,
               packageDescription: c.packageDescription,
               shape: _shape,
+              unitsPerPackage: _showUnits
+                  ? parseUnitsPerPackage(_units.text)
+                  : null,
             ),
             placeId: placeId,
             count: _count,
@@ -185,6 +244,7 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
     final enabled = !busy;
     final choice = widget.choice;
     final barcode = _newChoice?.barcode;
+    final piecesLine = _piecesLine(l10n);
 
     return PaperSheet(
       children: [
@@ -217,13 +277,29 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
             onChanged: (shape) => setState(() => _shape = shape),
           ),
         ],
+        if (_showUnits) ...[
+          const SizedBox(height: 14),
+          NoteField(
+            label: l10n.piecesPerPackage,
+            controller: _units,
+            keyboardType: TextInputType.number,
+            error: _showErrors ? _unitsError(l10n) : null,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 4),
+          SheetHint(l10n.piecesPerPackageHint),
+        ],
         const SizedBox(height: 16),
         CountStepper(
           value: _count,
           max: null,
-          label: l10n.addHowMany,
+          label: piecesLine == null ? l10n.addHowMany : l10n.addPackages,
           onChanged: (value) => setState(() => _count = value),
         ),
+        if (piecesLine != null) ...[
+          const SizedBox(height: 6),
+          SheetHint(piecesLine),
+        ],
         const SizedBox(height: 16),
         ExpiryField(
           showErrors: _showErrors,

@@ -1229,4 +1229,115 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get inviteOffline =>
       'Opening an invitation needs a connection. Try again when you are online.';
+
+  @override
+  String pieceJar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'jars',
+      one: 'jar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pieceBottle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'bottles',
+      one: 'bottle',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pieceCan(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cans',
+      one: 'can',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String piecePiece(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'pieces',
+      one: 'piece',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pieceAmountOf(String amount, String quantity) {
+    return '$amount of $quantity';
+  }
+
+  @override
+  String get addPackages => 'Packages';
+
+  @override
+  String get piecesPerPackage => 'Pieces per package';
+
+  @override
+  String get piecesPerPackageHint =>
+      'How many pieces one package holds: 1 if it is not a multipack.';
+
+  @override
+  String get piecesPerPackageEditHint =>
+      'Applies to what you add or split from now on; what is already in the pantry stays as it is.';
+
+  @override
+  String get piecesPerPackageEmpty => 'Enter 1 if it is not a multipack.';
+
+  @override
+  String get piecesPerPackageRange => 'From 1 to 99.';
+
+  @override
+  String splitInto(String pieces) {
+    return 'Split into $pieces';
+  }
+
+  @override
+  String splitQuestion(String pieces) {
+    return 'Split into $pieces?';
+  }
+
+  @override
+  String splitLead(String name, int count, String pieces) {
+    return 'Each package of $name becomes $count $pieces. This cannot be undone.';
+  }
+
+  @override
+  String splitLeadOpened(String name, int count, String pieces, int rest) {
+    return 'The open package of $name becomes $count $pieces: 1 in use and $rest still closed.';
+  }
+
+  @override
+  String get splitConfirm => 'Split';
+
+  @override
+  String discardLeadPieces(String amount, String name) {
+    return 'Throw away $amount of $name.';
+  }
+
+  @override
+  String get noticeAlreadySplit => 'This was already split.';
+
+  @override
+  String noticeInsufficientPieces(String pieces) {
+    return 'Fewer $pieces were left than that: the rest had already been taken.';
+  }
+
+  @override
+  String get noticeAlreadyOpenedPieces => 'This product is already open.';
+
+  @override
+  String get noticeNotOpenedPieces => 'This product is not open.';
 }

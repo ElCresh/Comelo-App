@@ -1258,4 +1258,116 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get inviteOffline =>
       'Per aprire un invito serve la connessione. Riprova quando sei online.';
+
+  @override
+  String pieceJar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'vasetti',
+      one: 'vasetto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pieceBottle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'bottiglie',
+      one: 'bottiglia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pieceCan(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'lattine',
+      one: 'lattina',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String piecePiece(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'pezzi',
+      one: 'pezzo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pieceAmountOf(String amount, String quantity) {
+    return '$amount da $quantity';
+  }
+
+  @override
+  String get addPackages => 'Confezioni';
+
+  @override
+  String get piecesPerPackage => 'Pezzi per confezione';
+
+  @override
+  String get piecesPerPackageHint =>
+      'Quanti pezzi contiene una confezione: 1 se non è una confezione multipla.';
+
+  @override
+  String get piecesPerPackageEditHint =>
+      'Vale per ciò che aggiungi o dividi da ora; quello che è già in dispensa resta com\'è.';
+
+  @override
+  String get piecesPerPackageEmpty =>
+      'Scrivi 1 se non è una confezione multipla.';
+
+  @override
+  String get piecesPerPackageRange => 'Da 1 a 99.';
+
+  @override
+  String splitInto(String pieces) {
+    return 'Dividi in $pieces';
+  }
+
+  @override
+  String splitQuestion(String pieces) {
+    return 'Dividere in $pieces?';
+  }
+
+  @override
+  String splitLead(String name, int count, String pieces) {
+    return 'Ogni confezione di $name diventa $count $pieces. Non si può annullare.';
+  }
+
+  @override
+  String splitLeadOpened(String name, int count, String pieces, int rest) {
+    return 'La confezione aperta di $name diventa $count $pieces: 1 in uso e $rest da aprire.';
+  }
+
+  @override
+  String get splitConfirm => 'Dividi';
+
+  @override
+  String discardLeadPieces(String amount, String name) {
+    return 'Butta $amount di $name.';
+  }
+
+  @override
+  String get noticeAlreadySplit => 'È già stato diviso.';
+
+  @override
+  String noticeInsufficientPieces(String pieces) {
+    return 'Restavano meno $pieces: il resto era già stato tolto.';
+  }
+
+  @override
+  String get noticeAlreadyOpenedPieces => 'Questo prodotto è già aperto.';
+
+  @override
+  String get noticeNotOpenedPieces => 'Questo prodotto non è aperto.';
 }

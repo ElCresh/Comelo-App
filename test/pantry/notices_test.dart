@@ -118,6 +118,97 @@ void main() {
         expect(noticeFor(l10n, outcome(OperationStatus.reduced)), generic);
       });
 
+      test('the reasons of a split and of pieces have the text of the web', () {
+        const expected = {
+          'en': {
+            'already_split': 'This was already split.',
+            'insufficient_count':
+                'Fewer jars were left than that: the rest had already been '
+                'taken.',
+            'already_opened': 'This product is already open.',
+            'not_opened': 'This product is not open.',
+          },
+          'it': {
+            'already_split': 'È già stato diviso.',
+            'insufficient_count':
+                'Restavano meno vasetti: il resto era già stato tolto.',
+            'already_opened': 'Questo prodotto è già aperto.',
+            'not_opened': 'Questo prodotto non è aperto.',
+          },
+        };
+        for (final MapEntry(key: reason, value: text)
+            in expected[language]!.entries) {
+          expect(
+            noticeFor(
+              l10n,
+              OperationOutcome(
+                operationId: 'op-1',
+                status: OperationStatus.rejected,
+                reason: reason,
+                pieceShape: 'jar',
+              ),
+            ),
+            text,
+            reason: reason,
+          );
+        }
+      });
+
+      test('the pieces take the noun of the shape of the product', () {
+        const nouns = {
+          'en': {'bottle': 'bottles', 'can': 'cans', 'box': 'pieces'},
+          'it': {'bottle': 'bottiglie', 'can': 'lattine', 'box': 'pezzi'},
+        };
+        for (final MapEntry(key: shape, value: noun)
+            in nouns[language]!.entries) {
+          expect(
+            noticeFor(
+              l10n,
+              OperationOutcome(
+                operationId: 'op-1',
+                status: OperationStatus.reduced,
+                reason: 'insufficient_count',
+                pieceShape: shape,
+              ),
+            ),
+            contains(noun),
+            reason: shape,
+          );
+        }
+      });
+
+      test('an id conflict of a split is the generic notice, not a place', () {
+        for (final status in [
+          OperationStatus.rejected,
+          OperationStatus.reduced,
+        ]) {
+          expect(
+            noticeFor(
+              l10n,
+              OperationOutcome(
+                operationId: 'op-1',
+                status: status,
+                reason: 'id_conflict',
+                operationType: 'item.split',
+              ),
+            ),
+            texts[language]![null],
+          );
+        }
+        expect(
+          noticeFor(
+            l10n,
+            OperationOutcome(
+              operationId: 'op-1',
+              status: OperationStatus.rejected,
+              reason: 'id_conflict',
+              operationType: 'place.create',
+            ),
+          ),
+          texts[language]!['id_conflict'],
+        );
+      });
+
       test('applied and duplicate have no notice', () {
         expect(noticeFor(l10n, outcome(OperationStatus.applied)), isNull);
         expect(

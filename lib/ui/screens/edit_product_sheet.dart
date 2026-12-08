@@ -6,6 +6,7 @@ import '../../domain/shelf_life.dart';
 import '../../l10n/app_localizations.dart';
 import '../../pantry/actions.dart';
 import '../../pantry/pantry_view.dart';
+import '../../pantry/piece_name.dart';
 import '../../sync/rules/barcode.dart';
 import '../../sync/rules/operation_validators.dart';
 import '../../sync/rules/state.dart';
@@ -59,6 +60,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
   final _barcode = TextEditingController();
   final _typicalDays = TextEditingController();
   final _openedDays = TextEditingController();
+  final _units = TextEditingController();
 
   /// The shape picked; null while the one of the product stands.
   PackageShape? _shape;
@@ -73,6 +75,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
       _barcode,
       _typicalDays,
       _openedDays,
+      _units,
     ]) {
       c.dispose();
     }
@@ -87,6 +90,18 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
     _barcode.text = product.barcode ?? '';
     _typicalDays.text = product.typicalShelfLifeDays?.toString() ?? '';
     _openedDays.text = product.openedShelfLifeDays?.toString() ?? '';
+    _units.text = product.unitsPerPackage?.toString() ?? '';
+  }
+
+  /// The pieces per package can be changed but not emptied: an empty field
+  /// changes nothing.
+  _Checked<int?> _checkUnits(AppLocalizations l10n) {
+    if (_units.text.trim().isEmpty) return (value: null, error: null);
+    final units = parseUnitsPerPackage(_units.text);
+    return (
+      value: units,
+      error: units == null ? l10n.piecesPerPackageRange : null,
+    );
   }
 
   _Checked<String> _checkName(AppLocalizations l10n) {
@@ -144,6 +159,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
     final barcode = _checkBarcode(l10n);
     final typical = _checkDays(l10n, _typicalDays);
     final opened = _checkDays(l10n, _openedDays);
+    final units = _checkUnits(l10n);
     final errors = [
       name.error,
       brand.error,
@@ -151,6 +167,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
       barcode.error,
       typical.error,
       opened.error,
+      units.error,
     ];
     if (errors.any((e) => e != null)) {
       setState(() => _showErrors = true);
@@ -166,6 +183,9 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
       barcode: changed(barcode.value, start.barcode),
       typicalShelfLifeDays: changed(typical.value, start.typicalShelfLifeDays),
       openedShelfLifeDays: changed(opened.value, start.openedShelfLifeDays),
+      unitsPerPackage: units.value == start.unitsPerPackage
+          ? null
+          : units.value,
       shape: shape == null || shape.assetName == start.shape
           ? null
           : Field(shape),
@@ -249,11 +269,21 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
               label: l10n.keepsOpenedDaysLabel,
               controller: _openedDays,
               keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
               error: error(_checkDays(l10n, _openedDays)),
               onChanged: _refresh,
             ),
           ),
+          const SizedBox(height: 12),
+          NoteField(
+            label: l10n.piecesPerPackage,
+            controller: _units,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            error: error(_checkUnits(l10n)),
+            onChanged: _refresh,
+          ),
+          const SizedBox(height: 4),
+          SheetHint(l10n.piecesPerPackageEditHint),
           const SizedBox(height: 14),
           SheetLabel(l10n.packageShape),
           const SizedBox(height: 8),

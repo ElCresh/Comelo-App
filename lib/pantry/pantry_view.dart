@@ -121,6 +121,7 @@ PantryItem _pantryItem(
   expiry: _expiry(item),
   count: count,
   opened: item.openedOn != null,
+  countsPieces: item.countsPieces,
 );
 
 String _name(ProductRow? product, String unnamed) {

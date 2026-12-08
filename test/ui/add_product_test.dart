@@ -2,6 +2,7 @@ import 'package:comelo/api/api_error.dart';
 import 'package:comelo/api/product_lookup_api.dart';
 import 'package:comelo/data/pantry_store.dart';
 import 'package:comelo/data/shown_state.dart';
+import 'package:comelo/domain/pantry_item.dart';
 import 'package:comelo/pantry/pantry_view.dart';
 import 'package:comelo/providers.dart';
 import 'package:comelo/sync/engine/sync_api.dart';
@@ -38,6 +39,7 @@ ProductRow product(
   String? package,
   String? barcode,
   String shape = 'jar',
+  int? unitsPerPackage,
 }) => ProductRow(
   id: id(n),
   barcode: barcode,
@@ -48,6 +50,7 @@ ProductRow product(
   resolvedShape: shape,
   typicalShelfLifeDays: null,
   openedShelfLifeDays: null,
+  unitsPerPackage: unitsPerPackage,
 );
 
 ItemRow item(
@@ -474,6 +477,192 @@ void main() {
       expect(find.text('Greek yogurt'), findsWidgets);
     });
 
+    SyncState withMultipack() {
+      final base = state();
+      return SyncState(
+        places: base.places,
+        products: [
+          ...base.products,
+          product(13, 'Yogurt pack', package: '4 x 125 g', unitsPerPackage: 4),
+        ],
+        items: base.items,
+      );
+    }
+
+    testAdd('adding 2 packages of a 4-piece product queues count 8 with '
+        'counts_pieces', (tester) async {
+      await start(tester, initial: withMultipack());
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Yogurt pack')));
+
+      // One package: its pieces, and the counter says packages.
+      expect(inForm(find.text('= 4 jars of 125 g')), findsOneWidget);
+      expect(inForm(find.text('Packages')), findsOneWidget);
+      expect(inForm(find.text('How many packs')), findsNothing);
+      await tapAndSettle(
+        tester,
+        inForm(find.byKey(const ValueKey('count-more'))),
+      );
+      expect(inForm(find.text('= 8 jars of 125 g')), findsOneWidget);
+      await addWithDay(tester, '21/12/2026');
+
+      final ops = await app.queued(tester);
+      expect(ops.single.type, 'item.add');
+      expect(ops.single.data, {
+        'item_id': ops.single.data['item_id'],
+        'product_id': id(13),
+        'place_id': id(1),
+        'count': 8,
+        'expiry_date': '2026-12-21',
+        'expiry_month_only': false,
+        'counts_pieces': true,
+      });
+    });
+
+    testAdd('a product of 1 piece or not decided adds plain packages', (
+      tester,
+    ) async {
+      await start(tester);
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Coffee')));
+
+      expect(inForm(find.text('How many packs')), findsOneWidget);
+      expect(inForm(find.textContaining('= ')), findsNothing);
+      await tapAndSettle(tester, inForm(find.text('None')));
+      await tapAndSettle(tester, inForm(button('Add')));
+      final data = (await app.queued(tester)).single.data;
+      expect(data['count'], 1);
+      expect(data.containsKey('counts_pieces'), isFalse);
+    });
+
+    Future<void> findSixPack(WidgetTester tester) async {
+      await start(tester);
+      lookup.barcodes = {
+        newBarcode: const BarcodeResult(
+          barcode: newBarcode,
+          found: true,
+          name: 'Beer',
+          brand: 'Moretti',
+          quantity: '6 x 33 cl',
+          shape: PackageShape.bottle,
+        ),
+      };
+      await openAdd(tester);
+      await search(tester, newBarcode);
+      await tapAndSettle(tester, onScreen(find.text('Beer')));
+    }
+
+    testAdd('a new product from Open Food Facts proposes the pieces per '
+        'package', (tester) async {
+      await findSixPack(tester);
+
+      expect(field('Pieces per package'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(field('Pieces per package')).controller!.text,
+        '6',
+      );
+      expect(
+        inForm(
+          find.text(
+            'How many pieces one package holds: 1 if it is not a '
+            'multipack.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(inForm(find.text('= 6 bottles of 33 cl')), findsOneWidget);
+      await tapAndSettle(
+        tester,
+        inForm(find.byKey(const ValueKey('count-more'))),
+      );
+      await addWithDay(tester, '21/12/2026');
+
+      final ops = await app.queued(tester);
+      expect(ops[0].type, 'product.create');
+      expect(ops[0].data, {
+        'product_id': ops[0].data['product_id'],
+        'barcode': newBarcode,
+        'name': 'Beer',
+        'brand': 'Moretti',
+        'package_description': '6 x 33 cl',
+        'units_per_package': 6,
+      });
+      expect(ops[1].data['count'], 12);
+      expect(ops[1].data['counts_pieces'], isTrue);
+    });
+
+    testAdd('1 pieces per package is sent as it is and adds packages', (
+      tester,
+    ) async {
+      await findSixPack(tester);
+      await type(tester, 'Pieces per package', '1');
+
+      expect(inForm(find.textContaining('= ')), findsNothing);
+      expect(inForm(find.text('How many packs')), findsOneWidget);
+      await addWithDay(tester, '21/12/2026');
+
+      final ops = await app.queued(tester);
+      expect(ops[0].data['units_per_package'], 1);
+      expect(ops[1].data['count'], 1);
+      expect(ops[1].data.containsKey('counts_pieces'), isFalse);
+    });
+
+    testAdd('an emptied pieces per package field is an error, not omitted', (
+      tester,
+    ) async {
+      await findSixPack(tester);
+      await type(tester, 'Pieces per package', '');
+      await addWithDay(tester, '21/12/2026');
+
+      expect(find.byType(AddItemForm), findsOneWidget);
+      expect(find.text('Enter 1 if it is not a multipack.'), findsOneWidget);
+      expect(await app.queued(tester), isEmpty);
+
+      await type(tester, 'Pieces per package', '100');
+      expect(find.text('From 1 to 99.'), findsOneWidget);
+      await tapAndSettle(tester, inForm(button('Add')));
+      expect(await app.queued(tester), isEmpty);
+    });
+
+    testAdd('a quantity that is not N x Q asks no pieces per package', (
+      tester,
+    ) async {
+      await start(tester);
+      lookup.barcodes = {
+        newBarcode: const BarcodeResult(
+          barcode: newBarcode,
+          found: true,
+          name: 'Skyr',
+          quantity: '450 g',
+        ),
+      };
+      await openAdd(tester);
+      await search(tester, newBarcode);
+      await tapAndSettle(tester, onScreen(find.text('Skyr')));
+
+      expect(find.text('Pieces per package'), findsNothing);
+    });
+
+    testAdd('the pieces per package ask reads in Italian', (tester) async {
+      await start(tester, locale: const Locale('it'));
+      lookup.barcodes = {
+        newBarcode: const BarcodeResult(
+          barcode: newBarcode,
+          found: true,
+          name: 'Birra',
+          quantity: '6 x 33 cl',
+          shape: PackageShape.bottle,
+        ),
+      };
+      await openAdd(tester);
+      await search(tester, newBarcode);
+      await tapAndSettle(tester, onScreen(find.text('Birra')));
+
+      expect(field('Pezzi per confezione'), findsOneWidget);
+      expect(inForm(find.text('= 6 bottiglie da 33 cl')), findsOneWidget);
+      expect(inForm(find.text('Confezioni')), findsOneWidget);
+    });
+
     testAdd('another place can be chosen', (tester) async {
       await start(tester);
       await openAdd(tester);
@@ -758,6 +947,28 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final locale in const [Locale('en'), Locale('it')]) {
+    testAdd('the pieces per package form fits at text 2.0 in '
+        '${locale.languageCode}', (tester) async {
+      await start(tester, locale: locale, scale: 2);
+      lookup.barcodes = {
+        newBarcode: const BarcodeResult(
+          barcode: newBarcode,
+          found: true,
+          name: 'Beer',
+          quantity: '6 x 33 cl',
+          shape: PackageShape.bottle,
+        ),
+      };
+      await openAdd(tester);
+      await search(tester, newBarcode);
+      await tapAndSettle(tester, onScreen(find.text('Beer')));
+
+      expect(find.byType(AddItemForm), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final locale in const [Locale('en'), Locale('it')]) {
     final it = locale.languageCode == 'it';

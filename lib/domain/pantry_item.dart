@@ -11,6 +11,11 @@ enum PackageShape {
 
   /// File-name stem of the illustration for this shape.
   String get assetName => this == eggCarton ? 'egg-carton' : name;
+
+  /// The shape with the file-name stem [assetName]; generic when [stem] is
+  /// null or unknown.
+  static PackageShape fromAsset(String? stem) =>
+      values.firstWhere((s) => s.assetName == stem, orElse: () => generic);
 }
 
 class ExpiryDate {
@@ -38,6 +43,7 @@ class PantryItem {
     this.quantity,
     this.count = 1,
     this.opened = false,
+    this.countsPieces = false,
   });
 
   /// The oldest item of the row: the one the actions on the row act on.
@@ -59,4 +65,8 @@ class PantryItem {
 
   /// Whether the package is opened: an opened item is a row of its own.
   final bool opened;
+
+  /// Whether [count] is of pieces (jars, bottles) instead of packages: the
+  /// item was added as a multipack or split into pieces.
+  final bool countsPieces;
 }

@@ -130,9 +130,39 @@ class SyncEngine {
     );
   }
 
+  /// [results] with the type of their operation and, when it was on items
+  /// that count pieces, the shape of the product, so the notice can name
+  /// the pieces. [before] is the server state the batch was made from: the
+  /// items are those the person acted on, not what the answer changed.
+  List<OperationOutcome> _described(
+    SyncState before,
+    List<OperationOutcome> results,
+    List<PendingOperation> batch,
+  ) {
+    final sent = {for (final op in batch) op.id: op};
+    final items = {for (final i in before.items) i.id: i};
+    final products = {for (final p in before.products) p.id: p};
+    return [
+      for (final result in results)
+        result.describedBy(
+          operationType: sent[result.operationId]?.type,
+          pieceShape: _pieceShape(
+            items[sent[result.operationId]?.data['item_id']],
+            products,
+          ),
+        ),
+    ];
+  }
+
+  static String? _pieceShape(ItemRow? item, Map<String, ProductRow> products) =>
+      item != null && item.countsPieces
+      ? products[item.productId]?.resolvedShape
+      : null;
+
   Future<void> _sendQueue(String householdId) async {
     while (true) {
-      final known = (await _store.serverState(householdId)).productAliases;
+      final before = await _store.serverState(householdId);
+      final known = before.productAliases;
       await _store.remapPending(householdId, known);
       final batch = await _store.pending(householdId, limit: batchSize);
       final cursor = await _store.cursor(householdId);
@@ -158,7 +188,7 @@ class SyncEngine {
             result,
       ];
       if (notable.isNotEmpty && !_outcomes.isClosed) {
-        _outcomes.add(List.unmodifiable(notable));
+        _outcomes.add(List.unmodifiable(_described(before, notable, batch)));
       }
 
       // Operations sent without a result stay queued: the queue is not

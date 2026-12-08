@@ -640,6 +640,59 @@ void main() {
       });
     });
 
+    testSheet('the product sheet edits pieces per package from 1 to 99', (
+      tester,
+    ) async {
+      await start(tester);
+      await editProduct(tester, 'Butter');
+      // Not decided: the field starts empty.
+      expect(fieldText(tester, 'Pieces per package'), '');
+      expect(
+        find.text(
+          'Applies to what you add or split from now on; what is already in '
+          'the pantry stays as it is.',
+        ),
+        findsOneWidget,
+      );
+
+      for (final bad in ['0', '100', '2.5', 'x']) {
+        await type(tester, 'Pieces per package', bad);
+        await tapAndSettle(tester, productButton('Save'));
+        expect(find.text('From 1 to 99.'), findsOneWidget, reason: bad);
+        expect(find.byType(EditProductSheet), findsOneWidget, reason: bad);
+        expect(await queued(tester), isEmpty, reason: bad);
+      }
+
+      await type(tester, 'Pieces per package', '99');
+      await tapAndSettle(tester, productButton('Save'));
+      expect(find.byType(EditProductSheet), findsNothing);
+      expect((await queued(tester)).single.data, {
+        'product_id': id(12),
+        'units_per_package': 99,
+      });
+    });
+
+    testSheet('an empty pieces per package field changes nothing', (
+      tester,
+    ) async {
+      await start(tester);
+      await editProduct(tester, 'Butter');
+      await tapAndSettle(tester, productButton('Save'));
+      expect(find.byType(EditProductSheet), findsNothing);
+      expect(await queued(tester), isEmpty);
+    });
+
+    testSheet('1 pieces per package is a value of its own', (tester) async {
+      await start(tester);
+      await editProduct(tester, 'Butter');
+      await type(tester, 'Pieces per package', '1');
+      await tapAndSettle(tester, productButton('Save'));
+      expect((await queued(tester)).single.data, {
+        'product_id': id(12),
+        'units_per_package': 1,
+      });
+    });
+
     testSheet('days over 3650 are refused on both fields', (tester) async {
       await start(tester);
       await editProduct(tester, 'Butter');

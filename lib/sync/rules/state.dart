@@ -285,6 +285,8 @@ class OperationOutcome {
     required this.operationId,
     required this.status,
     this.reason,
+    this.operationType,
+    this.pieceShape,
   });
 
   factory OperationOutcome.fromJson(Map<String, Object?> json) =>
@@ -299,6 +301,24 @@ class OperationOutcome {
 
   /// An `OperationReason` code, or null.
   final String? reason;
+
+  /// The type of the operation, set on this phone from the queue; not part
+  /// of the answer of the server.
+  final String? operationType;
+
+  /// The resolved shape of the product when the operation was on items that
+  /// count pieces (it names them); null for packages. Set on this phone.
+  final String? pieceShape;
+
+  /// This outcome with what this phone knows of the operation.
+  OperationOutcome describedBy({String? operationType, String? pieceShape}) =>
+      OperationOutcome(
+        operationId: operationId,
+        status: status,
+        reason: reason,
+        operationType: operationType,
+        pieceShape: pieceShape,
+      );
 
   Map<String, Object?> toJson() => {
     'operation_id': operationId,
