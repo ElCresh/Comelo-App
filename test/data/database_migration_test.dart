@@ -60,6 +60,35 @@ CREATE TABLE items (
       "INSERT INTO items VALUES ('$home', 'i1', 'p1', 'pl1', 2, "
       "'2026-12-20', 0, NULL, NULL, 0, '2026-12-01T10:00:00Z')",
     );
+    db.execute('''
+CREATE TABLE households (
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  notifications_muted INTEGER NOT NULL CHECK (notifications_muted IN (0, 1)),
+  member_count INTEGER NOT NULL,
+  cursor INTEGER NULL,
+  last_synced_at TEXT NULL,
+  PRIMARY KEY (id)
+)''');
+    db.execute('''
+CREATE TABLE pending_operations (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  id TEXT NOT NULL UNIQUE,
+  household_id TEXT NOT NULL,
+  type TEXT NOT NULL,
+  occurred_at TEXT NOT NULL,
+  data_json TEXT NOT NULL
+)''');
+    db.execute(
+      "INSERT INTO households VALUES ('$home', 'Home', 'owner', 0, 1, 42, "
+      "'2026-12-01T10:00:00Z')",
+    );
+    db.execute(
+      "INSERT INTO pending_operations (id, household_id, type, occurred_at, "
+      "data_json) VALUES ('op1', '$home', 'item.consume', "
+      "'2026-12-06T09:00:00Z', '{}')",
+    );
     db.execute('PRAGMA user_version = 1');
   }
 
@@ -86,6 +115,15 @@ CREATE TABLE items (
     expect(item.closed, isFalse);
     expect(item.createdAt, '2026-12-01T10:00:00Z');
     expect(item.countsPieces, isFalse);
+
+    // The cursor of the household is cleared, so the next sync loads a
+    // snapshot, and the queue is kept.
+    final household = await db.select(db.households).getSingle();
+    expect(household.id, home);
+    expect(household.cursor, isNull);
+    final pending = await db.select(db.pendingOperations).getSingle();
+    expect(pending.id, 'op1');
+    expect(pending.type, 'item.consume');
 
     // The new columns are writable after the upgrade.
     await db.customStatement(

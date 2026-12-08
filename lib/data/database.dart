@@ -32,6 +32,13 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.addColumn(products, products.unitsPerPackage);
         await m.addColumn(items, items.countsPieces);
+        // A server that already knows the new fields may have sent rows
+        // that this version stored without them, and never sends them
+        // again. A null cursor makes the next sync load a snapshot; the
+        // queue of pending operations is not touched.
+        await update(
+          households,
+        ).write(const HouseholdsCompanion(cursor: Value(null)));
       }
     },
   );
