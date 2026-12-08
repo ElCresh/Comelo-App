@@ -18,8 +18,9 @@ final _quantity = RegExp(
   if (text == null) return (units: null, unitQuantity: null);
   final found = <String, ({int units, String unitQuantity})>{};
   for (final m in _quantity.allMatches(text)) {
-    final units = int.parse(m[1]!);
-    if (units < 2 || units > 99) continue;
+    // A run of digits too long for an int is out of range, as in the reference.
+    final units = int.tryParse(m[1]!);
+    if (units == null || units < 2 || units > 99) continue;
     final unit = m[3];
     final unitQuantity = unit == null ? m[2]! : '${m[2]} $unit';
     found.putIfAbsent('$units ${unitQuantity.toLowerCase()}', () {

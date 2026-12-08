@@ -137,8 +137,8 @@ Object? _intIfIntegral(Object? value) =>
   }
 
   // Mirrors identicalTo: items identical to `item` (same product, place and
-  // expiry and counts_pieces, not opened, not closed), oldest first: created_at, then id. An
-  // opened item has no identical items.
+  // expiry and counts_pieces, not opened, not closed), oldest first:
+  // created_at, then id. An opened item has no identical items.
   List<_Json> identicalTo(_Json item) => item['opened_on'] != null
       ? []
       : (items

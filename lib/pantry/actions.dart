@@ -113,8 +113,8 @@ class ProductChanges {
 }
 
 /// The item that [source] moved to [placeId] joins: the oldest identical
-/// item there (same product, expiry and counts_pieces, not opened, not closed), else a new
-/// id. An opened item always moves to a new item.
+/// item there (same product, expiry and counts_pieces, not opened, not
+/// closed), else a new id. An opened item always moves to a new item.
 String moveTarget(SyncState shown, ItemRow source, String placeId) {
   if (source.openedOn != null) return _uuid.v4();
   final candidates = [

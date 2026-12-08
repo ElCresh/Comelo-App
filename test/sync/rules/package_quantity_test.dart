@@ -11,6 +11,17 @@ Future<void> main() async {
   final file = File('${root.path}/api/fixtures/package-quantities.json');
   final cases = jsonDecode(file.readAsStringSync()) as List<Object?>;
 
+  test('counts too long for an int are ignored', () {
+    expect(packageUnits('99999999999999999999 x 5'), (
+      units: null,
+      unitQuantity: null,
+    ));
+    expect(packageUnits('99999999999999999999 x 5 g, 3 x 5 g'), (
+      units: 3,
+      unitQuantity: '5 g',
+    ));
+  });
+
   test('package quantities follow the shared cases', () {
     expect(cases, isNotEmpty);
     for (final entry in cases) {
