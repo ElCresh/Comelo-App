@@ -233,9 +233,22 @@ void main() {
       expect(
         notificationBody(
           l10n,
+          const DayCounts(
+            expired: 1,
+            today: 3,
+            tomorrow: 2,
+            later: 4,
+            laterDays: 7,
+          ),
+        ),
+        '1 scaduto, 3 oggi, 2 domani, 4 più avanti',
+      );
+      expect(
+        notificationBody(
+          l10n,
           const DayCounts(expired: 2, later: 4, laterDays: 7),
         ),
-        '2 scaduti, 4 nei prossimi 7 giorni',
+        '2 scaduti, 4 più avanti',
       );
     });
 
@@ -245,9 +258,22 @@ void main() {
       expect(
         notificationBody(
           l10n,
+          const DayCounts(
+            expired: 1,
+            today: 3,
+            tomorrow: 2,
+            later: 4,
+            laterDays: 7,
+          ),
+        ),
+        '1 expired, 3 today, 2 tomorrow, 4 later',
+      );
+      expect(
+        notificationBody(
+          l10n,
           const DayCounts(today: 1, later: 4, laterDays: 7),
         ),
-        '1 today, 4 in the next 7 days',
+        '1 today, 4 later',
       );
     });
   });

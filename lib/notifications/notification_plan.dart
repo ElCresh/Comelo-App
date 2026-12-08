@@ -165,11 +165,12 @@ int notificationId(String householdId, DateTime day) {
   return hash & 0x7fffffff;
 }
 
-/// The text of a notification, as "1 expired, 3 today, 2 tomorrow"; the
+/// The text of a notification, as "1 expired, 3 today, 2 tomorrow, 4
+/// later"; the
 /// parts that are zero are left out. The title is the household's name.
 String notificationBody(AppLocalizations l10n, DayCounts counts) => [
   if (counts.expired > 0) l10n.notificationExpired(counts.expired),
   if (counts.today > 0) l10n.notificationToday(counts.today),
   if (counts.tomorrow > 0) l10n.notificationTomorrow(counts.tomorrow),
-  if (counts.later > 0) l10n.notificationLater(counts.later, counts.laterDays),
+  if (counts.later > 0) l10n.notificationLater(counts.later),
 ].join(l10n.notificationSeparator);

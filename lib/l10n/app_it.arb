@@ -253,7 +253,7 @@
   "notificationExpired": "{count, plural, =1{1 scaduto} other{{count} scaduti}}",
   "notificationToday": "{count, plural, =1{1 oggi} other{{count} oggi}}",
   "notificationTomorrow": "{count, plural, =1{1 domani} other{{count} domani}}",
-  "notificationLater": "{count, plural, =1{1 nei prossimi {days} giorni} other{{count} nei prossimi {days} giorni}}",
+  "notificationLater": "{count, plural, =1{1 più avanti} other{{count} più avanti}}",
   "notificationSeparator": ", ",
   "householdsYours": "Le tue case",
   "householdsLead": "Tocca una casa per vederne i membri, gli inviti e le notifiche.",

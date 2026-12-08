@@ -953,12 +953,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String notificationLater(int count, int days) {
+  String notificationLater(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count in the next $days days',
-      one: '1 in the next $days days',
+      other: '$count later',
+      one: '1 later',
     );
     return '$_temp0';
   }

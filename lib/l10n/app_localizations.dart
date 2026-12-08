@@ -1625,8 +1625,8 @@ abstract class AppLocalizations {
   /// No description provided for @notificationLater.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 in the next {days} days} other{{count} in the next {days} days}}'**
-  String notificationLater(int count, int days);
+  /// **'{count, plural, =1{1 later} other{{count} later}}'**
+  String notificationLater(int count);
 
   /// No description provided for @notificationSeparator.
   ///
