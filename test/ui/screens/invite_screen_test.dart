@@ -290,6 +290,35 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
+  for (final expired in [false, true]) {
+    final how = expired ? 'the session expires' : 'the person signs out';
+    _inviteTest('when $how, the invitation is forgotten', (tester, app) async {
+      await app.start(tester);
+      await app.open(tester);
+      expect(find.byType(InviteScreen), findsOneWidget);
+      app.container.read(pendingInviteProvider.notifier).followUp =
+          InviteFollowUp.acceptOnSignIn;
+
+      app.session.emit(SignedOutState(expired: expired));
+      await settle(tester);
+
+      expect(app.pending, isNull);
+      expect(
+        app.container.read(pendingInviteProvider.notifier).followUp,
+        InviteFollowUp.none,
+      );
+      expect(find.byType(InviteScreen), findsNothing);
+      expect(find.byType(WelcomeScreen), findsOneWidget);
+
+      // Whoever signs in next is not asked to join.
+      app.session.emit(const SignedInState(pantryAccount));
+      await settle(tester);
+
+      expect(find.byType(InviteScreen), findsNothing);
+      expect(app.api.calls.where((c) => c.startsWith('accept')), isEmpty);
+    });
+  }
+
   _inviteTest('signed out, closing keeps the welcome screen', (
     tester,
     app,

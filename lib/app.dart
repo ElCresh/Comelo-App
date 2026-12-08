@@ -59,6 +59,11 @@ class _ComeloAppState extends ConsumerState<ComeloApp> {
     // invitation still waiting comes back on top of the new one.
     ref.listen<SessionState>(sessionProvider, (previous, next) {
       if (previous.runtimeType != next.runtimeType) {
+        // Signed out, or the session expired: an invitation opened by that
+        // person is not shown to whoever comes next.
+        if (previous is SignedInState && next is SignedOutState) {
+          ref.read(pendingInviteProvider.notifier).clear();
+        }
         _navigator.currentState?.popUntil((route) => route.isFirst);
         scheduleMicrotask(_showInvite);
       }
