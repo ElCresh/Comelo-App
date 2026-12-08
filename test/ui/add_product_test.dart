@@ -497,7 +497,7 @@ void main() {
 
       // One package: its pieces, and the counter says packages.
       expect(inForm(find.text('= 4 jars of 125 g')), findsOneWidget);
-      expect(inForm(find.text('Packages')), findsOneWidget);
+      expect(inForm(find.text('Packs')), findsOneWidget);
       expect(inForm(find.text('How many packs')), findsNothing);
       await tapAndSettle(
         tester,

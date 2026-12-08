@@ -2087,7 +2087,7 @@ abstract class AppLocalizations {
   /// No description provided for @addPackages.
   ///
   /// In en, this message translates to:
-  /// **'Packages'**
+  /// **'Packs'**
   String get addPackages;
 
   /// No description provided for @piecesPerPackage.

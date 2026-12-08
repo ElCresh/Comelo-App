@@ -308,7 +308,8 @@ class PantryActions {
   /// for each package: the number the person saw when asked to confirm,
   /// whatever the product says by now. One `item.split` per item, each with
   /// a new item id for the pieces of an opened package that stay closed.
-  /// Throws a [StateError] when the row already counts pieces.
+  /// The items are those of the row in the shown state at that moment.
+  /// Throws a [StateError] when the row is gone or already counts pieces.
   Future<List<String>> split(PantryItem row, int unitsPerPackage) =>
       _serial(() async {
         if (unitsPerPackage < 2 || unitsPerPackage > 99) {
@@ -318,9 +319,14 @@ class PantryActions {
             'must be 2 to 99',
           );
         }
-        if (row.countsPieces) throw StateError('The row is already split');
+        // The row as it is now: an identical item that joined it while the
+        // person was confirming is split too.
+        final view = pantryView(await _shown());
+        final current = followRow(view.items, row);
+        if (current == null) throw StateError('The row is gone');
+        if (current.countsPieces) throw StateError('The row is already split');
         return _queue([
-          for (final itemId in row.itemIds)
+          for (final itemId in current.itemIds)
             _operation('item.split', {
               'item_id': itemId,
               'units_per_package': unitsPerPackage,

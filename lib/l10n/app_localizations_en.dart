@@ -1280,7 +1280,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addPackages => 'Packages';
+  String get addPackages => 'Packs';
 
   @override
   String get piecesPerPackage => 'Pieces per package';

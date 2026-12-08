@@ -584,6 +584,22 @@ void main() {
       expect(split.count, 12);
     });
 
+    test('split takes the items the row has by then', () async {
+      final row = await fridgeRow();
+      await store.replaceServerState(
+        home,
+        pantry(extra: [item(22, placeId: fridge, count: 2)]),
+        2,
+      );
+      await actions.split(row, 4);
+
+      expect((await queue()).map((o) => o.data['item_id']).toSet(), {
+        id(20),
+        id(21),
+        id(22),
+      });
+    });
+
     test(
       'split uses the number it is given, not the one of the product',
       () async {
