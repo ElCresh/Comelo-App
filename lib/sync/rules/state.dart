@@ -54,6 +54,7 @@ class ProductRow {
     required this.resolvedShape,
     required this.typicalShelfLifeDays,
     required this.openedShelfLifeDays,
+    this.unitsPerPackage,
     this.offShape,
     this.hasOffShape = false,
   });
@@ -68,6 +69,7 @@ class ProductRow {
     resolvedShape: json['resolved_shape'] as String,
     typicalShelfLifeDays: _int(json['typical_shelf_life_days']),
     openedShelfLifeDays: _int(json['opened_shelf_life_days']),
+    unitsPerPackage: _int(json['units_per_package']),
     offShape: json['off_shape'] as String?,
     hasOffShape: json.containsKey('off_shape'),
   );
@@ -81,6 +83,10 @@ class ProductRow {
   final String resolvedShape;
   final int? typicalShelfLifeDays;
   final int? openedShelfLifeDays;
+
+  /// Pieces in one package (1 to 99); null when not decided, which behaves
+  /// as 1.
+  final int? unitsPerPackage;
 
   /// Shape derived from Open Food Facts data: the fixture-only field
   /// `off_shape`, written back by [toJson] only when [hasOffShape].
@@ -97,6 +103,7 @@ class ProductRow {
     'resolved_shape': resolvedShape,
     'typical_shelf_life_days': typicalShelfLifeDays,
     'opened_shelf_life_days': openedShelfLifeDays,
+    'units_per_package': unitsPerPackage,
     if (hasOffShape) 'off_shape': offShape,
   };
 }
@@ -113,6 +120,7 @@ class ItemRow {
     required this.openedShelfLifeDays,
     required this.closed,
     required this.createdAt,
+    this.countsPieces = false,
   });
 
   factory ItemRow.fromJson(Map<String, Object?> json) => ItemRow(
@@ -126,6 +134,7 @@ class ItemRow {
     openedShelfLifeDays: _int(json['opened_shelf_life_days']),
     closed: json['closed'] as bool,
     createdAt: json['created_at'] as String,
+    countsPieces: json['counts_pieces'] as bool? ?? false,
   );
 
   final String id;
@@ -145,6 +154,9 @@ class ItemRow {
   /// Server time of creation, as received.
   final String createdAt;
 
+  /// Whether [count] counts pieces rather than packages.
+  final bool countsPieces;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'product_id': productId,
@@ -156,6 +168,7 @@ class ItemRow {
     'opened_shelf_life_days': openedShelfLifeDays,
     'closed': closed,
     'created_at': createdAt,
+    'counts_pieces': countsPieces,
   };
 }
 

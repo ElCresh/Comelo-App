@@ -66,6 +66,7 @@ class Products extends Table {
   TextColumn get resolvedShape => text()();
   IntColumn get typicalShelfLifeDays => integer().nullable()();
   IntColumn get openedShelfLifeDays => integer().nullable()();
+  IntColumn get unitsPerPackage => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {householdId, id};
@@ -95,6 +96,7 @@ class Items extends Table {
   IntColumn get openedShelfLifeDays => integer().nullable()();
   BoolColumn get closed => boolean()();
   TextColumn get createdAt => text()();
+  BoolColumn get countsPieces => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {householdId, id};

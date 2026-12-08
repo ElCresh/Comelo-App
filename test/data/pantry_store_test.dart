@@ -128,6 +128,61 @@ void main() {
     expect((await store.serverState(home)).toJson(), SyncState().toJson());
   });
 
+  test('server changes carry units_per_package and counts_pieces', () async {
+    await store.replaceServerState(home, homeState(), 41);
+
+    await store.applyChanges(
+      home,
+      SyncChangesData(
+        places: const [],
+        products: [
+          ProductRow.fromJson({
+            ...product(10, 'Milk').toJson(),
+            'units_per_package': 6,
+          }),
+        ],
+        items: [
+          ItemRow.fromJson({
+            ...item(20, productId: 10, placeId: 1, count: 12).toJson(),
+            'counts_pieces': true,
+          }),
+        ],
+        productAliases: const [],
+        deletedPlaceIds: const [],
+      ),
+      42,
+    );
+
+    var state = await store.serverState(home);
+    expect(state.products.firstWhere((p) => p.id == id(10)).unitsPerPackage, 6);
+    expect(
+      state.products.firstWhere((p) => p.id == id(11)).unitsPerPackage,
+      isNull,
+    );
+    expect(state.items.firstWhere((i) => i.id == id(20)).countsPieces, isTrue);
+    expect(state.items.firstWhere((i) => i.id == id(21)).countsPieces, isFalse);
+
+    // A change that leaves the fields out, as an older server sends it,
+    // stores null and false.
+    final bare = {...product(10, 'Milk').toJson()}..remove('units_per_package');
+    await store.applyChanges(
+      home,
+      SyncChangesData(
+        places: const [],
+        products: [ProductRow.fromJson(bare)],
+        items: const [],
+        productAliases: const [],
+        deletedPlaceIds: const [],
+      ),
+      43,
+    );
+    state = await store.serverState(home);
+    expect(
+      state.products.firstWhere((p) => p.id == id(10)).unitsPerPackage,
+      isNull,
+    );
+  });
+
   test('changes update items, add closed ones and delete places', () async {
     await store.replaceServerState(home, homeState(), 41);
 

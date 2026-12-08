@@ -1310,6 +1310,17 @@ class $ProductsTable extends Products
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _unitsPerPackageMeta = const VerificationMeta(
+    'unitsPerPackage',
+  );
+  @override
+  late final GeneratedColumn<int> unitsPerPackage = GeneratedColumn<int>(
+    'units_per_package',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -1322,6 +1333,7 @@ class $ProductsTable extends Products
     resolvedShape,
     typicalShelfLifeDays,
     openedShelfLifeDays,
+    unitsPerPackage,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1413,6 +1425,15 @@ class $ProductsTable extends Products
         ),
       );
     }
+    if (data.containsKey('units_per_package')) {
+      context.handle(
+        _unitsPerPackageMeta,
+        unitsPerPackage.isAcceptableOrUnknown(
+          data['units_per_package']!,
+          _unitsPerPackageMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1462,6 +1483,10 @@ class $ProductsTable extends Products
         DriftSqlType.int,
         data['${effectivePrefix}opened_shelf_life_days'],
       ),
+      unitsPerPackage: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}units_per_package'],
+      ),
     );
   }
 
@@ -1482,6 +1507,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
   final String resolvedShape;
   final int? typicalShelfLifeDays;
   final int? openedShelfLifeDays;
+  final int? unitsPerPackage;
   const ProductRecord({
     required this.householdId,
     required this.id,
@@ -1493,6 +1519,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     required this.resolvedShape,
     this.typicalShelfLifeDays,
     this.openedShelfLifeDays,
+    this.unitsPerPackage,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1521,6 +1548,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     if (!nullToAbsent || openedShelfLifeDays != null) {
       map['opened_shelf_life_days'] = Variable<int>(openedShelfLifeDays);
     }
+    if (!nullToAbsent || unitsPerPackage != null) {
+      map['units_per_package'] = Variable<int>(unitsPerPackage);
+    }
     return map;
   }
 
@@ -1548,6 +1578,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       openedShelfLifeDays: openedShelfLifeDays == null && nullToAbsent
           ? const Value.absent()
           : Value(openedShelfLifeDays),
+      unitsPerPackage: unitsPerPackage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unitsPerPackage),
     );
   }
 
@@ -1573,6 +1606,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       openedShelfLifeDays: serializer.fromJson<int?>(
         json['openedShelfLifeDays'],
       ),
+      unitsPerPackage: serializer.fromJson<int?>(json['unitsPerPackage']),
     );
   }
   @override
@@ -1589,6 +1623,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       'resolvedShape': serializer.toJson<String>(resolvedShape),
       'typicalShelfLifeDays': serializer.toJson<int?>(typicalShelfLifeDays),
       'openedShelfLifeDays': serializer.toJson<int?>(openedShelfLifeDays),
+      'unitsPerPackage': serializer.toJson<int?>(unitsPerPackage),
     };
   }
 
@@ -1603,6 +1638,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     String? resolvedShape,
     Value<int?> typicalShelfLifeDays = const Value.absent(),
     Value<int?> openedShelfLifeDays = const Value.absent(),
+    Value<int?> unitsPerPackage = const Value.absent(),
   }) => ProductRecord(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -1620,6 +1656,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     openedShelfLifeDays: openedShelfLifeDays.present
         ? openedShelfLifeDays.value
         : this.openedShelfLifeDays,
+    unitsPerPackage: unitsPerPackage.present
+        ? unitsPerPackage.value
+        : this.unitsPerPackage,
   );
   ProductRecord copyWithCompanion(ProductsCompanion data) {
     return ProductRecord(
@@ -1643,6 +1682,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       openedShelfLifeDays: data.openedShelfLifeDays.present
           ? data.openedShelfLifeDays.value
           : this.openedShelfLifeDays,
+      unitsPerPackage: data.unitsPerPackage.present
+          ? data.unitsPerPackage.value
+          : this.unitsPerPackage,
     );
   }
 
@@ -1658,7 +1700,8 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           ..write('shape: $shape, ')
           ..write('resolvedShape: $resolvedShape, ')
           ..write('typicalShelfLifeDays: $typicalShelfLifeDays, ')
-          ..write('openedShelfLifeDays: $openedShelfLifeDays')
+          ..write('openedShelfLifeDays: $openedShelfLifeDays, ')
+          ..write('unitsPerPackage: $unitsPerPackage')
           ..write(')'))
         .toString();
   }
@@ -1675,6 +1718,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     resolvedShape,
     typicalShelfLifeDays,
     openedShelfLifeDays,
+    unitsPerPackage,
   );
   @override
   bool operator ==(Object other) =>
@@ -1689,7 +1733,8 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           other.shape == this.shape &&
           other.resolvedShape == this.resolvedShape &&
           other.typicalShelfLifeDays == this.typicalShelfLifeDays &&
-          other.openedShelfLifeDays == this.openedShelfLifeDays);
+          other.openedShelfLifeDays == this.openedShelfLifeDays &&
+          other.unitsPerPackage == this.unitsPerPackage);
 }
 
 class ProductsCompanion extends UpdateCompanion<ProductRecord> {
@@ -1703,6 +1748,7 @@ class ProductsCompanion extends UpdateCompanion<ProductRecord> {
   final Value<String> resolvedShape;
   final Value<int?> typicalShelfLifeDays;
   final Value<int?> openedShelfLifeDays;
+  final Value<int?> unitsPerPackage;
   final Value<int> rowid;
   const ProductsCompanion({
     this.householdId = const Value.absent(),
@@ -1715,6 +1761,7 @@ class ProductsCompanion extends UpdateCompanion<ProductRecord> {
     this.resolvedShape = const Value.absent(),
     this.typicalShelfLifeDays = const Value.absent(),
     this.openedShelfLifeDays = const Value.absent(),
+    this.unitsPerPackage = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProductsCompanion.insert({
@@ -1728,6 +1775,7 @@ class ProductsCompanion extends UpdateCompanion<ProductRecord> {
     required String resolvedShape,
     this.typicalShelfLifeDays = const Value.absent(),
     this.openedShelfLifeDays = const Value.absent(),
+    this.unitsPerPackage = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -1743,6 +1791,7 @@ class ProductsCompanion extends UpdateCompanion<ProductRecord> {
     Expression<String>? resolvedShape,
     Expression<int>? typicalShelfLifeDays,
     Expression<int>? openedShelfLifeDays,
+    Expression<int>? unitsPerPackage,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1758,6 +1807,7 @@ class ProductsCompanion extends UpdateCompanion<ProductRecord> {
         'typical_shelf_life_days': typicalShelfLifeDays,
       if (openedShelfLifeDays != null)
         'opened_shelf_life_days': openedShelfLifeDays,
+      if (unitsPerPackage != null) 'units_per_package': unitsPerPackage,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1773,6 +1823,7 @@ class ProductsCompanion extends UpdateCompanion<ProductRecord> {
     Value<String>? resolvedShape,
     Value<int?>? typicalShelfLifeDays,
     Value<int?>? openedShelfLifeDays,
+    Value<int?>? unitsPerPackage,
     Value<int>? rowid,
   }) {
     return ProductsCompanion(
@@ -1786,6 +1837,7 @@ class ProductsCompanion extends UpdateCompanion<ProductRecord> {
       resolvedShape: resolvedShape ?? this.resolvedShape,
       typicalShelfLifeDays: typicalShelfLifeDays ?? this.typicalShelfLifeDays,
       openedShelfLifeDays: openedShelfLifeDays ?? this.openedShelfLifeDays,
+      unitsPerPackage: unitsPerPackage ?? this.unitsPerPackage,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1825,6 +1877,9 @@ class ProductsCompanion extends UpdateCompanion<ProductRecord> {
     if (openedShelfLifeDays.present) {
       map['opened_shelf_life_days'] = Variable<int>(openedShelfLifeDays.value);
     }
+    if (unitsPerPackage.present) {
+      map['units_per_package'] = Variable<int>(unitsPerPackage.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1844,6 +1899,7 @@ class ProductsCompanion extends UpdateCompanion<ProductRecord> {
           ..write('resolvedShape: $resolvedShape, ')
           ..write('typicalShelfLifeDays: $typicalShelfLifeDays, ')
           ..write('openedShelfLifeDays: $openedShelfLifeDays, ')
+          ..write('unitsPerPackage: $unitsPerPackage, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2257,6 +2313,21 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRecord> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _countsPiecesMeta = const VerificationMeta(
+    'countsPieces',
+  );
+  @override
+  late final GeneratedColumn<bool> countsPieces = GeneratedColumn<bool>(
+    'counts_pieces',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("counts_pieces" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -2270,6 +2341,7 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRecord> {
     openedShelfLifeDays,
     closed,
     createdAt,
+    countsPieces,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2371,6 +2443,15 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRecord> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('counts_pieces')) {
+      context.handle(
+        _countsPiecesMeta,
+        countsPieces.isAcceptableOrUnknown(
+          data['counts_pieces']!,
+          _countsPiecesMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2424,6 +2505,10 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, ItemRecord> {
         DriftSqlType.string,
         data['${effectivePrefix}created_at'],
       )!,
+      countsPieces: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}counts_pieces'],
+      )!,
     );
   }
 
@@ -2445,6 +2530,7 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
   final int? openedShelfLifeDays;
   final bool closed;
   final String createdAt;
+  final bool countsPieces;
   const ItemRecord({
     required this.householdId,
     required this.id,
@@ -2457,6 +2543,7 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
     this.openedShelfLifeDays,
     required this.closed,
     required this.createdAt,
+    required this.countsPieces,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2478,6 +2565,7 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
     }
     map['closed'] = Variable<bool>(closed);
     map['created_at'] = Variable<String>(createdAt);
+    map['counts_pieces'] = Variable<bool>(countsPieces);
     return map;
   }
 
@@ -2500,6 +2588,7 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
           : Value(openedShelfLifeDays),
       closed: Value(closed),
       createdAt: Value(createdAt),
+      countsPieces: Value(countsPieces),
     );
   }
 
@@ -2522,6 +2611,7 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
       ),
       closed: serializer.fromJson<bool>(json['closed']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
+      countsPieces: serializer.fromJson<bool>(json['countsPieces']),
     );
   }
   @override
@@ -2539,6 +2629,7 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
       'openedShelfLifeDays': serializer.toJson<int?>(openedShelfLifeDays),
       'closed': serializer.toJson<bool>(closed),
       'createdAt': serializer.toJson<String>(createdAt),
+      'countsPieces': serializer.toJson<bool>(countsPieces),
     };
   }
 
@@ -2554,6 +2645,7 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
     Value<int?> openedShelfLifeDays = const Value.absent(),
     bool? closed,
     String? createdAt,
+    bool? countsPieces,
   }) => ItemRecord(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -2568,6 +2660,7 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
         : this.openedShelfLifeDays,
     closed: closed ?? this.closed,
     createdAt: createdAt ?? this.createdAt,
+    countsPieces: countsPieces ?? this.countsPieces,
   );
   ItemRecord copyWithCompanion(ItemsCompanion data) {
     return ItemRecord(
@@ -2590,6 +2683,9 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
           : this.openedShelfLifeDays,
       closed: data.closed.present ? data.closed.value : this.closed,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      countsPieces: data.countsPieces.present
+          ? data.countsPieces.value
+          : this.countsPieces,
     );
   }
 
@@ -2606,7 +2702,8 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
           ..write('openedOn: $openedOn, ')
           ..write('openedShelfLifeDays: $openedShelfLifeDays, ')
           ..write('closed: $closed, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('countsPieces: $countsPieces')
           ..write(')'))
         .toString();
   }
@@ -2624,6 +2721,7 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
     openedShelfLifeDays,
     closed,
     createdAt,
+    countsPieces,
   );
   @override
   bool operator ==(Object other) =>
@@ -2639,7 +2737,8 @@ class ItemRecord extends DataClass implements Insertable<ItemRecord> {
           other.openedOn == this.openedOn &&
           other.openedShelfLifeDays == this.openedShelfLifeDays &&
           other.closed == this.closed &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.countsPieces == this.countsPieces);
 }
 
 class ItemsCompanion extends UpdateCompanion<ItemRecord> {
@@ -2654,6 +2753,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRecord> {
   final Value<int?> openedShelfLifeDays;
   final Value<bool> closed;
   final Value<String> createdAt;
+  final Value<bool> countsPieces;
   final Value<int> rowid;
   const ItemsCompanion({
     this.householdId = const Value.absent(),
@@ -2667,6 +2767,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRecord> {
     this.openedShelfLifeDays = const Value.absent(),
     this.closed = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.countsPieces = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ItemsCompanion.insert({
@@ -2681,6 +2782,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRecord> {
     this.openedShelfLifeDays = const Value.absent(),
     required bool closed,
     required String createdAt,
+    this.countsPieces = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -2702,6 +2804,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRecord> {
     Expression<int>? openedShelfLifeDays,
     Expression<bool>? closed,
     Expression<String>? createdAt,
+    Expression<bool>? countsPieces,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2717,6 +2820,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRecord> {
         'opened_shelf_life_days': openedShelfLifeDays,
       if (closed != null) 'closed': closed,
       if (createdAt != null) 'created_at': createdAt,
+      if (countsPieces != null) 'counts_pieces': countsPieces,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2733,6 +2837,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRecord> {
     Value<int?>? openedShelfLifeDays,
     Value<bool>? closed,
     Value<String>? createdAt,
+    Value<bool>? countsPieces,
     Value<int>? rowid,
   }) {
     return ItemsCompanion(
@@ -2747,6 +2852,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRecord> {
       openedShelfLifeDays: openedShelfLifeDays ?? this.openedShelfLifeDays,
       closed: closed ?? this.closed,
       createdAt: createdAt ?? this.createdAt,
+      countsPieces: countsPieces ?? this.countsPieces,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2787,6 +2893,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRecord> {
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
+    if (countsPieces.present) {
+      map['counts_pieces'] = Variable<bool>(countsPieces.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2807,6 +2916,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRecord> {
           ..write('openedShelfLifeDays: $openedShelfLifeDays, ')
           ..write('closed: $closed, ')
           ..write('createdAt: $createdAt, ')
+          ..write('countsPieces: $countsPieces, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4109,6 +4219,7 @@ typedef $$ProductsTableCreateCompanionBuilder =
       required String resolvedShape,
       Value<int?> typicalShelfLifeDays,
       Value<int?> openedShelfLifeDays,
+      Value<int?> unitsPerPackage,
       Value<int> rowid,
     });
 typedef $$ProductsTableUpdateCompanionBuilder =
@@ -4123,6 +4234,7 @@ typedef $$ProductsTableUpdateCompanionBuilder =
       Value<String> resolvedShape,
       Value<int?> typicalShelfLifeDays,
       Value<int?> openedShelfLifeDays,
+      Value<int?> unitsPerPackage,
       Value<int> rowid,
     });
 
@@ -4182,6 +4294,11 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<int> get openedShelfLifeDays => $composableBuilder(
     column: $table.openedShelfLifeDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unitsPerPackage => $composableBuilder(
+    column: $table.unitsPerPackage,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4244,6 +4361,11 @@ class $$ProductsTableOrderingComposer
     column: $table.openedShelfLifeDays,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get unitsPerPackage => $composableBuilder(
+    column: $table.unitsPerPackage,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProductsTableAnnotationComposer
@@ -4294,6 +4416,11 @@ class $$ProductsTableAnnotationComposer
     column: $table.openedShelfLifeDays,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get unitsPerPackage => $composableBuilder(
+    column: $table.unitsPerPackage,
+    builder: (column) => column,
+  );
 }
 
 class $$ProductsTableTableManager
@@ -4337,6 +4464,7 @@ class $$ProductsTableTableManager
                 Value<String> resolvedShape = const Value.absent(),
                 Value<int?> typicalShelfLifeDays = const Value.absent(),
                 Value<int?> openedShelfLifeDays = const Value.absent(),
+                Value<int?> unitsPerPackage = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProductsCompanion(
                 householdId: householdId,
@@ -4349,6 +4477,7 @@ class $$ProductsTableTableManager
                 resolvedShape: resolvedShape,
                 typicalShelfLifeDays: typicalShelfLifeDays,
                 openedShelfLifeDays: openedShelfLifeDays,
+                unitsPerPackage: unitsPerPackage,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4363,6 +4492,7 @@ class $$ProductsTableTableManager
                 required String resolvedShape,
                 Value<int?> typicalShelfLifeDays = const Value.absent(),
                 Value<int?> openedShelfLifeDays = const Value.absent(),
+                Value<int?> unitsPerPackage = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProductsCompanion.insert(
                 householdId: householdId,
@@ -4375,6 +4505,7 @@ class $$ProductsTableTableManager
                 resolvedShape: resolvedShape,
                 typicalShelfLifeDays: typicalShelfLifeDays,
                 openedShelfLifeDays: openedShelfLifeDays,
+                unitsPerPackage: unitsPerPackage,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4587,6 +4718,7 @@ typedef $$ItemsTableCreateCompanionBuilder =
       Value<int?> openedShelfLifeDays,
       required bool closed,
       required String createdAt,
+      Value<bool> countsPieces,
       Value<int> rowid,
     });
 typedef $$ItemsTableUpdateCompanionBuilder =
@@ -4602,6 +4734,7 @@ typedef $$ItemsTableUpdateCompanionBuilder =
       Value<int?> openedShelfLifeDays,
       Value<bool> closed,
       Value<String> createdAt,
+      Value<bool> countsPieces,
       Value<int> rowid,
     });
 
@@ -4665,6 +4798,11 @@ class $$ItemsTableFilterComposer extends Composer<_$AppDatabase, $ItemsTable> {
 
   ColumnFilters<String> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get countsPieces => $composableBuilder(
+    column: $table.countsPieces,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4732,6 +4870,11 @@ class $$ItemsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get countsPieces => $composableBuilder(
+    column: $table.countsPieces,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ItemsTableAnnotationComposer
@@ -4783,6 +4926,11 @@ class $$ItemsTableAnnotationComposer
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get countsPieces => $composableBuilder(
+    column: $table.countsPieces,
+    builder: (column) => column,
+  );
 }
 
 class $$ItemsTableTableManager
@@ -4824,6 +4972,7 @@ class $$ItemsTableTableManager
                 Value<int?> openedShelfLifeDays = const Value.absent(),
                 Value<bool> closed = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
+                Value<bool> countsPieces = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ItemsCompanion(
                 householdId: householdId,
@@ -4837,6 +4986,7 @@ class $$ItemsTableTableManager
                 openedShelfLifeDays: openedShelfLifeDays,
                 closed: closed,
                 createdAt: createdAt,
+                countsPieces: countsPieces,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4852,6 +5002,7 @@ class $$ItemsTableTableManager
                 Value<int?> openedShelfLifeDays = const Value.absent(),
                 required bool closed,
                 required String createdAt,
+                Value<bool> countsPieces = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ItemsCompanion.insert(
                 householdId: householdId,
@@ -4865,6 +5016,7 @@ class $$ItemsTableTableManager
                 openedShelfLifeDays: openedShelfLifeDays,
                 closed: closed,
                 createdAt: createdAt,
+                countsPieces: countsPieces,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

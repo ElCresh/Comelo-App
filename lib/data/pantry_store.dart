@@ -344,6 +344,7 @@ class PantryStore {
             resolvedShape: p.resolvedShape,
             typicalShelfLifeDays: p.typicalShelfLifeDays,
             openedShelfLifeDays: p.openedShelfLifeDays,
+            unitsPerPackage: p.unitsPerPackage,
           ),
       ],
       items: [
@@ -359,6 +360,7 @@ class PantryStore {
             openedShelfLifeDays: i.openedShelfLifeDays,
             closed: i.closed,
             createdAt: i.createdAt,
+            countsPieces: i.countsPieces,
           ),
       ],
       productAliases: [
@@ -574,6 +576,7 @@ class PantryStore {
           resolvedShape: p.resolvedShape,
           typicalShelfLifeDays: Value(p.typicalShelfLifeDays),
           openedShelfLifeDays: Value(p.openedShelfLifeDays),
+          unitsPerPackage: Value(p.unitsPerPackage),
         ),
     ]);
     batch.insertAllOnConflictUpdate(_db.items, [
@@ -590,6 +593,7 @@ class PantryStore {
           openedShelfLifeDays: Value(i.openedShelfLifeDays),
           closed: i.closed,
           createdAt: i.createdAt,
+          countsPieces: Value(i.countsPieces),
         ),
     ]);
     batch.insertAllOnConflictUpdate(_db.productAliases, [
