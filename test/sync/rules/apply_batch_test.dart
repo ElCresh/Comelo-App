@@ -213,7 +213,10 @@ void main() {
         'barcode': '2012345678906',
         'name': 'Ham',
       }),
-      op(101, 'product.update', {'product_id': id(10), 'barcode': '20123450'}),
+      op(101, 'product.update', {
+        'product_id': id(10),
+        'barcode': '2912345678908',
+      }),
     ]);
     expect(out.results, [
       {

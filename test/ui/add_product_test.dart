@@ -302,6 +302,20 @@ void main() {
       );
     });
 
+    testAdd('a store-brand EAN-8 code is looked up, not called a store code', (
+      tester,
+    ) async {
+      await start(tester);
+      await openAdd(tester);
+      await search(tester, '20158408');
+
+      expect(lookup.barcodeCalls, ['0000020158408']);
+      expect(
+        find.text('This is a store code: it does not identify a product.'),
+        findsNothing,
+      );
+    });
+
     testAdd('a code Open Food Facts does not know is said in a line', (
       tester,
     ) async {
