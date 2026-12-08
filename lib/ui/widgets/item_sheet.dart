@@ -16,6 +16,7 @@ import '../format/due_label.dart';
 import '../format/numeric_dates.dart';
 import '../screens/move_sheet.dart';
 import '../theme/comelo_theme.dart';
+import 'confirm_sheet.dart';
 import 'count_stepper.dart';
 import 'note_field.dart';
 import 'package_item.dart' show urgencyColor;
@@ -154,26 +155,26 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
 
   Future<void> _delete(PantryItem row, int count) async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(l10n.deleteQuestion(count, row.name)),
-        content: Text(l10n.deleteLead),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmSheet(
+      context,
+      title: l10n.deleteQuestion,
+      body: l10n.deleteLead(row.name),
+      confirmLabel: l10n.delete,
     );
-    if (!(confirmed ?? false) || !mounted) return;
+    if (!confirmed || !mounted) return;
     await _run((a) => a.remove(row, count));
+  }
+
+  Future<void> _discard(PantryItem row, int count) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showConfirmSheet(
+      context,
+      title: l10n.discardQuestion,
+      body: l10n.discardLead(count, row.name),
+      confirmLabel: l10n.discardConfirm,
+    );
+    if (!confirmed || !mounted) return;
+    await _run((a) => a.discard(row, count));
   }
 
   void _move(PantryItem row, int count) {
@@ -203,7 +204,7 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
     );
     final thrownAway = ComeloRaisedButton(
       label: l10n.actionThrownAway,
-      onPressed: when(() => _run((a) => a.discard(row, count))),
+      onPressed: when(() => _discard(row, count)),
     );
     final move = ComeloRaisedButton(
       label: l10n.actionMove,

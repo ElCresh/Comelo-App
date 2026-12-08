@@ -15,6 +15,7 @@ import 'package:comelo/sync/rules/state.dart';
 import 'package:comelo/ui/screens/home_screen.dart';
 import 'package:comelo/ui/screens/move_sheet.dart';
 import 'package:comelo/ui/theme/comelo_theme.dart';
+import 'package:comelo/ui/widgets/confirm_sheet.dart';
 import 'package:comelo/ui/widgets/count_stepper.dart';
 import 'package:comelo/ui/widgets/item_sheet.dart';
 import 'package:comelo/ui/widgets/note_pad.dart';
@@ -200,6 +201,7 @@ void main() {
     Locale locale = const Locale('en'),
     double scale = 1,
     Size size = const Size(390, 844),
+    bool evening = false,
     Widget home_ = const HomeScreen(),
   }) async {
     tester.view.physicalSize = size;
@@ -228,7 +230,7 @@ void main() {
           clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 7, 10)),
         ],
         child: MaterialApp(
-          theme: comeloTheme(),
+          theme: comeloTheme(evening ? Brightness.dark : Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           locale: locale,
@@ -282,6 +284,8 @@ void main() {
   Future<void> openFromPad(WidgetTester tester, String name) =>
       tapAndSettle(tester, onPad(name));
 
+  final confirmButton = find.byKey(const ValueKey('confirm-sheet-confirm'));
+
   String counterValue(WidgetTester tester) =>
       tester.widget<Text>(find.byKey(const ValueKey('count-value'))).data!;
 
@@ -331,11 +335,69 @@ void main() {
     expect(counterValue(tester), '2');
 
     await tapAndSettle(tester, button('Thrown away'));
+    expect(find.byType(ConfirmSheet), findsOneWidget);
+    expect(await queued(tester), isEmpty);
+    await tapAndSettle(tester, confirmButton);
 
     expect(find.byType(ItemSheet), findsNothing);
     final ops = await queued(tester);
     expect(ops.single.type, 'item.discard');
     expect(ops.single.data, {'item_id': id(20), 'count': 2});
+  });
+
+  testSheet('Thrown away asks first and says how many packages', (
+    tester,
+  ) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Yogurt'));
+    await tester.tap(find.byKey(const ValueKey('count-more')));
+    await tester.pump();
+
+    await tapAndSettle(tester, button('Thrown away'));
+    expect(find.text('Throw this product away?'), findsOneWidget);
+    expect(
+      find.text('Mark 2 packages of Yogurt as thrown away.'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(ComeloRaisedButton, 'Throw away'), findsOne);
+
+    await tapAndSettle(tester, button('Cancel'));
+    expect(find.byType(ConfirmSheet), findsNothing);
+    expect(find.byType(ItemSheet), findsOneWidget);
+    expect(await queued(tester), isEmpty);
+
+    // The item sheet is still usable.
+    await tapAndSettle(tester, button('Used up'));
+    expect((await queued(tester)).single.type, 'item.consume');
+  });
+
+  testSheet('Thrown away of one package says it in the singular', (
+    tester,
+  ) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Butter'));
+    await tapAndSettle(tester, button('Thrown away'));
+
+    expect(
+      find.text('Mark 1 package of Butter as thrown away.'),
+      findsOneWidget,
+    );
+  });
+
+  testSheet('Thrown away does nothing when the confirm sheet is dismissed', (
+    tester,
+  ) async {
+    await start(tester);
+    await tapAndSettle(tester, onShelf('Butter'));
+    await tapAndSettle(tester, button('Thrown away'));
+    expect(find.byType(ConfirmSheet), findsOneWidget);
+
+    await tester.tapAt(const Offset(195, 20));
+    await settle(tester);
+
+    expect(find.byType(ConfirmSheet), findsNothing);
+    expect(find.byType(ItemSheet), findsOneWidget);
+    expect(await queued(tester), isEmpty);
   });
 
   testSheet('an opened package has no Use some and shows its opening', (
@@ -490,13 +552,22 @@ void main() {
 
     final delete = find.text('Delete (added by mistake)');
     await tapAndSettle(tester, delete);
-    expect(find.text('Delete 2 packs of Yogurt?'), findsOneWidget);
-    await tapAndSettle(tester, find.widgetWithText(TextButton, 'Cancel'));
+    expect(find.byType(ConfirmSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Delete this product?'), findsOneWidget);
+    expect(
+      find.text(
+        'Delete Yogurt only if you added it by mistake. '
+        'This cannot be undone.',
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, button('Cancel'));
     expect(find.byType(ItemSheet), findsOneWidget);
     expect(await queued(tester), isEmpty);
 
     await tapAndSettle(tester, delete);
-    await tapAndSettle(tester, find.widgetWithText(TextButton, 'Delete'));
+    await tapAndSettle(tester, confirmButton);
 
     expect(find.byType(ItemSheet), findsNothing);
     final ops = await queued(tester);
@@ -669,6 +740,74 @@ void main() {
         expect(find.byType(MoveSheet), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
+    }
+  }
+
+  for (final locale in const [Locale('en'), Locale('it')]) {
+    for (final evening in [false, true]) {
+      for (final action in ['discard', 'delete']) {
+        testSheet('the $action confirm sheet fits at text 2.0 in '
+            '${locale.languageCode}, ${evening ? 'evening' : 'day'}', (
+          tester,
+        ) async {
+          await start(
+            tester,
+            locale: locale,
+            scale: 2,
+            size: const Size(360, 640),
+            evening: evening,
+          );
+          await openFromPad(tester, 'Yogurt');
+          final it = locale.languageCode == 'it';
+          if (action == 'discard') {
+            await tapAndSettle(tester, button(it ? 'Buttato' : 'Thrown away'));
+          } else {
+            await tester.drag(find.byType(ItemSheet), const Offset(0, -2000));
+            await tester.pumpAndSettle();
+            await tapAndSettle(
+              tester,
+              find.text(
+                it
+                    ? 'Elimina (inserito per errore)'
+                    : 'Delete (added by mistake)',
+              ),
+            );
+          }
+          expect(find.byType(ConfirmSheet), findsOneWidget);
+          expect(
+            find.text(
+              action == 'discard'
+                  ? (it
+                        ? 'Buttare questo prodotto?'
+                        : 'Throw this product away?')
+                  : (it
+                        ? 'Eliminare questo prodotto?'
+                        : 'Delete this product?'),
+            ),
+            findsOneWidget,
+          );
+          if (action == 'delete' && it) {
+            expect(
+              find.text(
+                "Elimina Yogurt solo se l'avevi inserito per errore. "
+                'Non si può annullare.',
+              ),
+              findsOneWidget,
+            );
+          }
+
+          expect(
+            find.text(it ? 'Elimina' : 'Delete'),
+            action == 'delete' ? findsOneWidget : findsNothing,
+          );
+          expect(tester.takeException(), isNull);
+
+          await tester.drag(find.byType(ConfirmSheet), const Offset(0, -2000));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(confirmButton, findsOneWidget);
+        });
+      }
     }
   }
 }

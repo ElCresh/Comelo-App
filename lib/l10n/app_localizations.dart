@@ -614,17 +614,35 @@ abstract class AppLocalizations {
   /// **'Delete (added by mistake)'**
   String get actionDelete;
 
+  /// No description provided for @discardQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Throw this product away?'**
+  String get discardQuestion;
+
+  /// No description provided for @discardLead.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Mark {count} package of {name} as thrown away.} other{Mark {count} packages of {name} as thrown away.}}'**
+  String discardLead(int count, String name);
+
+  /// No description provided for @discardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Throw away'**
+  String get discardConfirm;
+
   /// No description provided for @deleteQuestion.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Delete {name}?} other{Delete {count} packs of {name}?}}'**
-  String deleteQuestion(int count, String name);
+  /// **'Delete this product?'**
+  String get deleteQuestion;
 
   /// No description provided for @deleteLead.
   ///
   /// In en, this message translates to:
-  /// **'Only for what was added by mistake: it counts neither as used up nor as thrown away.'**
-  String get deleteLead;
+  /// **'Delete {name} only if you added it by mistake. This cannot be undone.'**
+  String deleteLead(String name);
 
   /// No description provided for @delete.
   ///

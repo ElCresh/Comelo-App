@@ -317,19 +317,29 @@ class AppLocalizationsIt extends AppLocalizations {
   String get actionDelete => 'Elimina (inserito per errore)';
 
   @override
-  String deleteQuestion(int count, String name) {
+  String get discardQuestion => 'Buttare questo prodotto?';
+
+  @override
+  String discardLead(int count, String name) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Eliminare $count confezioni di $name?',
-      one: 'Eliminare $name?',
+      other: 'Segna $count confezioni di $name come buttate.',
+      one: 'Segna $count confezione di $name come buttata.',
     );
     return '$_temp0';
   }
 
   @override
-  String get deleteLead =>
-      'Solo per ciò che è stato inserito per errore: non conta né come consumato né come buttato.';
+  String get discardConfirm => 'Butta';
+
+  @override
+  String get deleteQuestion => 'Eliminare questo prodotto?';
+
+  @override
+  String deleteLead(String name) {
+    return 'Elimina $name solo se l\'avevi inserito per errore. Non si può annullare.';
+  }
 
   @override
   String get delete => 'Elimina';

@@ -316,19 +316,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionDelete => 'Delete (added by mistake)';
 
   @override
-  String deleteQuestion(int count, String name) {
+  String get discardQuestion => 'Throw this product away?';
+
+  @override
+  String discardLead(int count, String name) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count packs of $name?',
-      one: 'Delete $name?',
+      other: 'Mark $count packages of $name as thrown away.',
+      one: 'Mark $count package of $name as thrown away.',
     );
     return '$_temp0';
   }
 
   @override
-  String get deleteLead =>
-      'Only for what was added by mistake: it counts neither as used up nor as thrown away.';
+  String get discardConfirm => 'Throw away';
+
+  @override
+  String get deleteQuestion => 'Delete this product?';
+
+  @override
+  String deleteLead(String name) {
+    return 'Delete $name only if you added it by mistake. This cannot be undone.';
+  }
 
   @override
   String get delete => 'Delete';
