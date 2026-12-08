@@ -67,6 +67,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     // Unknown while loading or offline: only signing in is offered.
     final registrationOpen = instance.valueOrNull?.registrationOpen;
     final failed = instance.hasError && !instance.isLoading;
+    // The robots of the pre-launch report sign in with the test account
+    // given to Google instead of filling in the registration form.
+    final testLab = ref.watch(testLabProvider).valueOrNull ?? true;
     return AuthNote(
       centered: true,
       children: [
@@ -79,7 +82,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           primary: true,
           onPressed: () => _open(const SignInScreen()),
         ),
-        if (registrationOpen == true)
+        if (registrationOpen == true && !testLab)
           ComeloRaisedButton(
             label: l10n.createAccount,
             onPressed: () => _open(const RegisterScreen()),

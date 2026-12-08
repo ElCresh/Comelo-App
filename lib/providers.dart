@@ -17,6 +17,7 @@ import 'config/server.dart';
 import 'data/database.dart';
 import 'data/pantry_store.dart';
 import 'notifications/notification_scheduler.dart';
+import 'platform/test_lab.dart';
 import 'sync/engine/sync_api.dart';
 import 'sync/engine/sync_engine.dart';
 import 'sync/engine/sync_scheduler.dart';
@@ -209,6 +210,9 @@ final sessionProvider = NotifierProvider<SessionController, SessionState>(
 final instanceProvider = FutureProvider<InstanceInfo>(
   (ref) => ref.watch(accountApiProvider).instance(),
 );
+
+/// Whether this is a test device of the Google Play pre-launch report.
+final testLabProvider = FutureProvider<bool>((ref) => isTestLabDevice());
 
 /// Opens the share sheet of the system with [text].
 typedef TextSharer = Future<void> Function(String text);

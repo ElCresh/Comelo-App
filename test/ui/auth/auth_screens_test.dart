@@ -49,12 +49,14 @@ void main() {
     double scale = 1,
     bool evening = false,
     UrlOpener? opener,
+    bool testLab = false,
   }) async {
     phone(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           sessionProvider.overrideWith(() => session),
+          testLabProvider.overrideWith((ref) => testLab),
           instanceProvider.overrideWith(
             (ref) => switch (instance) {
               null => Completer<InstanceInfo>().future,
@@ -107,6 +109,13 @@ void main() {
   }
 
   group('welcome', () {
+    testWidgets('a pre-launch test device only signs in', (tester) async {
+      await show(tester, const WelcomeScreen(), testLab: true);
+
+      expect(button('Accedi'), findsOneWidget);
+      expect(button('Crea account'), findsNothing);
+    });
+
     testWidgets('offers to create an account when registration is open', (
       tester,
     ) async {
