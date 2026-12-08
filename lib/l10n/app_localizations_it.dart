@@ -1143,4 +1143,33 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get householdNoLongerOwner =>
       'Non sei più il proprietario di questa casa.';
+
+  @override
+  String get close => 'Chiudi';
+
+  @override
+  String get inviteTitle => 'Invito';
+
+  @override
+  String inviteFrom(String inviter, String household) {
+    return '$inviter ti ha invitato a unirti a $household.';
+  }
+
+  @override
+  String inviteToJoin(String household) {
+    return 'Sei stato invitato a unirti a $household.';
+  }
+
+  @override
+  String get inviteJoin => 'Unisciti alla casa';
+
+  @override
+  String get inviteNeedsAccount => 'Accedi, o crea un account, per unirti.';
+
+  @override
+  String get inviteInvalid => 'Questo invito è scaduto o non è più valido.';
+
+  @override
+  String get inviteOffline =>
+      'Per aprire un invito serve la connessione. Riprova quando sei online.';
 }

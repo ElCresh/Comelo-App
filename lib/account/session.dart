@@ -267,11 +267,15 @@ class SessionController extends Notifier<SessionState> {
     return const SignInSucceeded();
   }
 
+  /// Creates the account and signs it in. With [invitationToken] the
+  /// person also joins the household of the invitation, which lets them in
+  /// when registration is closed.
   Future<RegisterOutcome> register(
     String name,
     String email,
-    String password,
-  ) async {
+    String password, {
+    String? invitationToken,
+  }) async {
     final TokenGrant grant;
     try {
       grant = await _api.register(
@@ -279,6 +283,7 @@ class SessionController extends Notifier<SessionState> {
         email,
         password,
         deviceNameFor(defaultTargetPlatform),
+        invitationToken: invitationToken,
       );
     } on ValidationFailure catch (e) {
       return RegisterInvalid(e.fields);

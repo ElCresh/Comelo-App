@@ -123,11 +123,27 @@ class FakeHouseholdApi implements HouseholdApi {
   Future<void> revokeInvitation(String id, String invitationId) =>
       _answer('revokeInvitation', 'revokeInvitation $id $invitationId');
 
-  @override
-  Future<InvitationPreview> preview(String token) => throw UnimplementedError();
+  /// What `preview` answers.
+  InvitationPreview invitation = const InvitationPreview(
+    householdName: 'Beach house',
+    invitedBy: 'Giulia',
+    valid: true,
+  );
+
+  /// The household `accept` joins.
+  HouseholdInfo joined = beachHousehold.copyWith(role: 'member');
 
   @override
-  Future<HouseholdInfo> accept(String token) => throw UnimplementedError();
+  Future<InvitationPreview> preview(String token) async {
+    await _answer('preview', 'preview $token');
+    return invitation;
+  }
+
+  @override
+  Future<HouseholdInfo> accept(String token) async {
+    await _answer('accept', 'accept $token');
+    return joined;
+  }
 
   /// Answers about [id] start from the households of the tests.
   HouseholdInfo _known(String id) =>

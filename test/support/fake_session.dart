@@ -1,7 +1,12 @@
 import 'package:comelo/account/session.dart';
 
 typedef SignInCall = ({String email, String password, String? code});
-typedef RegisterCall = ({String name, String email, String password});
+typedef RegisterCall = ({
+  String name,
+  String email,
+  String password,
+  String? invitationToken,
+});
 
 /// A session that answers with prepared outcomes and records the calls.
 class FakeSession extends SessionController {
@@ -35,8 +40,18 @@ class FakeSession extends SessionController {
   }
 
   @override
-  Future<RegisterOutcome> register(String name, String email, String password) {
-    final call = (name: name, email: email, password: password);
+  Future<RegisterOutcome> register(
+    String name,
+    String email,
+    String password, {
+    String? invitationToken,
+  }) {
+    final call = (
+      name: name,
+      email: email,
+      password: password,
+      invitationToken: invitationToken,
+    );
     registerCalls.add(call);
     return onRegister(call);
   }

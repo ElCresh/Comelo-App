@@ -484,7 +484,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(session.registerCalls, [
-        (name: 'Andrea', email: 'andrea@esempio.it', password: kTestPassword),
+        (
+          name: 'Andrea',
+          email: 'andrea@esempio.it',
+          password: kTestPassword,
+          invitationToken: null,
+        ),
       ]);
     });
 

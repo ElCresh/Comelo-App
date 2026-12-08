@@ -81,6 +81,9 @@ class _FakeAccountApi implements AccountApi {
   int issued = 0;
   int revoked = 0;
   final List<String> deviceNames = [];
+
+  /// The invitation token of each registration.
+  final List<String?> invitationTokens = [];
   final List<String?> twoFactorCodes = [];
 
   /// The settings the server answers with.
@@ -146,6 +149,7 @@ class _FakeAccountApi implements AccountApi {
   }) async {
     _fail();
     deviceNames.add(deviceName);
+    invitationTokens.add(invitationToken);
     final f = tokenFailure?.call(null);
     if (f != null) throw f;
     final account = AccountInfo(userId: 3, name: name, email: email);
@@ -649,6 +653,24 @@ void main() {
       expect(state(), isA<SignedInState>());
       expect(scheduler.syncs, 1);
       expect(api.deviceNames, ['Comelo for Android']);
+    });
+
+    test('sends the token of the invitation', () async {
+      final outcome = await session().register(
+        'Carla',
+        'carla@example.com',
+        kTestPassword,
+        invitationToken: 'Zk3vQ9tLw2XbN7cRfY4m',
+      );
+
+      expect(outcome, isA<Registered>());
+      expect(api.invitationTokens, ['Zk3vQ9tLw2XbN7cRfY4m']);
+    });
+
+    test('without an invitation no token is sent', () async {
+      await session().register('Carla', 'carla@example.com', kTestPassword);
+
+      expect(api.invitationTokens, [null]);
     });
 
     test('403 registration_closed', () async {

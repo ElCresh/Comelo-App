@@ -300,5 +300,13 @@
   "householdErrorName": "Il nome non è valido.",
   "householdInvitationGone": "Questo invito non è più valido.",
   "householdMemberGone": "Questa persona non fa più parte della casa.",
-  "householdNoLongerOwner": "Non sei più il proprietario di questa casa."
+  "householdNoLongerOwner": "Non sei più il proprietario di questa casa.",
+  "close": "Chiudi",
+  "inviteTitle": "Invito",
+  "inviteFrom": "{inviter} ti ha invitato a unirti a {household}.",
+  "inviteToJoin": "Sei stato invitato a unirti a {household}.",
+  "inviteJoin": "Unisciti alla casa",
+  "inviteNeedsAccount": "Accedi, o crea un account, per unirti.",
+  "inviteInvalid": "Questo invito è scaduto o non è più valido.",
+  "inviteOffline": "Per aprire un invito serve la connessione. Riprova quando sei online."
 }

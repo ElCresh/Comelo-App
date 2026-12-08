@@ -347,5 +347,15 @@
   "householdErrorName": "The name is not valid.",
   "householdInvitationGone": "This invitation is no longer valid.",
   "householdMemberGone": "This person is no longer a member of the household.",
-  "householdNoLongerOwner": "You are no longer the owner of this household."
+  "householdNoLongerOwner": "You are no longer the owner of this household.",
+  "close": "Close",
+  "inviteTitle": "Invitation",
+  "inviteFrom": "{inviter} invited you to join {household}.",
+  "@inviteFrom": {"placeholders": {"inviter": {"type": "String"}, "household": {"type": "String"}}},
+  "inviteToJoin": "You are invited to join {household}.",
+  "@inviteToJoin": {"placeholders": {"household": {"type": "String"}}},
+  "inviteJoin": "Join the household",
+  "inviteNeedsAccount": "Sign in, or create an account, to join.",
+  "inviteInvalid": "This invitation has expired or is no longer valid.",
+  "inviteOffline": "Opening an invitation needs a connection. Try again when you are online."
 }

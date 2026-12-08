@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
 import 'app.dart';
+import 'invite/invite_links.dart';
 import 'providers.dart';
 
 void main() {
@@ -13,6 +15,8 @@ void main() {
   tz.initializeTimeZones();
   final container = ProviderContainer();
   unawaited(container.read(sessionProvider.notifier).restore());
+  // Early, so the link that opened the app is not missed.
+  listenToInviteLinks(container, AppLinks().uriLinkStream);
   runApp(
     UncontrolledProviderScope(container: container, child: const ComeloApp()),
   );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../account/session.dart';
+import '../../../invite/invite_links.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers.dart';
 import '../../widgets/item_sheet.dart';
@@ -12,7 +13,11 @@ import 'sign_in_screen.dart';
 
 /// Name, email and password for a new account.
 class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.invitationToken});
+
+  /// The invitation the account is created with: the person joins its
+  /// household, also when registration is closed.
+  final String? invitationToken;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -47,10 +52,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _fieldErrors = const {};
       _error = null;
     });
+    final invitation = widget.invitationToken;
+    final pending = ref.read(pendingInviteProvider.notifier);
+    // Told before the session starts: the invitation is then used already.
+    if (invitation != null) {
+      pending.followUp = InviteFollowUp.joinedOnRegistration;
+    }
     final outcome = await ref
         .read(sessionProvider.notifier)
-        .register(_name.text.trim(), _email.text.trim(), _password.text);
+        .register(
+          _name.text.trim(),
+          _email.text.trim(),
+          _password.text,
+          invitationToken: invitation,
+        );
     if (!mounted) return;
+    if (invitation != null && outcome is! Registered) {
+      pending.followUp = InviteFollowUp.acceptOnSignIn;
+    }
     setState(() {
       _busy = false;
       switch (outcome) {

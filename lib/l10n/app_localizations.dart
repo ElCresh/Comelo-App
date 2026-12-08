@@ -1909,6 +1909,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You are no longer the owner of this household.'**
   String get householdNoLongerOwner;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation'**
+  String get inviteTitle;
+
+  /// No description provided for @inviteFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{inviter} invited you to join {household}.'**
+  String inviteFrom(String inviter, String household);
+
+  /// No description provided for @inviteToJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'You are invited to join {household}.'**
+  String inviteToJoin(String household);
+
+  /// No description provided for @inviteJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the household'**
+  String get inviteJoin;
+
+  /// No description provided for @inviteNeedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in, or create an account, to join.'**
+  String get inviteNeedsAccount;
+
+  /// No description provided for @inviteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation has expired or is no longer valid.'**
+  String get inviteInvalid;
+
+  /// No description provided for @inviteOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening an invitation needs a connection. Try again when you are online.'**
+  String get inviteOffline;
 }
 
 class _AppLocalizationsDelegate

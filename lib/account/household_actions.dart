@@ -19,12 +19,14 @@ sealed class HouseholdOutcome {
 
 /// The server made the change, and the device stored what it answered.
 /// [invitation] is the invitation just created, with its link; [details]
-/// the members and the invitations just read.
+/// the members and the invitations just read; [household] the household
+/// an invitation lets the person in.
 final class HouseholdDone extends HouseholdOutcome {
-  const HouseholdDone({this.invitation, this.details});
+  const HouseholdDone({this.invitation, this.details, this.household});
 
   final InvitationInfo? invitation;
   final HouseholdDetails? details;
+  final HouseholdInfo? household;
 }
 
 /// The server could not be reached: nothing changed.
@@ -74,8 +76,12 @@ class HouseholdDetails {
 /// has no message of its own.
 String? householdRefusalKey(String? code) => switch (code) {
   'last_member' => 'householdLastMember',
+  'already_member' => _alreadyMember,
   _ => null,
 };
+
+/// The person already belongs to the household of the invitation.
+const _alreadyMember = 'inviteAlreadyMember';
 
 class HouseholdActions {
   HouseholdActions(this._ref);
@@ -189,6 +195,43 @@ class HouseholdActions {
     // A 404 here: the invitation is no longer pending.
     notFound: 'householdInvitationGone',
   );
+
+  /// Joins the household of the invitation [token]; it is stored and synced
+  /// soon after, and [HouseholdDone.household] carries it. When the person
+  /// is already a member, the household stored here named [householdName]
+  /// is answered instead, if there is one. A 404 means the invitation is
+  /// unknown or no longer valid: refused with `inviteInvalid`.
+  Future<HouseholdOutcome> acceptInvitation(
+    String token, {
+    String? householdName,
+  }) async {
+    final outcome = await _run(
+      null,
+      () => _api.accept(token),
+      store: (joined) => joined,
+      notFound: 'inviteInvalid',
+      done: (joined) => HouseholdDone(household: joined),
+    );
+    if (outcome case HouseholdRefused(arbKey: _alreadyMember)) {
+      // The server does not tell which household: the one with the name of
+      // the invitation, among those of the person.
+      try {
+        final households = await _ref
+            .read(pantryStoreProvider)
+            .watchHouseholds()
+            .first;
+        return HouseholdDone(
+          household: households
+              .where((h) => h.name == householdName)
+              .firstOrNull,
+        );
+      } catch (e, stack) {
+        _logUnexpected('The households could not be read', e, stack);
+        return const HouseholdDone();
+      }
+    }
+    return outcome;
+  }
 
   int? get _userId => switch (_ref.read(sessionProvider)) {
     SignedInState(:final account) => account.userId,
