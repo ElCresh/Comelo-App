@@ -34,13 +34,19 @@ enum _Part { day, month, year }
 
 /// The order of the fields of a numeric date, and what is written between
 /// them, read from an intl pattern such as `d.M.y` or `M/d/y`.
+///
+/// Only the slashes, dots, dashes and spaces of the pattern are written, so
+/// that [parse] reads back what [format] writes: direction marks, such as
+/// the right-to-left mark before each slash of Arabic, are left out, and so
+/// is a quoted word after the fields with what is written from it on, as the
+/// `'г'.` of the Bulgarian `d.MM.y 'г'.`.
 class _Layout {
   _Layout(String pattern) {
-    // Quoted literals are text, not fields.
-    final unquoted = pattern.replaceAll(RegExp(r"'[^']*'"), '');
     String? separator;
     var end = '';
-    for (final m in RegExp(r'([dMLy])\1*|[^dMLy]+').allMatches(unquoted)) {
+    var quoted = false;
+    final tokens = RegExp(r"'(?:[^']|'')*'|([dMLy])\1*|[^dMLy']+");
+    for (final m in tokens.allMatches(pattern)) {
       final token = m[0]!;
       final part = switch (token[0]) {
         'd' => _Part.day,
@@ -52,14 +58,25 @@ class _Layout {
         parts.add(part);
         padded[part] = token.length >= 2;
         end = '';
-      } else if (parts.isNotEmpty) {
-        if (parts.length == 1) separator ??= token;
-        end = token;
+        quoted = false;
+      } else if (token.startsWith("'")) {
+        quoted = true;
+      } else if (parts.isNotEmpty && !quoted) {
+        final written = token.replaceAll(_notWritten, '');
+        if (parts.length == 1 && written.isNotEmpty) separator ??= written;
+        end += written;
       }
     }
     this.separator = separator ?? '/';
-    this.end = end;
+    // Spaces alone after the last field would only be trimmed away.
+    this.end = end.trim().isEmpty ? '' : end;
   }
+
+  /// What is not one of `/ . -` or a space.
+  static final _notWritten = RegExp(r'[^\s/.\-]');
+
+  /// Marks of the direction of the text, which take no room.
+  static final _marks = RegExp('[\u200e\u200f\u061c]');
 
   final parts = <_Part>[];
   final padded = <_Part, bool>{};
@@ -79,11 +96,13 @@ class _Layout {
   }
 
   /// Reads [text] with the fields in this order; any of `/ . -` and spaces
-  /// separate them. Null when it is not written as such a date.
+  /// separate them, and dots and spaces may follow the last one. Direction
+  /// marks are read past. Null when it is not written as such a date.
   Map<_Part, int>? parse(String text) {
     final groups = text
+        .replaceAll(_marks, '')
         .trim()
-        .replaceFirst(RegExp(r'\.$'), '')
+        .replaceFirst(RegExp(r'[\s.]+$'), '')
         .split(RegExp(r'[\s/.\-]+'));
     if (groups.length != parts.length) return null;
     final values = <_Part, int>{};
@@ -120,7 +139,7 @@ class _DateFormatter extends TextInputFormatter {
     final atEnd =
         newValue.selection.isCollapsed &&
         newValue.selection.baseOffset == text.length;
-    if (!atEnd || _onlyDeletes(oldValue.text, text)) return newValue;
+    if (!atEnd || _onlyDeletes(oldValue, text)) return newValue;
 
     final parts = _layout.parts;
     final out = StringBuffer();
@@ -151,14 +170,23 @@ class _DateFormatter extends TextInputFormatter {
   }
 
   /// Whether [after] is [before] with some of its characters removed and
-  /// none added.
-  static bool _onlyDeletes(String before, String after) {
-    if (after.length >= before.length) return false;
+  /// none added. With text selected, only the selection may go: shorter text
+  /// typed or pasted over it, such as 27 over 21/12/2027, is not a deletion.
+  static bool _onlyDeletes(TextEditingValue before, String after) {
+    final selection = before.selection;
+    if (selection.isValid && !selection.isCollapsed) {
+      return after ==
+          selection.textBefore(before.text) + selection.textAfter(before.text);
+    }
+    final removed = before.text.length - after.length;
+    if (removed <= 0) return false;
     var start = 0;
-    while (start < after.length && after[start] == before[start]) {
+    while (start < after.length && after[start] == before.text[start]) {
       start++;
     }
-    return before.endsWith(after.substring(start));
+    return before.text.substring(0, start) +
+            before.text.substring(start + removed) ==
+        after;
   }
 }
 
@@ -209,7 +237,7 @@ String writtenDateLocaleOf(BuildContext context) => writtenDateLocale(
 /// in the United States, 21.12.2027 in Germany. The language of the words
 /// around them stays the one of the app.
 class NumericDates {
-  NumericDates._(String locale)
+  NumericDates._(this.locale)
     : _day = _Layout(DateFormat.yMd(locale).pattern!),
       _month = _Layout(DateFormat.yM(locale).pattern!) {
     dayFormatter = _DateFormatter(_day);
@@ -232,6 +260,9 @@ class NumericDates {
   );
 
   static final _cache = <String, NumericDates>{};
+
+  /// The intl locale the order and separators are read from.
+  final String locale;
 
   final _Layout _day;
   final _Layout _month;

@@ -3,6 +3,7 @@ import 'package:comelo/ui/format/numeric_dates.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_time_patterns.dart';
 import 'package:intl/intl.dart';
 
 void main() {
@@ -237,4 +238,186 @@ void main() {
       expect(value.selection, const TextSelection.collapsed(offset: 3));
     });
   });
+  group('every intl locale reads back what it writes', () {
+    // Never the locale of the dates of a device, so their patterns are never
+    // used: Flutter writes the old codes in, iw, mo and sh as id, he, ro and
+    // sr, which are checked themselves, and intl has no date symbols for mo
+    // and sh.
+    const neverUsed = {'in', 'iw', 'mo', 'sh'};
+
+    final locales = dateTimePatternMap().keys
+        .where((name) => !neverUsed.contains(name))
+        .toList();
+
+    Locale localeOf(String name) {
+      final parts = name.split('_');
+      if (parts.length == 1) return Locale(parts[0]);
+      if (parts[1].length == 4) {
+        return Locale.fromSubtags(languageCode: parts[0], scriptCode: parts[1]);
+      }
+      return Locale(parts[0], parts[1]);
+    }
+
+    final days = [
+      DateTime(2027, 12, 21),
+      DateTime(2027, 1, 5),
+      DateTime(2031, 11, 10),
+      DateTime(2028, 2, 29),
+    ];
+
+    test('there are locales to check', () {
+      expect(locales.length, greaterThan(100));
+    });
+
+    test('the locales left out are never used', () {
+      for (final name in neverUsed) {
+        expect(dates(localeOf(name)).locale, isNot(name), reason: name);
+      }
+    });
+
+    for (final name in locales) {
+      test(name, () {
+        final d = dates(localeOf(name));
+        expect(d.locale, name);
+        for (final date in days) {
+          final text = d.formatDay(date);
+          expect(day(d, text), date, reason: 'day "$text"');
+          // The digits of every field in full, in the order of the locale:
+          // 5 January 2027 is typed 05012027 in Italy, 01052027 in the US.
+          final typedDay = _type(
+            d.dayFormatter,
+            _fields(d.formatDay(DateTime(2027, 12, 21)), date),
+          );
+          expect(day(d, typedDay), date, reason: 'typed "$typedDay"');
+
+          final monthText = d.formatMonth(date.year, date.month);
+          final first = DateTime(date.year, date.month);
+          expect(month(d, monthText), first, reason: 'month "$monthText"');
+          final typedMonth = _type(
+            d.monthFormatter,
+            _fields(d.formatMonth(2027, 12), date),
+          );
+          expect(month(d, typedMonth), first, reason: 'typed "$typedMonth"');
+        }
+      });
+    }
+  });
+
+  group('locales with a word or direction marks around the fields', () {
+    test('bg: the year mark is left out and reads back', () {
+      final bg = dates(const Locale('bg'));
+      final text = bg.formatDay(DateTime(2027, 12, 21));
+      expect(text, '21.12.2027');
+      expect(day(bg, text), DateTime(2027, 12, 21));
+      expect(bg.formatMonth(2027, 12), '12.2027');
+      expect(month(bg, '12.2027'), DateTime(2027, 12));
+      expect(_type(bg.dayFormatter, '21122027'), '21.12.2027');
+      expect(_type(bg.monthFormatter, '122027'), '12.2027');
+      expect(bg.dayPattern(en), 'DD.MM.YYYY');
+      // As intl writes it, with the mark of the year.
+      expect(day(bg, '21.12.2027 \u0433.'), isNull);
+      expect(day(bg, '21.12.2027\u202F.'), DateTime(2027, 12, 21));
+    });
+
+    test('ar: no direction marks in the text, and they are read past', () {
+      final ar = dates(const Locale('ar'));
+      final text = ar.formatDay(DateTime(2027, 12, 21));
+      expect(text, '21/12/2027');
+      expect(day(ar, text), DateTime(2027, 12, 21));
+      expect(ar.formatMonth(2027, 12), '12/2027');
+      expect(_type(ar.dayFormatter, '21122027'), '21/12/2027');
+      expect(_type(ar.monthFormatter, '122027'), '12/2027');
+      // As intl writes it, with a right-to-left mark before each slash.
+      expect(day(ar, '21\u200F/12\u200F/2027'), DateTime(2027, 12, 21));
+      expect(day(ar, '21\u061C/12\u200E/2027'), DateTime(2027, 12, 21));
+      expect(month(ar, '12\u200F/2027'), DateTime(2027, 12));
+    });
+
+    test('ar_EG and mk, like ar and bg', () {
+      expect(
+        dates(const Locale('ar', 'EG')).formatDay(DateTime(2027, 1, 5)),
+        '5/1/2027',
+      );
+      expect(
+        dates(const Locale('mk')).formatDay(DateTime(2027, 1, 5)),
+        '5.1.2027',
+      );
+    });
+  });
+
+  test('a date pasted over the whole field is formatted', () {
+    final f = dates(
+      const Locale('it', 'IT'),
+      app: const Locale('it'),
+    ).dayFormatter;
+    const old = TextEditingValue(
+      text: '21/12/2027',
+      selection: TextSelection(baseOffset: 0, extentOffset: 10),
+    );
+    final value = f.formatEditUpdate(
+      old,
+      const TextEditingValue(
+        text: '27',
+        selection: TextSelection.collapsed(offset: 2),
+      ),
+    );
+    expect(value.text, '27/');
+  });
+
+  test('a selection deleted stays deleted', () {
+    final f = dates(
+      const Locale('it', 'IT'),
+      app: const Locale('it'),
+    ).dayFormatter;
+    const old = TextEditingValue(
+      text: '21/12/2027',
+      selection: TextSelection(baseOffset: 2, extentOffset: 10),
+    );
+    final value = f.formatEditUpdate(
+      old,
+      const TextEditingValue(
+        text: '21',
+        selection: TextSelection.collapsed(offset: 2),
+      ),
+    );
+    expect(value.text, '21');
+  });
+}
+
+/// The digits [date] is typed with, every field in full, in the order of
+/// [sample]: a text written for 21 December 2027.
+String _fields(String sample, DateTime date) {
+  final digits = sample.replaceAll(RegExp(r'\D'), '');
+  final out = StringBuffer();
+  var rest = digits;
+  while (rest.isNotEmpty) {
+    if (rest.startsWith('2027')) {
+      out.write(date.year.toString().padLeft(4, '0'));
+      rest = rest.substring(4);
+    } else if (rest.startsWith('12')) {
+      out.write(date.month.toString().padLeft(2, '0'));
+      rest = rest.substring(2);
+    } else if (rest.startsWith('21')) {
+      out.write(date.day.toString().padLeft(2, '0'));
+      rest = rest.substring(2);
+    } else {
+      throw StateError('not a field: $sample');
+    }
+  }
+  return out.toString();
+}
+
+String _type(TextInputFormatter formatter, String keys) {
+  var value = TextEditingValue.empty;
+  for (final key in keys.split('')) {
+    final text = value.text + key;
+    value = formatter.formatEditUpdate(
+      value,
+      TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      ),
+    );
+  }
+  return value.text;
 }
