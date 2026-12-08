@@ -24,6 +24,7 @@ const _productFields = [
   'shape',
   'typical_shelf_life_days',
   'opened_shelf_life_days',
+  'units_per_package',
 ];
 
 // Mirrors byOrder: created_at, then id.
@@ -136,7 +137,7 @@ Object? _intIfIntegral(Object? value) =>
   }
 
   // Mirrors identicalTo: items identical to `item` (same product, place and
-  // expiry, not opened, not closed), oldest first: created_at, then id. An
+  // expiry and counts_pieces, not opened, not closed), oldest first: created_at, then id. An
   // opened item has no identical items.
   List<_Json> identicalTo(_Json item) => item['opened_on'] != null
       ? []
@@ -148,6 +149,7 @@ Object? _intIfIntegral(Object? value) =>
                   i['place_id'] == item['place_id'] &&
                   i['expiry_date'] == item['expiry_date'] &&
                   i['expiry_month_only'] == item['expiry_month_only'] &&
+                  i['counts_pieces'] == item['counts_pieces'] &&
                   i['opened_on'] == null &&
                   i['closed'] != true,
             )
@@ -328,6 +330,7 @@ Object? _intIfIntegral(Object? value) =>
         'opened_on': null,
         'opened_shelf_life_days': null,
         'closed': false,
+        'counts_pieces': d['counts_pieces'] ?? false,
         'created_at': now,
       });
       return deleted != null ? _ok('place_restored') : _ok();
@@ -362,6 +365,7 @@ Object? _intIfIntegral(Object? value) =>
         'opened_shelf_life_days':
             d['opened_shelf_life_days'] ?? product?['opened_shelf_life_days'],
         'closed': false,
+        'counts_pieces': source['counts_pieces'],
         'created_at': now,
       });
       if (d['opened_shelf_life_days'] != null && product != null) {
@@ -385,6 +389,7 @@ Object? _intIfIntegral(Object? value) =>
             target['product_id'] == source['product_id'] &&
             target['expiry_date'] == source['expiry_date'] &&
             target['expiry_month_only'] == source['expiry_month_only'] &&
+            target['counts_pieces'] == source['counts_pieces'] &&
             target['place_id'] == d['place_id'] &&
             target['opened_on'] == null &&
             source['opened_on'] == null;
@@ -408,6 +413,34 @@ Object? _intIfIntegral(Object? value) =>
         });
       }
       return k < count ? _reduced('insufficient_count') : _ok();
+    },
+    'item.split': (d) {
+      final item = findItem(d['item_id']);
+      if (item == null) return _rejected('unknown_item');
+      if (item['closed'] == true) return _rejected('item_closed');
+      if (item['counts_pieces'] == true) return _rejected('already_split');
+      final units = d['units_per_package'] as int;
+      if (item['opened_on'] != null) {
+        if (findItem(d['new_item_id']) != null ||
+            other.contains(d['new_item_id'])) {
+          return _rejected('id_conflict');
+        }
+        // The opened package stays one opened piece; the others are new
+        // unopened pieces.
+        items.add({
+          ...item,
+          'id': d['new_item_id'],
+          'count': units - 1,
+          'opened_on': null,
+          'opened_shelf_life_days': null,
+          'counts_pieces': true,
+          'created_at': now,
+        });
+      } else {
+        item['count'] = (item['count'] as int) * units;
+      }
+      item['counts_pieces'] = true;
+      return _ok();
     },
     'item.update': (d) {
       final item = findItem(d['item_id']);

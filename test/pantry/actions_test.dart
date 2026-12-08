@@ -274,6 +274,7 @@ void main() {
         String expiry = '2026-12-20',
         String? openedOn,
         bool closed = false,
+        bool countsPieces = false,
       }) => ItemRow(
         id: id(n),
         productId: yogurt,
@@ -284,6 +285,7 @@ void main() {
         openedOn: openedOn,
         openedShelfLifeDays: null,
         closed: closed,
+        countsPieces: countsPieces,
         createdAt: '2026-12-01T08:00:00Z',
       );
       final state = pantry(
@@ -291,13 +293,14 @@ void main() {
           at(30, openedOn: '2026-12-05'),
           at(31, closed: true),
           at(32, expiry: '2026-12-21'),
+          at(34, countsPieces: true),
         ],
       );
       final source = state.items.first;
 
       final target = moveTarget(state, source, freezer);
       expect(target, matches(_uuid));
-      expect(target, isNot(anyOf(id(30), id(31), id(32))));
+      expect(target, isNot(anyOf(id(30), id(31), id(32), id(34))));
 
       final withIdentical = pantry(extra: [at(33)]);
       expect(moveTarget(withIdentical, source, freezer), id(33));

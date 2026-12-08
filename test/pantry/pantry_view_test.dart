@@ -37,6 +37,7 @@ ItemRow item(
   String? openedOn,
   int? openedShelfLifeDays,
   bool closed = false,
+  bool countsPieces = false,
 }) => ItemRow(
   id: id(n),
   productId: id(productId),
@@ -47,6 +48,7 @@ ItemRow item(
   openedOn: openedOn,
   openedShelfLifeDays: openedShelfLifeDays,
   closed: closed,
+  countsPieces: countsPieces,
   createdAt: '2026-12-01T08:00:${n.toString().padLeft(2, '0')}Z',
 );
 
@@ -111,6 +113,23 @@ void main() {
       expect(opened.count, 1);
       // Opened on the 5th, good for 2 days: earlier than the printed date.
       expect(opened.expiry!.date, DateTime(2026, 12, 7));
+    });
+
+    test('items that differ only in countsPieces are two rows', () {
+      final view = pantryView(
+        SyncState(
+          places: [place(1, 'Fridge', 0)],
+          products: [product(10, 'Yogurt')],
+          items: [
+            item(20, count: 2),
+            item(21, count: 3, countsPieces: true),
+            item(22, count: 1, countsPieces: true),
+          ],
+        ),
+      );
+      expect(view.items, hasLength(2));
+      expect(view.items.firstWhere((i) => i.id == id(20)).count, 2);
+      expect(view.items.firstWhere((i) => i.id == id(21)).count, 4);
     });
 
     test('a date without the day is month only unless opened', () {

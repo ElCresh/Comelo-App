@@ -90,9 +90,11 @@ _Check _string({
   return format == null || format(value);
 };
 
-_Check _integer({int? minimum}) =>
+_Check _integer({int? minimum, int? maximum}) =>
     (value) =>
-        _isInteger(value) && (minimum == null || (value as num) >= minimum);
+        _isInteger(value) &&
+        (minimum == null || (value as num) >= minimum) &&
+        (maximum == null || (value as num) <= maximum);
 
 bool _boolean(Object? value) => value is bool;
 
@@ -174,6 +176,7 @@ final _productFields = <String, _Check>{
   'shape': _nullable(_oneOf(_shapes)),
   'typical_shelf_life_days': _nullable(_integer(minimum: 1)),
   'opened_shelf_life_days': _nullable(_integer(minimum: 1)),
+  'units_per_package': _nullable(_integer(minimum: 1, maximum: 99)),
 };
 
 final _productCreateData = _object(_productFields, required: ['product_id']);
@@ -188,6 +191,7 @@ final _itemAddData = _object(
     'count': _integer(minimum: 1),
     'expiry_date': _nullable(_dateString),
     'expiry_month_only': _boolean,
+    'counts_pieces': _boolean,
   },
   required: ['item_id', 'product_id', 'place_id', 'count'],
   also: _monthOnlyHasDate,
@@ -216,6 +220,15 @@ final _itemMoveData = _object(
     'target_item_id': _uuidString,
   },
   required: ['item_id', 'count', 'place_id', 'target_item_id'],
+);
+
+final _itemSplitData = _object(
+  {
+    'item_id': _uuidString,
+    'new_item_id': _uuidString,
+    'units_per_package': _integer(minimum: 2, maximum: 99),
+  },
+  required: ['item_id', 'new_item_id', 'units_per_package'],
 );
 
 final _itemUpdateFields = <String, _Check>{
@@ -258,6 +271,7 @@ final Map<String, bool Function(Object?)> operationValidators = {
     'item.remove': _itemCountData,
     'item.open': _itemOpenData,
     'item.move': _itemMoveData,
+    'item.split': _itemSplitData,
     'item.update': _itemUpdateData,
   }.entries)
     type: _operation(type, data),

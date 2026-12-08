@@ -55,7 +55,13 @@ import '../sync/rules/state.dart';
   for (final i in open) {
     final Object key = i.openedOn != null
         ? i.id
-        : (i.productId, i.placeId, i.expiryDate, i.expiryMonthOnly);
+        : (
+            i.productId,
+            i.placeId,
+            i.expiryDate,
+            i.expiryMonthOnly,
+            i.countsPieces,
+          );
     final row = rows[key];
     rows[key] = row == null
         ? (first: i, count: i.count, ids: [i.id])

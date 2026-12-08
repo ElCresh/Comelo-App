@@ -33,6 +33,15 @@ const fixtures = [
   '20-move-target-mismatch',
   '21-move-reduced',
   '22-move-into-deleted-place',
+  '23-add-creates-pieces-item',
+  '24-consume-one-piece',
+  '25-split-unopened-item',
+  '26-split-opened-item',
+  '27-split-rejections',
+  '28-pieces-and-packages-not-identical',
+  '29-move-into-item-with-other-sign',
+  '30-product-units-per-package',
+  '31-add-without-counts-pieces',
 ];
 
 /// Mirrors `canonical` in tools/sync-fixtures.test.mjs: arrays are compared
