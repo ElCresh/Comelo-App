@@ -53,6 +53,12 @@ class FakeNotificationPlatform implements NotificationPlatform {
   Future<void> openSettings() async => calls.add('openSettings');
 
   @override
+  Future<void> cancelPending() async {
+    calls.add('cancelPending');
+    scheduled.clear();
+  }
+
+  @override
   Future<void> cancelAll() async {
     calls.add('cancelAll');
     scheduled.clear();

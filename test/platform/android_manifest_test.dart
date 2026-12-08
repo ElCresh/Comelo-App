@@ -89,4 +89,19 @@ void main() {
       isTrue,
     );
   });
+
+  test('the small icon survives the shrinking of the release build', () {
+    // Named only from Dart: without this the release build drops it and
+    // the plugin cannot show any notification.
+    final keep = File('android/app/src/main/res/raw/keep.xml');
+    expect(keep.existsSync(), isTrue);
+    final text = keep.readAsStringSync();
+    expect(text, contains('xmlns:tools="http://schemas.android.com/tools"'));
+    final kept = RegExp(r'tools:keep="([^"]*)"').firstMatch(text);
+    expect(kept, isNotNull);
+    expect(
+      kept!.group(1)!.split(',').map((r) => r.trim()),
+      contains('@drawable/ic_stat_comelo'),
+    );
+  });
 }

@@ -61,26 +61,30 @@ void main() {
   setUpAll(tzdata.initializeTimeZones);
 
   group('reschedule', () {
-    test('with the notifications off only clears them', () async {
+    test('with the notifications off only clears the pending ones', () async {
       final platform = FakeNotificationPlatform();
       await _scheduler(
         platform,
         settings: _settings.copyWith(notificationsEnabled: false),
       ).reschedule();
-      expect(platform.calls, ['cancelAll']);
+      expect(platform.calls, ['cancelPending']);
     });
 
     test('without the permission nothing is scheduled', () async {
       final platform = FakeNotificationPlatform(allowed: false);
       await _scheduler(platform).reschedule();
-      expect(platform.calls, contains('cancelAll'));
+      expect(platform.calls, contains('cancelPending'));
       expect(platform.scheduled, isEmpty);
     });
 
     test('schedules the plan after clearing the old one', () async {
       final platform = FakeNotificationPlatform();
       await _scheduler(platform).reschedule();
-      expect(platform.calls.first, 'cancelAll');
+      expect(platform.calls, contains('cancelPending'));
+      expect(
+        platform.calls.indexOf('cancelPending'),
+        lessThan(platform.calls.indexOf('schedule')),
+      );
       expect(platform.scheduled, isNotEmpty);
       final first = platform.scheduled.first;
       // Tomorrow at 08:00 in Rome: today's 08:00 is past.
@@ -88,6 +92,74 @@ void main() {
       expect(first.title, 'Home');
       expect(first.body, '1 today');
       expect(first.payload, _home.id);
+    });
+
+    test(
+      'rescheduling never removes the notifications already shown',
+      () async {
+        final platform = FakeNotificationPlatform();
+        final scheduler = _scheduler(platform);
+        await scheduler.reschedule();
+        await scheduler.reschedule();
+        await _scheduler(
+          platform,
+          settings: _settings.copyWith(notificationsEnabled: false),
+        ).reschedule();
+        expect(platform.calls, isNot(contains('cancelAll')));
+      },
+    );
+
+    test('an unchanged plan is not scheduled again', () async {
+      final platform = FakeNotificationPlatform();
+      final scheduler = _scheduler(platform);
+      await scheduler.reschedule();
+      platform.calls.clear();
+
+      await scheduler.reschedule();
+
+      expect(platform.calls, isNot(contains('cancelPending')));
+      expect(platform.calls, isNot(contains('schedule')));
+    });
+
+    test('a changed plan is scheduled again', () async {
+      final platform = FakeNotificationPlatform();
+      var settings = _settings;
+      final scheduler = NotificationScheduler(
+        platform: platform,
+        clock: _clock,
+        inputs: () async => (
+          settings: settings,
+          households: [_home],
+          shown: {_home.id: _pantry},
+        ),
+      );
+      await scheduler.reschedule();
+      platform.calls.clear();
+
+      settings = _settings.copyWith(notificationTime: '09:00');
+      await scheduler.reschedule();
+
+      expect(platform.calls, contains('cancelPending'));
+      expect(
+        platform.calls.indexOf('cancelPending'),
+        lessThan(platform.calls.indexOf('schedule')),
+      );
+      expect(platform.calls, contains('schedule'));
+      expect(platform.scheduled.first.at.toUtc(), DateTime.utc(2026, 12, 8, 8));
+    });
+
+    test('signing out clears everything, and the plan is scheduled again '
+        'after', () async {
+      final platform = FakeNotificationPlatform();
+      final scheduler = _scheduler(platform);
+      await scheduler.reschedule();
+      await scheduler.cancelAll();
+      expect(platform.calls.last, 'cancelAll');
+      platform.calls.clear();
+
+      await scheduler.reschedule();
+
+      expect(platform.calls, contains('schedule'));
     });
 
     test('the body is in the language of the account', () async {
@@ -109,7 +181,7 @@ void main() {
         async.elapse(const Duration(milliseconds: 100));
         expect(platform.calls, isEmpty);
         async.elapse(notificationDelay);
-        expect(platform.calls.where((c) => c == 'cancelAll'), hasLength(1));
+        expect(platform.calls.where((c) => c == 'cancelPending'), hasLength(1));
         scheduler.dispose();
       });
     });

@@ -42,6 +42,11 @@ abstract interface class NotificationPlatform {
   /// Opens the notification settings of the app in the system.
   Future<void> openSettings();
 
+  /// Removes the notifications scheduled and not shown yet; the ones
+  /// already in the notification shade stay.
+  Future<void> cancelPending();
+
+  /// Removes every notification, also the ones already shown.
   Future<void> cancelAll();
 
   Future<void> schedule({
@@ -127,6 +132,9 @@ class PluginNotificationPlatform implements NotificationPlatform {
   }
 
   @override
+  Future<void> cancelPending() => _plugin.cancelAllPendingNotifications();
+
+  @override
   Future<void> cancelAll() => _plugin.cancelAll();
 
   @override
@@ -198,15 +206,21 @@ class NotificationScheduler {
     });
   }
 
-  /// Clears every notification, then schedules the plan of the next week,
-  /// unless the notifications are off or not permitted.
+  /// Replaces the notifications not shown yet with the plan of the next
+  /// week (none when the notifications are off or not permitted). The ones
+  /// already shown stay; nothing is done when the plan is the one
+  /// scheduled last.
   Future<void> reschedule() => _enqueue(_reschedule);
 
-  /// Clears every notification, after any rescheduling already started.
+  /// Clears every notification, also the ones shown, after any
+  /// rescheduling already started; for signing out.
   Future<void> cancelAll() {
     _timer?.cancel();
     _timer = null;
-    return _enqueue(platform.cancelAll);
+    return _enqueue(() async {
+      _scheduled = null;
+      await platform.cancelAll();
+    });
   }
 
   void dispose() {
@@ -229,11 +243,33 @@ class NotificationScheduler {
     return next;
   }
 
+  /// The notifications scheduled last, as handed to the platform; null
+  /// when unknown (at launch, after a failure or a sign-out).
+  List<_Scheduled>? _scheduled;
+
   Future<void> _reschedule() async {
+    final wanted = await _wanted();
+    final last = _scheduled;
+    if (last != null && listEquals(last, wanted)) return;
+    _scheduled = null;
+    await platform.cancelPending();
+    for (final n in wanted) {
+      await platform.schedule(
+        id: n.id,
+        at: n.at,
+        title: n.title,
+        body: n.body,
+        payload: n.payload,
+        channelName: n.channelName,
+      );
+    }
+    _scheduled = wanted;
+  }
+
+  Future<List<_Scheduled>> _wanted() async {
     final data = await inputs();
-    await platform.cancelAll();
-    if (data == null || !data.settings.notificationsEnabled) return;
-    if (await platform.permitted() == false) return;
+    if (data == null || !data.settings.notificationsEnabled) return const [];
+    if (await platform.permitted() == false) return const [];
     final l10n = lookupAppLocalizations(Locale(data.settings.locale));
     final plan = planNotifications(
       shown: data.shown,
@@ -241,18 +277,29 @@ class NotificationScheduler {
       settings: data.settings,
       now: tz.TZDateTime.from(clock(), tz.UTC),
     );
-    for (final n in plan) {
-      await platform.schedule(
-        id: n.id,
-        at: n.at,
-        title: n.householdName,
-        body: notificationBody(l10n, n.counts),
-        payload: n.householdId,
-        channelName: l10n.notificationChannelName,
-      );
-    }
+    return [
+      for (final n in plan)
+        (
+          id: n.id,
+          at: n.at,
+          title: n.householdName,
+          body: notificationBody(l10n, n.counts),
+          payload: n.householdId,
+          channelName: l10n.notificationChannelName,
+        ),
+    ];
   }
 }
+
+/// One notification as handed to the platform; records compare by value.
+typedef _Scheduled = ({
+  int id,
+  tz.TZDateTime at,
+  String title,
+  String body,
+  String payload,
+  String channelName,
+});
 
 /// The inputs of the plan read from the device, for the person signed in.
 Future<NotificationInputs?> readNotificationInputs(Ref ref) async {
