@@ -35,7 +35,7 @@
   "confirm": "Conferma",
   "registerLead": "Inserisci i tuoi dati per creare un account.",
   "registerNameInvalid": "Inserisci un nome di al massimo 255 caratteri.",
-  "registerEmailInvalid": "Email non valida o già usata da un altro account",
+  "registerEmailInvalid": "Email non valida o già usata da un altro account.",
   "registerPasswordInvalid": "Password troppo debole. Usa almeno 12 caratteri, con lettere maiuscole e minuscole, numeri e simboli, e non una già comparsa in una violazione di dati.",
   "registerInvalid": "I dati non sono stati accettati. Controllali e riprova.",
   "nameLabel": "Nome",
@@ -323,5 +323,6 @@
   "inviteJoin": "Unisciti alla casa",
   "inviteNeedsAccount": "Accedi, o crea un account, per unirti.",
   "inviteInvalid": "Questo invito è scaduto o non è più valido.",
+  "inviteAlreadyMember": "Fai già parte di questa casa.",
   "inviteOffline": "Per aprire un invito serve la connessione. Riprova quando sei online."
 }

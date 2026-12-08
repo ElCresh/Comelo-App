@@ -18,7 +18,7 @@ import 'auth/register_screen.dart';
 import 'auth/sign_in_screen.dart';
 
 /// Why the invitation cannot be shown or accepted now.
-enum _Problem { invalid, offline, failed }
+enum _Problem { invalid, alreadyMember, offline, failed }
 
 /// The invitation waiting in [pendingInviteProvider]: the household and who
 /// invited. Someone signed in joins it here; without a session the person
@@ -149,6 +149,8 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
       _problem = switch (outcome) {
         HouseholdOffline() => _Problem.offline,
         HouseholdRefused(arbKey: 'inviteInvalid') => _Problem.invalid,
+        HouseholdRefused(arbKey: 'inviteAlreadyMember') =>
+          _Problem.alreadyMember,
         _ => _Problem.failed,
       };
     });
@@ -219,7 +221,10 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
     final preview = _preview;
     final problem = _problem;
     final usable =
-        preview != null && preview.valid && problem != _Problem.invalid;
+        preview != null &&
+        preview.valid &&
+        problem != _Problem.invalid &&
+        problem != _Problem.alreadyMember;
     return PinnedNote(
       children: [
         NoteTitle(l10n.inviteTitle),
@@ -255,7 +260,9 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
               onPressed: () => _signIn(RegisterScreen(invitationToken: _token)),
             ),
           ],
-          if (preview == null && problem != _Problem.invalid)
+          if (preview == null &&
+              problem != _Problem.invalid &&
+              problem != _Problem.alreadyMember)
             NoteLink(
               l10n.retry,
               onTap: () {
@@ -278,6 +285,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
 
   String _message(AppLocalizations l10n, _Problem problem) => switch (problem) {
     _Problem.invalid => l10n.inviteInvalid,
+    _Problem.alreadyMember => l10n.inviteAlreadyMember,
     _Problem.offline => l10n.inviteOffline,
     _Problem.failed => l10n.householdFailed,
   };

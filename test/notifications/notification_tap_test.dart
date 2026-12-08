@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comelo/app.dart';
 import 'package:comelo/data/account_models.dart';
 import 'package:comelo/notifications/notification_scheduler.dart';
@@ -84,6 +86,41 @@ void main() {
         .open('aaaaaaaa-0000-4000-8000-000000000009');
     await settle(tester);
 
+    expect(container.read(activeHouseholdProvider).value?.id, pantryHome);
+    expect(container.read(notificationTapProvider), isNull);
+    await app.stop(tester);
+  });
+
+  testWidgets('households that cannot be read still close the pages on top', (
+    tester,
+  ) async {
+    final households = StreamController<List<HouseholdInfo>>();
+    addTearDown(households.close);
+    households.add(_households);
+    final app = PantryApp();
+    await app.start(
+      tester,
+      SyncState(),
+      wholeApp: true,
+      households: _households,
+      overrides: [householdsProvider.overrideWith((ref) => households.stream)],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ComeloApp)),
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const Text('On top')),
+    );
+    await settle(tester);
+    households.addError(StateError('The households could not be read'));
+    await settle(tester);
+
+    container.read(notificationTapProvider.notifier).open(_lake);
+    await settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('On top'), findsNothing);
     expect(container.read(activeHouseholdProvider).value?.id, pantryHome);
     expect(container.read(notificationTapProvider), isNull);
     await app.stop(tester);

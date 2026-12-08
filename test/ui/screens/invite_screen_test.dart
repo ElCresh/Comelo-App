@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comelo/account/household_actions.dart';
 import 'package:comelo/account/session.dart';
 import 'package:comelo/account/token_store.dart';
 import 'package:comelo/api/account_api.dart';
@@ -10,6 +11,7 @@ import 'package:comelo/data/database.dart';
 import 'package:comelo/data/pantry_store.dart';
 import 'package:comelo/invite/invite_links.dart';
 import 'package:comelo/l10n/app_localizations.dart';
+import 'package:comelo/notifications/notification_scheduler.dart';
 import 'package:comelo/pantry/pantry_view.dart';
 import 'package:comelo/providers.dart';
 import 'package:comelo/sync/rules/state.dart';
@@ -18,6 +20,7 @@ import 'package:comelo/ui/screens/auth/sign_in_screen.dart';
 import 'package:comelo/ui/screens/auth/welcome_screen.dart';
 import 'package:comelo/ui/screens/home_screen.dart';
 import 'package:comelo/ui/screens/invite_screen.dart';
+import 'package:comelo/ui/screens/settings/households_section.dart';
 import 'package:comelo/ui/widgets/item_sheet.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -186,7 +189,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
-  _inviteTest('already a member, the household opens without an error', (
+  _inviteTest('already a member, the household of the name opens', (
     tester,
     app,
   ) async {
@@ -206,6 +209,75 @@ void main() {
     expect(app.pending, isNull);
     expect(find.byType(InviteScreen), findsNothing);
     expect(find.text(l10n.householdFailed), findsNothing);
+  });
+
+  test('already a member has its own message in both languages', () async {
+    for (final locale in const [Locale('en'), Locale('it')]) {
+      final l10n = await _l10n(locale);
+      expect(
+        householdRefusalText(l10n, householdRefusalKey('already_member')!),
+        l10n.inviteAlreadyMember,
+      );
+    }
+    expect(
+      (await _l10n(en)).inviteAlreadyMember,
+      'You are already a member of this household.',
+    );
+    expect(
+      (await _l10n(const Locale('it'))).inviteAlreadyMember,
+      'Fai già parte di questa casa.',
+    );
+  });
+
+  _inviteTest('already a member of no household here, it is told', (
+    tester,
+    app,
+  ) async {
+    await app.start(tester);
+    final l10n = await _l10n(en);
+    app.api.failures['accept'] = const ServerFailure(409, 'already_member');
+
+    await app.open(tester);
+    await _tap(tester, _button(l10n.inviteJoin));
+
+    expect(find.byType(InviteScreen), findsOneWidget);
+    expect(find.text(l10n.inviteAlreadyMember), findsOneWidget);
+    expect(find.text(l10n.householdFailed), findsNothing);
+    expect(_button(l10n.inviteJoin), findsNothing);
+    expect(app.activeId, pantryHome);
+
+    await _tap(tester, _button(l10n.close));
+
+    expect(app.pending, isNull);
+    expect(find.byType(InviteScreen), findsNothing);
+    expect(app.activeId, pantryHome);
+  });
+
+  _inviteTest('a notification tapped while joining keeps the invitation', (
+    tester,
+    app,
+  ) async {
+    await app.start(tester);
+    final l10n = await _l10n(en);
+    await app.open(tester);
+    final accepted = Completer<void>();
+    app.api.gate = accepted;
+    await _tap(tester, _button(l10n.inviteJoin));
+    expect(app.api.calls, ['preview $_token', 'accept $_token']);
+
+    app.container.read(notificationTapProvider.notifier).open(pantryHome);
+    await settle(tester);
+    expect(find.byType(InviteScreen), findsOneWidget);
+    expect(app.container.read(notificationTapProvider), isNull);
+
+    accepted.complete();
+    await settle(tester);
+
+    expect(app.api.calls, ['preview $_token', 'accept $_token']);
+    expect(app.activeId, beachHome);
+    expect(app.pending, isNull);
+    expect(find.byType(InviteScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   _inviteTest('an unknown invitation is told, and closed', (tester, app) async {
@@ -536,6 +608,26 @@ void main() {
 
         await app.open(tester);
         expect(find.text(l10n.inviteInvalid), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      _inviteTest('already a member fits large text in $where', (
+        tester,
+        app,
+      ) async {
+        await app.start(
+          tester,
+          locale: locale,
+          brightness: brightness,
+          scale: 2,
+        );
+        final l10n = await _l10n(locale);
+        app.api.failures['accept'] = const ServerFailure(409, 'already_member');
+
+        await app.open(tester);
+        await _tap(tester, _button(l10n.inviteJoin));
+        expect(find.text(l10n.inviteAlreadyMember), findsOneWidget);
+        expect(_button(l10n.close), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 

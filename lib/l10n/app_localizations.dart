@@ -2042,6 +2042,12 @@ abstract class AppLocalizations {
   /// **'This invitation has expired or is no longer valid.'**
   String get inviteInvalid;
 
+  /// No description provided for @inviteAlreadyMember.
+  ///
+  /// In en, this message translates to:
+  /// **'You are already a member of this household.'**
+  String get inviteAlreadyMember;
+
   /// No description provided for @inviteOffline.
   ///
   /// In en, this message translates to:

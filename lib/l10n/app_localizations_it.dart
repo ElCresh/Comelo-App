@@ -126,7 +126,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get registerEmailInvalid =>
-      'Email non valida o già usata da un altro account';
+      'Email non valida o già usata da un altro account.';
 
   @override
   String get registerPasswordInvalid =>
@@ -1251,6 +1251,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get inviteInvalid => 'Questo invito è scaduto o non è più valido.';
+
+  @override
+  String get inviteAlreadyMember => 'Fai già parte di questa casa.';
 
   @override
   String get inviteOffline =>

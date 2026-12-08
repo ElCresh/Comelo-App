@@ -214,20 +214,19 @@ class HouseholdActions {
     );
     if (outcome case HouseholdRefused(arbKey: _alreadyMember)) {
       // The server does not tell which household: the one with the name of
-      // the invitation, among those of the person.
+      // the invitation, among those of the person. With none of that name
+      // on the device the refusal is told as it is.
       try {
         final households = await _ref
             .read(pantryStoreProvider)
             .watchHouseholds()
             .first;
-        return HouseholdDone(
-          household: households
-              .where((h) => h.name == householdName)
-              .firstOrNull,
-        );
+        final joined = households
+            .where((h) => h.name == householdName)
+            .firstOrNull;
+        if (joined != null) return HouseholdDone(household: joined);
       } catch (e, stack) {
         _logUnexpected('The households could not be read', e, stack);
-        return const HouseholdDone();
       }
     }
     return outcome;

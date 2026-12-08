@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
@@ -58,7 +59,8 @@ class _ComeloAppState extends ConsumerState<ComeloApp> {
 
   /// Shows the use soon page of the household of the notification tapped:
   /// that household becomes the active one and every page on top of the
-  /// pantry is closed. Waits while the stored session is read.
+  /// pantry is closed, except the page of an invitation, which may be
+  /// joining it. Waits while the stored session is read.
   Future<void> _openTapped() async {
     if (!mounted) return;
     final householdId = ref.read(notificationTapProvider);
@@ -67,13 +69,26 @@ class _ComeloAppState extends ConsumerState<ComeloApp> {
     if (session is SessionLoading) return;
     ref.read(notificationTapProvider.notifier).clear();
     if (session is! SignedInState) return;
-    final households = await ref.read(householdsProvider.future);
-    if (!mounted) return;
-    if (households.any((h) => h.id == householdId)) {
-      await ref.read(activeHouseholdProvider.notifier).choose(householdId);
+    try {
+      final households = await ref.read(householdsProvider.future);
       if (!mounted) return;
+      if (households.any((h) => h.id == householdId)) {
+        await ref.read(activeHouseholdProvider.notifier).choose(householdId);
+      }
+    } catch (e, stack) {
+      // Only the type: the text could carry personal data.
+      developer.log(
+        'The household of a notification could not be opened '
+        '(${e.runtimeType})',
+        name: 'comelo.notifications',
+        stackTrace: stack,
+      );
     }
-    _navigator.currentState?.popUntil((route) => route.isFirst);
+    if (!mounted) return;
+    final invite = _invite;
+    _navigator.currentState?.popUntil(
+      (route) => route.isFirst || route == invite,
+    );
     // An invitation still waiting stays on top, as after signing in.
     scheduleMicrotask(_showInvite);
   }

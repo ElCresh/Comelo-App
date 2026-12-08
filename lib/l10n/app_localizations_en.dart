@@ -1223,6 +1223,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This invitation has expired or is no longer valid.';
 
   @override
+  String get inviteAlreadyMember =>
+      'You are already a member of this household.';
+
+  @override
   String get inviteOffline =>
       'Opening an invitation needs a connection. Try again when you are online.';
 }
