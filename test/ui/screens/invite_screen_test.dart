@@ -319,6 +319,38 @@ void main() {
     });
   }
 
+  _inviteTest('backing out of signing in, a later sign-in asks again', (
+    tester,
+    app,
+  ) async {
+    await app.start(tester, state: const SignedOutState());
+    final l10n = await _l10n(en);
+
+    await app.open(tester);
+    await _tap(tester, _button(l10n.signIn));
+    expect(find.byType(SignInScreen), findsOneWidget);
+    // System back from the sign-in, then from the invitation.
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(InviteScreen), findsOneWidget);
+    expect(
+      app.container.read(pendingInviteProvider.notifier).followUp,
+      InviteFollowUp.none,
+    );
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+
+    // Signing in from the welcome screen.
+    app.session.emit(const SignedInState(pantryAccount));
+    await settle(tester);
+
+    expect(app.api.calls.where((c) => c.startsWith('accept')), isEmpty);
+    expect(find.byType(InviteScreen), findsOneWidget);
+    expect(_button(l10n.inviteJoin), findsOneWidget);
+    expect(app.activeId, pantryHome);
+  });
+
   _inviteTest('signed out, closing keeps the welcome screen', (
     tester,
     app,

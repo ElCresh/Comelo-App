@@ -197,11 +197,19 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
     }
   }
 
+  /// Opens [screen] to sign in or create an account; the invitation is
+  /// accepted on the way back only if that ended with a session. Left
+  /// without one, a later sign-in shows the invitation and asks again.
   Future<void> _signIn(Widget screen) async {
-    _pending.followUp = InviteFollowUp.acceptOnSignIn;
+    final pending = _pending;
+    final container = ProviderScope.containerOf(context, listen: false);
+    pending.followUp = InviteFollowUp.acceptOnSignIn;
     await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    if (container.read(sessionProvider) is! SignedInState) {
+      pending.followUp = InviteFollowUp.none;
+    }
   }
 
   @override
