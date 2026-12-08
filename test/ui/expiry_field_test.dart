@@ -133,6 +133,22 @@ void main() {
     expect(values.last, isA<ExpiryMonth>());
   });
 
+  testWidgets('digits typed one at a time get the slashes of the date', (
+    tester,
+  ) async {
+    await start(tester);
+    expect(
+      tester.widget<TextField>(textField()).keyboardType,
+      TextInputType.number,
+    );
+    for (final digit in '21122027'.split('')) {
+      await type(tester, fieldText(tester) + digit);
+    }
+
+    expect(find.text('21/12/2027'), findsOneWidget);
+    expect((values.last as ExpiryDay).date, DateTime(2027, 12, 21));
+  });
+
   testWidgets('text that is not a date is an error once errors are shown', (
     tester,
   ) async {

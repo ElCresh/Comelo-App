@@ -1,5 +1,6 @@
 import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/comelo_theme.dart';
 import 'pinned_note.dart';
@@ -15,6 +16,7 @@ class NoteField extends StatelessWidget {
     this.error,
     this.obscureText = false,
     this.keyboardType,
+    this.inputFormatters,
     this.textInputAction = TextInputAction.next,
     this.autofillHints,
     this.onSubmitted,
@@ -28,6 +30,7 @@ class NoteField extends StatelessWidget {
   final String? error;
   final bool obscureText;
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
   final TextInputAction textInputAction;
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onSubmitted;
@@ -115,6 +118,7 @@ class NoteField extends StatelessWidget {
                                   autocorrect: false,
                                   enableSuggestions: !obscureText,
                                   keyboardType: keyboardType,
+                                  inputFormatters: inputFormatters,
                                   textInputAction: textInputAction,
                                   autofillHints: autofillHints,
                                   onSubmitted: onSubmitted,

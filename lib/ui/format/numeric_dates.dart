@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_custom.dart';
 import 'package:intl/date_symbol_data_local.dart' show dateTimeSymbolMap;
@@ -98,6 +99,69 @@ class _Layout {
   }
 }
 
+/// Writes the separators of [_layout] while a date is typed: after a full
+/// field, such as the second digit of a day, or in place of any of
+/// `/ . -` and spaces typed after a shorter one. No digit goes beyond the
+/// year. Deleting, and typing anywhere but at the end, are left as typed.
+class _DateFormatter extends TextInputFormatter {
+  _DateFormatter(this._layout);
+
+  final _Layout _layout;
+
+  static final _separator = RegExp(r'[\s/.\-]');
+  static final _digit = RegExp(r'\d');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    final atEnd =
+        newValue.selection.isCollapsed &&
+        newValue.selection.baseOffset == text.length;
+    if (!atEnd || _onlyDeletes(oldValue.text, text)) return newValue;
+
+    final parts = _layout.parts;
+    final out = StringBuffer();
+    var index = 0;
+    var group = '';
+    for (final char in text.split('')) {
+      if (index == parts.length) break;
+      final last = index == parts.length - 1;
+      if (_digit.hasMatch(char)) {
+        group += char;
+        out.write(char);
+        if (group.length == (parts[index] == _Part.year ? 4 : 2)) {
+          out.write(last ? _layout.end : _layout.separator);
+          index++;
+          group = '';
+        }
+      } else if (_separator.hasMatch(char) && group.isNotEmpty && !last) {
+        out.write(_layout.separator);
+        index++;
+        group = '';
+      }
+    }
+    final formatted = out.toString();
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+
+  /// Whether [after] is [before] with some of its characters removed and
+  /// none added.
+  static bool _onlyDeletes(String before, String after) {
+    if (after.length >= before.length) return false;
+    var start = 0;
+    while (start < after.length && after[start] == before[start]) {
+      start++;
+    }
+    return before.endsWith(after.substring(start));
+  }
+}
+
 final Map<String, DateSymbols> _symbols = dateTimeSymbolMap();
 final Map<String, Map<String, String>> _patterns = dateTimePatternMap();
 
@@ -147,7 +211,10 @@ String writtenDateLocaleOf(BuildContext context) => writtenDateLocale(
 class NumericDates {
   NumericDates._(String locale)
     : _day = _Layout(DateFormat.yMd(locale).pattern!),
-      _month = _Layout(DateFormat.yM(locale).pattern!);
+      _month = _Layout(DateFormat.yM(locale).pattern!) {
+    dayFormatter = _DateFormatter(_day);
+    monthFormatter = _DateFormatter(_month);
+  }
 
   /// The dates of the device locale, else of [app], else English.
   factory NumericDates.forLocales(Locale? device, Locale app) {
@@ -168,6 +235,13 @@ class NumericDates {
 
   final _Layout _day;
   final _Layout _month;
+
+  /// Writes the separators of a day while it is typed with digits only,
+  /// for keyboards that have none.
+  late final TextInputFormatter dayFormatter;
+
+  /// Writes the separator of a month while it is typed with digits only.
+  late final TextInputFormatter monthFormatter;
 
   String formatDay(DateTime date) => _day.format({
     _Part.day: date.day,
