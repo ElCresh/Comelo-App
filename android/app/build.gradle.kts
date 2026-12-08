@@ -53,14 +53,22 @@ android {
 
     buildTypes {
         release {
-            // Without key.properties the release build falls back to the debug key,
-            // so CI and machines without the upload key can still build.
+            // Without key.properties a release APK falls back to the debug key, so CI and
+            // machines without the upload key can still build it. Release bundles never do
+            // (see the task graph check below).
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+// A bundle signed with the debug key cannot be published, so refuse to build one.
+gradle.taskGraph.whenReady {
+    if (!keystorePropertiesFile.exists() && allTasks.any { it.name == "bundleRelease" }) {
+        throw GradleException("Release bundles need android/key.properties with the upload key; see the README.")
     }
 }
 

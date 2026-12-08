@@ -57,8 +57,8 @@ flutter build appbundle --release
 
 The bundle is written to `build/app/outputs/bundle/release/app-release.aab`.
 
-Without `android/key.properties` the release build is signed with the debug key, so CI and
-machines without the upload key still build. Such a build cannot be published.
+Without `android/key.properties`, `flutter build appbundle --release` fails. A release APK
+(`flutter build apk --release`) still builds, signed with the debug key, and cannot be published.
 
 ## License
 
