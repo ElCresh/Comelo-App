@@ -114,6 +114,17 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
           ],
         ),
         SettingsSection(
+          heading: l10n.settingsPrivacy,
+          children: [
+            SettingsLead(l10n.settingsPrivacyLead),
+            ComeloRaisedButton(
+              label: l10n.settingsPrivacyPolicy,
+              trailingIcon: Icons.open_in_new,
+              onPressed: () => openOutside(context, ref, privacyUrl),
+            ),
+          ],
+        ),
+        SettingsSection(
           heading: l10n.settingsDeleteAccount,
           children: [
             SettingsLead(l10n.settingsDeleteAccountLead),

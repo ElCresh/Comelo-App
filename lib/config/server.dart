@@ -28,6 +28,9 @@ final Uri securityUrl = webPage('/settings/security');
 /// Where the account is deleted, after the password is asked again.
 final Uri accountDeletionUrl = webPage('/settings/account');
 
+/// The privacy policy, on the web site this app is built for.
+final Uri privacyUrl = webPage('/privacy');
+
 /// Where the source code of this app is published; shown when the server
 /// cannot tell where its own source is.
 const String comeloAppSource = 'https://github.com/ElCresh/Comelo-App';

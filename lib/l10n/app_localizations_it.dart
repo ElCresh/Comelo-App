@@ -844,6 +844,16 @@ class AppLocalizationsIt extends AppLocalizations {
       'Elimina il tuo account e tutto ciò che contiene. Si fa sul sito di Comelo, che si apre nel browser e ti chiede la password.';
 
   @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get settingsPrivacyLead =>
+      'Come Comelo tratta i tuoi dati. L\'informativa sulla privacy si apre nel browser.';
+
+  @override
+  String get settingsPrivacyPolicy => 'Informativa sulla privacy';
+
+  @override
   String get settingsPassword => 'Password';
 
   @override

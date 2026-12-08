@@ -813,6 +813,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Delete your account and all of its resources. It is done on the Comelo website, which opens in the browser and asks for your password.';
 
   @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get settingsPrivacyLead =>
+      'How Comelo handles your data. The privacy policy opens in the browser.';
+
+  @override
+  String get settingsPrivacyPolicy => 'Privacy policy';
+
+  @override
   String get settingsPassword => 'Password';
 
   @override

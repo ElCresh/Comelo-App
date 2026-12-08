@@ -92,6 +92,18 @@ void main() {
     expect(app.opened, [Uri.parse('https://comeloapp.com/settings/account')]);
   });
 
+  settingsTest('the privacy entry opens the privacy policy', (
+    tester,
+    app,
+  ) async {
+    await app.start(tester, const AccountSection());
+    final l10n = await l10nFor(const Locale('en'));
+
+    await tapVisible(tester, find.text(l10n.settingsPrivacyPolicy));
+
+    expect(app.opened, [Uri.parse('https://comeloapp.com/privacy')]);
+  });
+
   test('the cream lettering of the danger button is AA', () {
     for (final palette in [ComeloPalette.day, ComeloPalette.evening]) {
       for (final red in [dangerButtonTop, dangerButtonBottom]) {
@@ -118,6 +130,7 @@ void main() {
         );
         final l10n = await l10nFor(locale);
         await tester.ensureVisible(find.text(l10n.settingsDeleteAccount).last);
+        await tester.ensureVisible(find.text(l10n.settingsPrivacyPolicy));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       });

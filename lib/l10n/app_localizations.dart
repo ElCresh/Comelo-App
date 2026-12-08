@@ -1418,6 +1418,24 @@ abstract class AppLocalizations {
   /// **'Delete your account and all of its resources. It is done on the Comelo website, which opens in the browser and asks for your password.'**
   String get settingsDeleteAccountLead;
 
+  /// No description provided for @settingsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get settingsPrivacy;
+
+  /// No description provided for @settingsPrivacyLead.
+  ///
+  /// In en, this message translates to:
+  /// **'How Comelo handles your data. The privacy policy opens in the browser.'**
+  String get settingsPrivacyLead;
+
+  /// No description provided for @settingsPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get settingsPrivacyPolicy;
+
   /// No description provided for @settingsPassword.
   ///
   /// In en, this message translates to:
