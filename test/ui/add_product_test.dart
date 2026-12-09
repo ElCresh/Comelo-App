@@ -780,6 +780,36 @@ void main() {
       expect(find.bySemanticsLabel('Una in meno: Confezioni'), findsOneWidget);
     });
 
+    testAdd('a product with 1 piece per package keeps the link', (
+      tester,
+    ) async {
+      final base = state();
+      await start(
+        tester,
+        initial: SyncState(
+          places: base.places,
+          products: [
+            ...base.products,
+            product(14, 'Single jar', unitsPerPackage: 1),
+          ],
+          items: base.items,
+        ),
+      );
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Single jar')));
+
+      expect(byKey('add-multipack'), findsOneWidget);
+      expect(inForm(find.text('How many packs')), findsOneWidget);
+      expect(byKey('units-value'), findsNothing);
+      await addWithDay(tester, '21/12/2026');
+
+      final op = (await app.queued(tester)).single;
+      expect(op.type, 'item.add');
+      expect(op.data['product_id'], id(14));
+      expect(op.data['count'], 1);
+      expect(op.data.containsKey('counts_pieces'), isFalse);
+    });
+
     testAdd('large text keeps both counters usable', (tester) async {
       await start(tester, scale: 2, initial: withMultipack());
       await openAdd(tester);
