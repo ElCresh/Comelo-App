@@ -881,6 +881,16 @@ void main() {
       expect(find.textContaining('Split into'), findsNothing);
     });
 
+    testSheet('the split link is a comfortable touch target', (tester) async {
+      await start(tester, initial: multipacks());
+
+      await openFromPad(tester, 'Yogurt 4 x 125 g');
+      expect(
+        tester.getSize(inSheet(splitLink())).height,
+        greaterThanOrEqualTo(kMinInteractiveDimension),
+      );
+    });
+
     testSheet('split asks first, then queues one item.split per item', (
       tester,
     ) async {

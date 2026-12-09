@@ -606,6 +606,17 @@ void main() {
       expect(ops[1].data.containsKey('counts_pieces'), isFalse);
     });
 
+    testAdd('the multipack link is a comfortable touch target', (tester) async {
+      await start(tester);
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Coffee')));
+
+      expect(
+        tester.getSize(byKey('add-multipack')).height,
+        greaterThanOrEqualTo(kMinInteractiveDimension),
+      );
+    });
+
     testAdd('the link then 2 pieces adds pieces', (tester) async {
       await start(tester);
       await openAdd(tester);

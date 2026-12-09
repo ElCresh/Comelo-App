@@ -391,7 +391,9 @@ class _SplitLine extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: onSplit,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 32),
+              constraints: const BoxConstraints(
+                minHeight: kMinInteractiveDimension,
+              ),
               child: Center(
                 widthFactor: 1,
                 child: Text(

@@ -442,7 +442,9 @@ class _MultipackLink extends StatelessWidget {
         onTap: onTap,
         child: ConstrainedBox(
           // A comfortable touch target around a short line of text.
-          constraints: const BoxConstraints(minHeight: 36),
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             widthFactor: 1,
