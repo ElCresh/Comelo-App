@@ -397,6 +397,8 @@
   "piecesPerPack": "{pieces} per pack",
   "@piecesPerPack": {"placeholders": {"pieces": {"type": "String"}}},
   "piecesPerPackageEditHint": "Applies to what you add or split from now on; what is already in the pantry stays as it is.",
+  "countsPacksOf": "Counts packs (of {count} {pieces})",
+  "@countsPacksOf": {"placeholders": {"count": {"type": "int"}, "pieces": {"type": "String"}}},
   "splitInto": "Split into {pieces}",
   "@splitInto": {"placeholders": {"pieces": {"type": "String"}}},
   "splitQuestion": "Split into {pieces}?",

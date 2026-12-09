@@ -2120,6 +2120,12 @@ abstract class AppLocalizations {
   /// **'Applies to what you add or split from now on; what is already in the pantry stays as it is.'**
   String get piecesPerPackageEditHint;
 
+  /// No description provided for @countsPacksOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts packs (of {count} {pieces})'**
+  String countsPacksOf(int count, String pieces);
+
   /// No description provided for @splitInto.
   ///
   /// In en, this message translates to:

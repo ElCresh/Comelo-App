@@ -668,7 +668,8 @@ class _PadRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final quantity = item.quantity ?? countLabel(context, item);
+    final quantity =
+        item.quantity ?? countLabel(context, item, withQuantity: false);
     // The brand follows the name in the same line, so a long name cuts the
     // brand first.
     final name = Text.rich(

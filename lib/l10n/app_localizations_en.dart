@@ -1305,6 +1305,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Applies to what you add or split from now on; what is already in the pantry stays as it is.';
 
   @override
+  String countsPacksOf(int count, String pieces) {
+    return 'Counts packs (of $count $pieces)';
+  }
+
+  @override
   String splitInto(String pieces) {
     return 'Split into $pieces';
   }

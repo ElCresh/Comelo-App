@@ -252,6 +252,14 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
         SheetTitle(row.name),
         const SizedBox(height: 4),
         _Details(data: data),
+        if (splitUnits != null) ...[
+          const SizedBox(height: 4),
+          _SplitLine(
+            units: splitUnits,
+            shape: row.shape,
+            onSplit: when(() => _split(row, splitUnits)),
+          ),
+        ],
         if (row.opened && data.item != null) ...[
           const SizedBox(height: 12),
           _OpenedNote(item: data.item!, now: data.now),
@@ -281,14 +289,6 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
           SheetPair(first: useSome, second: thrownAway),
           gap,
           SheetPair(first: move, second: edit),
-        ],
-        if (splitUnits != null) ...[
-          gap,
-          ComeloRaisedButton(
-            key: const ValueKey('item-split'),
-            label: l10n.splitInto(piecesOf(l10n, row.shape)),
-            onPressed: when(() => _split(row, splitUnits)),
-          ),
         ],
         const SizedBox(height: 8),
         NoteLink(
@@ -355,6 +355,57 @@ class _Details extends StatelessWidget {
         ],
       ),
       style: bodyStyle(color: context.palette.inkMuted),
+    );
+  }
+}
+
+/// What a packs row of a multipack counts, with the link that splits it into
+/// pieces.
+class _SplitLine extends StatelessWidget {
+  const _SplitLine({
+    required this.units,
+    required this.shape,
+    required this.onSplit,
+  });
+
+  final int units;
+  final PackageShape shape;
+  final VoidCallback? onSplit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final style = bodyStyle(color: context.palette.inkMuted);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          l10n.countsPacksOf(units, pieceNoun(l10n, shape, units)),
+          style: style,
+        ),
+        Text('  ·  ', style: style),
+        Semantics(
+          link: true,
+          child: GestureDetector(
+            key: const ValueKey('item-split'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onSplit,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 32),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  l10n.splitInto(piecesOf(l10n, shape)),
+                  style: bodyStyle(weight: FontWeight.w600).copyWith(
+                    decoration: TextDecoration.underline,
+                    decorationColor: context.palette.ink,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -719,9 +770,16 @@ Color dangerButtonBorder(ComeloPalette palette) =>
     Color.lerp(palette.urgent, Colors.black, 0.55)!;
 
 /// The packages (or pieces) in the row of [item], or null for a single one.
-String? countLabel(BuildContext context, PantryItem item) {
+/// A row of pieces says the quantity of a piece too ("8 jars of 125 g")
+/// unless [withQuantity] is false ("8 jars").
+String? countLabel(
+  BuildContext context,
+  PantryItem item, {
+  bool withQuantity = true,
+}) {
   final l10n = AppLocalizations.of(context)!;
   if (item.countsPieces) {
+    if (!withQuantity) return pieceAmount(l10n, item.shape, item.count);
     return pieceAmountOf(
       l10n,
       item.shape,

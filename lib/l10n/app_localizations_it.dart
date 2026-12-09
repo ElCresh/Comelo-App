@@ -1334,6 +1334,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Vale per ciò che aggiungi o dividi da ora; quello che è già in dispensa resta com\'è.';
 
   @override
+  String countsPacksOf(int count, String pieces) {
+    return 'Conta le confezioni (da $count $pieces)';
+  }
+
+  @override
   String splitInto(String pieces) {
     return 'Dividi in $pieces';
   }

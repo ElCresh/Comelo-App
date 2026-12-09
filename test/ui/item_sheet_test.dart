@@ -291,6 +291,8 @@ void main() {
 
   Finder button(String label) => find.widgetWithText(ComeloRaisedButton, label);
 
+  Finder splitLink() => find.byKey(const ValueKey('item-split'));
+
   Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
@@ -855,7 +857,7 @@ void main() {
       await start(tester, initial: multipacks());
 
       await openFromPad(tester, 'Yogurt 4 x 125 g');
-      expect(inSheet(button('Split into jars')), findsOneWidget);
+      expect(inSheet(splitLink()), findsOneWidget);
       await tester.tapAt(const Offset(195, 20));
       await settle(tester);
 
@@ -884,7 +886,7 @@ void main() {
     ) async {
       await start(tester, initial: multipacks());
       await openFromPad(tester, 'Yogurt 4 x 125 g');
-      await tapAndSettle(tester, button('Split into jars'));
+      await tapAndSettle(tester, splitLink());
 
       expect(find.text('Split into jars?'), findsOneWidget);
       expect(
@@ -911,7 +913,7 @@ void main() {
     testSheet('Cancel of the split asks nothing of the pantry', (tester) async {
       await start(tester, initial: multipacks());
       await openFromPad(tester, 'Yogurt 4 x 125 g');
-      await tapAndSettle(tester, button('Split into jars'));
+      await tapAndSettle(tester, splitLink());
       await tapAndSettle(tester, button('Cancel'));
 
       expect(find.byType(ItemSheet), findsOneWidget);
@@ -921,7 +923,7 @@ void main() {
     testSheet('an opened package says what its split leaves', (tester) async {
       await start(tester, initial: multipacks());
       await openFromPad(tester, 'Tuna');
-      await tapAndSettle(tester, button('Split into cans'));
+      await tapAndSettle(tester, splitLink());
 
       expect(
         find.text(
@@ -978,6 +980,50 @@ void main() {
       ],
     );
 
+    testSheet(
+      'a packs row of a multipack explains itself and links the split',
+      (tester) async {
+        await start(tester, initial: multipacks());
+        await openFromPad(tester, 'Yogurt 4 x 125 g');
+
+        expect(inSheet(find.text('Counts packs (of 4 jars)')), findsOneWidget);
+        expect(inSheet(button('Split into jars')), findsNothing);
+        expect(
+          find.descendant(
+            of: splitLink(),
+            matching: find.text('Split into jars'),
+          ),
+          findsOneWidget,
+        );
+
+        await tapAndSettle(tester, splitLink());
+        expect(find.text('Split into jars?'), findsOneWidget);
+        await tapAndSettle(tester, confirmButton);
+        final ops = await queued(tester);
+        expect([for (final op in ops) op.type], ['item.split', 'item.split']);
+      },
+    );
+
+    testSheet('a pieces row lists without the piece quantity', (tester) async {
+      await start(tester, initial: pieces());
+      expect(
+        find.descendant(
+          of: find.byType(NotePad),
+          matching: find.textContaining('8 jars', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(NotePad),
+          matching: find.textContaining('125 g', findRichText: true),
+        ),
+        findsNothing,
+      );
+      await openFromPad(tester, 'Pot yogurt');
+      expect(inSheet(find.textContaining('8 jars of 125 g')), findsOneWidget);
+    });
+
     testSheet('a row of pieces says its amount of Q at every count', (
       tester,
     ) async {
@@ -1015,7 +1061,12 @@ void main() {
     testSheet('the split reads in Italian', (tester) async {
       await start(tester, locale: const Locale('it'), initial: multipacks());
       await openFromPad(tester, 'Yogurt 4 x 125 g');
-      await tapAndSettle(tester, button('Dividi in vasetti'));
+      expect(
+        inSheet(find.text('Conta le confezioni (da 4 vasetti)')),
+        findsOneWidget,
+      );
+      expect(inSheet(find.text('Dividi in vasetti')), findsOneWidget);
+      await tapAndSettle(tester, splitLink());
 
       expect(find.text('Dividere in vasetti?'), findsOneWidget);
       expect(
