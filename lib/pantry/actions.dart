@@ -197,6 +197,24 @@ class PantryActions {
   Future<List<String>> remove(PantryItem row, int count) =>
       _take('item.remove', row, count);
 
+  /// Adds [count] packages to the item of [row] (its oldest one): an
+  /// `item.add` on the existing item id. Expiry and `counts_pieces` are left
+  /// out, the item keeps its own.
+  Future<List<String>> addToItem(PantryItem row, int count) =>
+      _serial(() async {
+        if (count < 1) {
+          throw ArgumentError.value(count, 'count', 'must be at least 1');
+        }
+        return _queue([
+          _operation('item.add', {
+            'item_id': row.id,
+            'product_id': row.productId,
+            'place_id': row.placeId,
+            'count': count,
+          }),
+        ]);
+      });
+
   /// Opens one package of [row] today, in the time zone of the account.
   /// [shelfLifeDays] is how long it keeps once opened; null leaves the one
   /// of the product.

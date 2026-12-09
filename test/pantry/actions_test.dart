@@ -207,6 +207,46 @@ void main() {
     });
   });
 
+  group('addToItem', () {
+    test('addToItem adds to the existing item', () async {
+      final state = pantry();
+      await setUp0(
+        SyncState(
+          places: state.places,
+          products: state.products,
+          items: [item(30, placeId: fridge, count: 8)],
+        ),
+      );
+      final row = await fridgeRow();
+      expect(row.count, 8);
+
+      final ids = await actions.addToItem(row, 8);
+
+      final ops = await queue();
+      expect(ops, hasLength(1));
+      expect(ids, [ops.single.id]);
+      expect(ops.single.type, 'item.add');
+      expect(ops.single.data, {
+        'item_id': row.id,
+        'product_id': row.productId,
+        'place_id': row.placeId,
+        'count': 8,
+      });
+      final all = await rows();
+      expect(all, hasLength(1));
+      expect(all.single.count, 16);
+      expect(scheduler.requested, [home]);
+    });
+
+    test('a count below 1 throws ArgumentError', () async {
+      await expectLater(
+        actions.addToItem(await fridgeRow(), 0),
+        throwsArgumentError,
+      );
+      expect(await queue(), isEmpty);
+    });
+  });
+
   group('open', () {
     test('opens a package today in the time zone of the account', () async {
       await actions.open(await fridgeRow(), shelfLifeDays: 3);
