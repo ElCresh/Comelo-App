@@ -9,7 +9,7 @@ class AppLocalizationsIt extends AppLocalizations {
   AppLocalizationsIt([String locale = 'it']) : super(locale);
 
   @override
-  String get useSoonTitle => 'Da usare presto';
+  String get useSoonTitle => 'Da consumare a breve';
 
   @override
   String get wholePantry => 'Tutta la dispensa';
