@@ -39,13 +39,14 @@ class CountStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final large = largeText(context);
+    final title = label ?? l10n.packages;
     final controls = <Widget>[
       SizedBox(
         width: 52,
         child: ComeloRaisedButton(
           key: ValueKey('$keyPrefix-less'),
           label: '−',
-          semanticLabel: l10n.countLess,
+          semanticLabel: l10n.countLessOf(title),
           onPressed: value > 1 ? () => onChanged(value - 1) : null,
         ),
       ),
@@ -55,7 +56,7 @@ class CountStepper extends StatelessWidget {
         child: ComeloRaisedButton(
           key: ValueKey('$keyPrefix-more'),
           label: '+',
-          semanticLabel: l10n.countMore,
+          semanticLabel: l10n.countMoreOf(title),
           onPressed: max == null || value < max!
               ? () => onChanged(value + 1)
               : null,
@@ -67,7 +68,6 @@ class CountStepper extends StatelessWidget {
           style: bodyStyle(color: context.palette.inkMuted),
         ),
     ];
-    final title = label ?? l10n.packages;
     if (large) {
       // Large text: the label above, the controls wrapping if need be.
       return Column(

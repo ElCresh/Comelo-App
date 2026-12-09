@@ -327,6 +327,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get countMore => 'Una in più';
 
   @override
+  String countLessOf(String label) {
+    return 'Una in meno: $label';
+  }
+
+  @override
+  String countMoreOf(String label) {
+    return 'Una in più: $label';
+  }
+
+  @override
   String get countAppliesTo => 'Vale per Consumato, Buttato, Sposta ed Elimina';
 
   @override

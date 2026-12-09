@@ -758,6 +758,28 @@ void main() {
       expect(inForm(find.text('Pezzi in ognuna')), findsOneWidget);
     });
 
+    testAdd('each counter names itself to screen readers', (tester) async {
+      await start(tester, initial: withMultipack());
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Yogurt pack')));
+
+      expect(find.bySemanticsLabel('One more: Jars in each'), findsOneWidget);
+      expect(find.bySemanticsLabel('One less: Jars in each'), findsOneWidget);
+      expect(find.bySemanticsLabel('One more: Packs'), findsOneWidget);
+      expect(find.bySemanticsLabel('One less: Packs'), findsOneWidget);
+      await tapAndSettle(tester, inForm(button('Cancel')));
+
+      await app.stop(tester);
+      await start(tester, locale: const Locale('it'), initial: withMultipack());
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Yogurt pack')));
+      expect(
+        find.bySemanticsLabel('Una in più: Vasetti in ognuna'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Una in meno: Confezioni'), findsOneWidget);
+    });
+
     testAdd('large text keeps both counters usable', (tester) async {
       await start(tester, scale: 2, initial: withMultipack());
       await openAdd(tester);

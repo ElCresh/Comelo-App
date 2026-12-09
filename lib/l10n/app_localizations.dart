@@ -626,6 +626,18 @@ abstract class AppLocalizations {
   /// **'One more'**
   String get countMore;
 
+  /// No description provided for @countLessOf.
+  ///
+  /// In en, this message translates to:
+  /// **'One less: {label}'**
+  String countLessOf(String label);
+
+  /// No description provided for @countMoreOf.
+  ///
+  /// In en, this message translates to:
+  /// **'One more: {label}'**
+  String countMoreOf(String label);
+
   /// No description provided for @countAppliesTo.
   ///
   /// In en, this message translates to:
