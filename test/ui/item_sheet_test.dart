@@ -6,6 +6,7 @@ import 'package:comelo/api/account_api.dart';
 import 'package:comelo/data/account_models.dart';
 import 'package:comelo/data/database.dart';
 import 'package:comelo/data/pantry_store.dart';
+import 'package:comelo/data/shown_state.dart';
 import 'package:comelo/domain/pantry_item.dart';
 import 'package:comelo/l10n/app_localizations.dart';
 import 'package:comelo/pantry/pantry_view.dart';
@@ -220,6 +221,7 @@ void main() {
     bool evening = false,
     Widget home_ = const HomeScreen(),
     SyncState? initial,
+    List<Override> overrides = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -245,6 +247,7 @@ void main() {
           accountApiProvider.overrideWithValue(_FakeAccountApi()),
           tokenStoreProvider.overrideWithValue(tokens),
           clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 7, 10)),
+          ...overrides,
         ],
         child: MaterialApp(
           theme: comeloTheme(evening ? Brightness.dark : Brightness.light),
@@ -1151,6 +1154,49 @@ void main() {
       expect(ops.single.type, 'item.remove');
       expect(ops.single.data, {'item_id': id(41), 'count': 8});
       expect(find.byType(ItemSheet), findsOneWidget);
+      expect(inSheet(find.text('In pantry: 8 jars')), findsOneWidget);
+      expect(enabledButton(tester, removePack()), isFalse);
+    });
+
+    testSheet('a second quick tap cannot take the last pack', (tester) async {
+      // Holds the shown state back, as when the new count reaches the sheet
+      // a moment after the action is queued.
+      Completer<void>? held;
+      await start(
+        tester,
+        initial: jars(count: 16),
+        overrides: [
+          shownStateProvider.overrideWith(
+            (ref, householdId) =>
+                watchShownState(
+                  ref.watch(pantryStoreProvider),
+                  householdId,
+                  clock: ref.watch(clockProvider),
+                ).asyncMap((shown) async {
+                  await held?.future;
+                  return shown;
+                }),
+          ),
+        ],
+      );
+      await openFromPad(tester, 'Pot yogurt');
+      await tester.ensureVisible(removePack());
+      await tester.pumpAndSettle();
+
+      held = Completer<void>();
+      await tester.tap(removePack());
+      await tester.pump();
+      expect(await queued(tester), hasLength(1));
+      expect(inSheet(find.text('In pantry: 16 jars')), findsOneWidget);
+      await tester.tap(removePack(), warnIfMissed: false);
+      await tester.pump();
+      held.complete();
+      held = null;
+      await settle(tester);
+
+      final ops = await queued(tester);
+      expect([for (final op in ops) op.type], ['item.remove']);
+      expect(ops.single.data, {'item_id': id(40), 'count': 8});
       expect(inSheet(find.text('In pantry: 8 jars')), findsOneWidget);
       expect(enabledButton(tester, removePack()), isFalse);
     });

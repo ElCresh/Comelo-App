@@ -141,18 +141,35 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
     with SheetState<ItemSheet>, RowSheetState<ItemSheet> {
   int _count = 1;
 
+  /// The count of the row when a correction was tapped, until the sheet
+  /// shows the count it left: meanwhile the row is out of date, and a second
+  /// correction could take more than there is.
+  int? _correctingFrom;
+
   @override
   PantryItem get openedRow => widget.row;
 
   Future<void> _run(Future<List<String>> Function(PantryActions a) action) =>
       act(action);
 
-  /// Runs a correction of the count: the sheet stays open and shows the new
-  /// count, unless the row can no longer take it.
+  /// Runs a correction of the count of [row]: the sheet stays open and
+  /// shows the new count, unless the row can no longer take it. The
+  /// corrections wait for that new count.
   Future<void> _correct(
+    PantryItem row,
     Future<List<String>> Function(PantryActions a) action,
   ) async {
-    if (await runAction(action) == SheetActionOutcome.invalid) closeSheet();
+    if (busy || _correctingFrom != null) return;
+    setState(() => _correctingFrom = row.count);
+    final outcome = await runAction(action);
+    switch (outcome) {
+      case SheetActionOutcome.done:
+        break;
+      case SheetActionOutcome.invalid:
+        closeSheet();
+      case SheetActionOutcome.failed || SheetActionOutcome.skipped:
+        if (mounted) setState(() => _correctingFrom = null);
+    }
   }
 
   Future<void> _useSome(RowSheetData data) async {
@@ -225,6 +242,10 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
     final l10n = AppLocalizations.of(context)!;
     final data = watchRow();
     final row = data.row;
+    if (_correctingFrom != null && row.count != _correctingFrom) {
+      _correctingFrom = null;
+    }
+    final correcting = _correctingFrom != null;
     final count = _count.clamp(1, row.count);
     final enabled = !busy;
     VoidCallback? when(VoidCallback action) => enabled ? action : null;
@@ -279,9 +300,11 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
             quantity: row.countsPieces
                 ? pieceAmount(l10n, row.shape, row.count)
                 : l10n.itemCount(row.count),
-            onAdd: when(() => _correct((a) => a.addToItem(row, step))),
-            onRemove: row.count > step
-                ? when(() => _correct((a) => a.remove(row, step)))
+            onAdd: correcting
+                ? null
+                : when(() => _correct(row, (a) => a.addToItem(row, step))),
+            onRemove: !correcting && row.count > step
+                ? when(() => _correct(row, (a) => a.remove(row, step)))
                 : null,
           ),
         ],
@@ -470,6 +493,7 @@ class _CorrectionLine extends StatelessWidget {
           label: '−',
           semanticLabel: l10n.removeOnePack,
           onPressed: onRemove,
+          minHeight: 48,
         ),
       ),
     );
@@ -483,6 +507,7 @@ class _CorrectionLine extends StatelessWidget {
           label: '+',
           semanticLabel: l10n.addOnePack,
           onPressed: onAdd,
+          minHeight: 48,
         ),
       ),
     );
