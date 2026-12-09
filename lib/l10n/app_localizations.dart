@@ -2108,35 +2108,17 @@ abstract class AppLocalizations {
   /// **'Is it a multipack?'**
   String get addIsMultipack;
 
-  /// No description provided for @piecesPerPackage.
+  /// No description provided for @piecesPerPack.
   ///
   /// In en, this message translates to:
-  /// **'Pieces per package'**
-  String get piecesPerPackage;
-
-  /// No description provided for @piecesPerPackageHint.
-  ///
-  /// In en, this message translates to:
-  /// **'How many pieces one package holds: 1 if it is not a multipack.'**
-  String get piecesPerPackageHint;
+  /// **'{pieces} per pack'**
+  String piecesPerPack(String pieces);
 
   /// No description provided for @piecesPerPackageEditHint.
   ///
   /// In en, this message translates to:
   /// **'Applies to what you add or split from now on; what is already in the pantry stays as it is.'**
   String get piecesPerPackageEditHint;
-
-  /// No description provided for @piecesPerPackageEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter 1 if it is not a multipack.'**
-  String get piecesPerPackageEmpty;
-
-  /// No description provided for @piecesPerPackageRange.
-  ///
-  /// In en, this message translates to:
-  /// **'From 1 to 99.'**
-  String get piecesPerPackageRange;
 
   /// No description provided for @splitInto.
   ///

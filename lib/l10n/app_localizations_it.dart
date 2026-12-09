@@ -1325,22 +1325,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get addIsMultipack => 'È una confezione multipla?';
 
   @override
-  String get piecesPerPackage => 'Pezzi per confezione';
-
-  @override
-  String get piecesPerPackageHint =>
-      'Quanti pezzi contiene una confezione: 1 se non è una confezione multipla.';
+  String piecesPerPack(String pieces) {
+    return '$pieces per confezione';
+  }
 
   @override
   String get piecesPerPackageEditHint =>
       'Vale per ciò che aggiungi o dividi da ora; quello che è già in dispensa resta com\'è.';
-
-  @override
-  String get piecesPerPackageEmpty =>
-      'Scrivi 1 se non è una confezione multipla.';
-
-  @override
-  String get piecesPerPackageRange => 'Da 1 a 99.';
 
   @override
   String splitInto(String pieces) {

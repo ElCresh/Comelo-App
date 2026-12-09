@@ -39,14 +39,3 @@ String pieceAmountOf(
 /// [text] with its first letter in capitals.
 String capitalized(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
-
-final _whole = RegExp(r'^[0-9]+$');
-
-/// The pieces per package written in [text]: a whole number from 1 to 99,
-/// or null when [text] is anything else.
-int? parseUnitsPerPackage(String text) {
-  final trimmed = text.trim();
-  if (!_whole.hasMatch(trimmed)) return null;
-  final units = int.tryParse(trimmed);
-  return units == null || units < 1 || units > 99 ? null : units;
-}

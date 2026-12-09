@@ -11,6 +11,7 @@ import '../../sync/rules/barcode.dart';
 import '../../sync/rules/operation_validators.dart';
 import '../../sync/rules/state.dart';
 import '../theme/comelo_theme.dart';
+import '../widgets/count_stepper.dart';
 import '../widgets/item_sheet.dart';
 import '../widgets/note_field.dart';
 import '../widgets/paper_sheet.dart';
@@ -60,7 +61,13 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
   final _barcode = TextEditingController();
   final _typicalDays = TextEditingController();
   final _openedDays = TextEditingController();
-  final _units = TextEditingController();
+
+  /// The pieces per package; starts from the product's, or 1 while it has
+  /// none.
+  int _units = 1;
+
+  /// Whether the person moved the counter: only then are pieces sent.
+  bool _unitsTouched = false;
 
   /// The shape picked; null while the one of the product stands.
   PackageShape? _shape;
@@ -75,7 +82,6 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
       _barcode,
       _typicalDays,
       _openedDays,
-      _units,
     ]) {
       c.dispose();
     }
@@ -90,18 +96,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
     _barcode.text = product.barcode ?? '';
     _typicalDays.text = product.typicalShelfLifeDays?.toString() ?? '';
     _openedDays.text = product.openedShelfLifeDays?.toString() ?? '';
-    _units.text = product.unitsPerPackage?.toString() ?? '';
-  }
-
-  /// The pieces per package can be changed but not emptied: an empty field
-  /// changes nothing.
-  _Checked<int?> _checkUnits(AppLocalizations l10n) {
-    if (_units.text.trim().isEmpty) return (value: null, error: null);
-    final units = parseUnitsPerPackage(_units.text);
-    return (
-      value: units,
-      error: units == null ? l10n.piecesPerPackageRange : null,
-    );
+    _units = product.unitsPerPackage ?? 1;
   }
 
   _Checked<String> _checkName(AppLocalizations l10n) {
@@ -159,7 +154,6 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
     final barcode = _checkBarcode(l10n);
     final typical = _checkDays(l10n, _typicalDays);
     final opened = _checkDays(l10n, _openedDays);
-    final units = _checkUnits(l10n);
     final errors = [
       name.error,
       brand.error,
@@ -167,7 +161,6 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
       barcode.error,
       typical.error,
       opened.error,
-      units.error,
     ];
     if (errors.any((e) => e != null)) {
       setState(() => _showErrors = true);
@@ -183,9 +176,9 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
       barcode: changed(barcode.value, start.barcode),
       typicalShelfLifeDays: changed(typical.value, start.typicalShelfLifeDays),
       openedShelfLifeDays: changed(opened.value, start.openedShelfLifeDays),
-      unitsPerPackage: units.value == start.unitsPerPackage
-          ? null
-          : units.value,
+      unitsPerPackage: _unitsTouched && _units != start.unitsPerPackage
+          ? _units
+          : null,
       shape: shape == null || shape.assetName == start.shape
           ? null
           : Field(shape),
@@ -274,13 +267,18 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
             ),
           ),
           const SizedBox(height: 12),
-          NoteField(
-            label: l10n.piecesPerPackage,
-            controller: _units,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            error: error(_checkUnits(l10n)),
-            onChanged: _refresh,
+          CountStepper(
+            keyPrefix: 'units',
+            value: _units,
+            max: 99,
+            showMax: false,
+            label: l10n.piecesPerPack(
+              capitalized(piecesOf(l10n, _shapeNow(start))),
+            ),
+            onChanged: (value) => setState(() {
+              _units = value;
+              _unitsTouched = true;
+            }),
           ),
           const SizedBox(height: 4),
           SheetHint(l10n.piecesPerPackageEditHint),
@@ -288,7 +286,7 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
           SheetLabel(l10n.packageShape),
           const SizedBox(height: 8),
           ShapePicker(
-            selected: _shape ?? _shapeOf(start.resolvedShape),
+            selected: _shapeNow(start),
             onChanged: (shape) => setState(() => _shape = shape),
           ),
           const SizedBox(height: 18),
@@ -307,6 +305,11 @@ class _EditProductSheetState extends ConsumerState<EditProductSheet>
       ],
     );
   }
+
+  /// The shape the product has in the sheet right now, which names its
+  /// pieces.
+  PackageShape _shapeNow(ProductRow start) =>
+      _shape ?? _shapeOf(start.resolvedShape);
 
   void _refresh(String _) {
     if (_showErrors) setState(() {});

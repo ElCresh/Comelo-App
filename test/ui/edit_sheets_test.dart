@@ -672,13 +672,39 @@ void main() {
       });
     });
 
-    testSheet('the product sheet edits pieces per package from 1 to 99', (
+    /// A state with only the butter, as [units] pieces per package of the
+    /// given shape.
+    SyncState butter({int? units, String shape = 'jar'}) => SyncState(
+      places: [
+        PlaceRow(id: fridge, name: 'Fridge', type: 'fridge', position: 0),
+      ],
+      products: [
+        ProductRow(
+          id: id(12),
+          barcode: null,
+          name: 'Butter',
+          brand: 'Alpine',
+          packageDescription: null,
+          shape: null,
+          resolvedShape: shape,
+          typicalShelfLifeDays: null,
+          openedShelfLifeDays: null,
+          unitsPerPackage: units,
+        ),
+      ],
+      items: [item(23, 12, '2026-12-10')],
+    );
+
+    String counterValue(WidgetTester tester) =>
+        tester.widget<Text>(find.byKey(const ValueKey('units-value'))).data!;
+
+    testSheet('the product sheet changes pieces per pack with a counter', (
       tester,
     ) async {
-      await start(tester);
+      await start(tester, initial: butter(units: 4));
       await editProduct(tester, 'Butter');
-      // Not decided: the field starts empty.
-      expect(fieldText(tester, 'Pieces per package'), '');
+      expect(find.text('Jars per pack'), findsOneWidget);
+      expect(counterValue(tester), '4');
       expect(
         find.text(
           'Applies to what you add or split from now on; what is already in '
@@ -687,42 +713,81 @@ void main() {
         findsOneWidget,
       );
 
-      for (final bad in ['0', '100', '2.5', 'x']) {
-        await type(tester, 'Pieces per package', bad);
-        await tapAndSettle(tester, productButton('Save'));
-        expect(find.text('From 1 to 99.'), findsOneWidget, reason: bad);
-        expect(find.byType(EditProductSheet), findsOneWidget, reason: bad);
-        expect(await queued(tester), isEmpty, reason: bad);
-      }
-
-      await type(tester, 'Pieces per package', '99');
+      await tapAndSettle(tester, find.byKey(const ValueKey('units-more')));
+      expect(counterValue(tester), '5');
       await tapAndSettle(tester, productButton('Save'));
       expect(find.byType(EditProductSheet), findsNothing);
+      final ops = await queued(tester);
+      expect(ops.single.type, 'product.update');
+      expect(ops.single.data, {'product_id': id(12), 'units_per_package': 5});
+    });
+
+    testSheet('an untouched counter sends no pieces', (tester) async {
+      await start(tester, initial: butter());
+      await editProduct(tester, 'Butter');
+      expect(counterValue(tester), '1');
+      await type(tester, 'Name', 'Salted butter');
+      await tapAndSettle(tester, productButton('Save'));
       expect((await queued(tester)).single.data, {
         'product_id': id(12),
-        'units_per_package': 99,
+        'name': 'Salted butter',
       });
     });
 
-    testSheet('an empty pieces per package field changes nothing', (
+    testSheet('a counter put back to the value it had sends no pieces', (
       tester,
     ) async {
-      await start(tester);
+      await start(tester, initial: butter(units: 4));
       await editProduct(tester, 'Butter');
+      await tapAndSettle(tester, find.byKey(const ValueKey('units-more')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('units-less')));
       await tapAndSettle(tester, productButton('Save'));
-      expect(find.byType(EditProductSheet), findsNothing);
       expect(await queued(tester), isEmpty);
     });
 
-    testSheet('1 pieces per package is a value of its own', (tester) async {
-      await start(tester);
+    testSheet('1 is a value of its own for a product that had none', (
+      tester,
+    ) async {
+      await start(tester, initial: butter());
       await editProduct(tester, 'Butter');
-      await type(tester, 'Pieces per package', '1');
+      await tapAndSettle(tester, find.byKey(const ValueKey('units-more')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('units-less')));
       await tapAndSettle(tester, productButton('Save'));
+      // Touched, and 1 differs from "not decided": it is sent.
       expect((await queued(tester)).single.data, {
         'product_id': id(12),
         'units_per_package': 1,
       });
+    });
+
+    testSheet('the counter stops at 99', (tester) async {
+      await start(tester, initial: butter(units: 99));
+      await editProduct(tester, 'Butter');
+      await tapAndSettle(tester, find.byKey(const ValueKey('units-more')));
+      expect(counterValue(tester), '99');
+    });
+
+    testSheet('the piece name follows the shape picked in the sheet', (
+      tester,
+    ) async {
+      await start(tester, initial: butter(units: 2, shape: 'box'));
+      await editProduct(tester, 'Butter');
+      expect(find.text('Pieces per pack'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('shape-bottle')));
+      expect(find.text('Bottles per pack'), findsOneWidget);
+    });
+
+    testSheet('the counter is "Vasetti per confezione" in Italian', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        locale: const Locale('it'),
+        initial: butter(units: 4),
+      );
+      await editItem(tester, 'Butter', it: true);
+      await tapAndSettle(tester, productLink(it: true));
+      expect(find.text('Vasetti per confezione'), findsOneWidget);
     });
 
     testSheet('days over 3650 are refused on both fields', (tester) async {

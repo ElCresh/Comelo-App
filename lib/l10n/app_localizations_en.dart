@@ -1296,21 +1296,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addIsMultipack => 'Is it a multipack?';
 
   @override
-  String get piecesPerPackage => 'Pieces per package';
-
-  @override
-  String get piecesPerPackageHint =>
-      'How many pieces one package holds: 1 if it is not a multipack.';
+  String piecesPerPack(String pieces) {
+    return '$pieces per pack';
+  }
 
   @override
   String get piecesPerPackageEditHint =>
       'Applies to what you add or split from now on; what is already in the pantry stays as it is.';
-
-  @override
-  String get piecesPerPackageEmpty => 'Enter 1 if it is not a multipack.';
-
-  @override
-  String get piecesPerPackageRange => 'From 1 to 99.';
 
   @override
   String splitInto(String pieces) {
