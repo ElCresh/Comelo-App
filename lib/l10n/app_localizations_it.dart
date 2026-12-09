@@ -1312,6 +1312,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get addPackages => 'Confezioni';
 
   @override
+  String unitsInEach(String pieces) {
+    return '$pieces in ognuna';
+  }
+
+  @override
+  String addTotal(String amount) {
+    return 'Entrano $amount';
+  }
+
+  @override
+  String get addIsMultipack => 'È una confezione multipla?';
+
+  @override
   String get piecesPerPackage => 'Pezzi per confezione';
 
   @override

@@ -477,35 +477,53 @@ void main() {
       expect(find.text('Greek yogurt  Fage'), findsWidgets);
     });
 
-    SyncState withMultipack() {
+    /// The state with a yogurt pack (13) of [units] pieces per package.
+    SyncState withMultipack({int units = 4}) {
       final base = state();
       return SyncState(
         places: base.places,
         products: [
           ...base.products,
-          product(13, 'Yogurt pack', package: '4 x 125 g', unitsPerPackage: 4),
+          product(
+            13,
+            'Yogurt pack',
+            package: '4 x 125 g',
+            unitsPerPackage: units,
+          ),
         ],
         items: base.items,
       );
     }
 
-    testAdd('adding 2 packages of a 4-piece product queues count 8 with '
-        'counts_pieces', (tester) async {
+    Finder byKey(String key) => inForm(find.byKey(ValueKey(key)));
+
+    String valueOf(WidgetTester tester, String key) =>
+        tester.widget<Text>(byKey(key)).data!;
+
+    testAdd('a 4-piece catalog product shows both counters and the total', (
+      tester,
+    ) async {
       await start(tester, initial: withMultipack());
       await openAdd(tester);
       await tapAndSettle(tester, onScreen(find.text('Yogurt pack')));
 
-      // One package: its pieces, and the counter says packages.
-      expect(inForm(find.text('= 4 jars of 125 g')), findsOneWidget);
       expect(inForm(find.text('Packs')), findsOneWidget);
       expect(inForm(find.text('How many packs')), findsNothing);
-      await tapAndSettle(
-        tester,
-        inForm(find.byKey(const ValueKey('count-more'))),
+      expect(inForm(find.text('Jars in each')), findsOneWidget);
+      expect(valueOf(tester, 'units-value'), '4');
+      expect(byKey('add-multipack'), findsNothing);
+      expect(
+        find.descendant(
+          of: byKey('add-total'),
+          matching: find.text('Adds 4 jars of 125 g'),
+        ),
+        findsOneWidget,
       );
-      expect(inForm(find.text('= 8 jars of 125 g')), findsOneWidget);
+      await tapAndSettle(tester, byKey('count-more'));
+      expect(inForm(find.text('Adds 8 jars of 125 g')), findsOneWidget);
       await addWithDay(tester, '21/12/2026');
 
+      // The pieces were not touched: the product is left as it is.
       final ops = await app.queued(tester);
       expect(ops.single.type, 'item.add');
       expect(ops.single.data, {
@@ -519,20 +537,107 @@ void main() {
       });
     });
 
-    testAdd('a product of 1 piece or not decided adds plain packages', (
+    testAdd('changing the pieces of a catalog product updates it first', (
       tester,
     ) async {
+      await start(tester, initial: withMultipack());
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Yogurt pack')));
+      await tapAndSettle(tester, byKey('units-more'));
+      await tapAndSettle(tester, byKey('units-more'));
+
+      expect(valueOf(tester, 'units-value'), '6');
+      expect(inForm(find.text('Adds 6 jars of 125 g')), findsOneWidget);
+      await addWithDay(tester, '21/12/2026');
+
+      final ops = await app.queued(tester);
+      expect([for (final op in ops) op.type], ['product.update', 'item.add']);
+      expect(ops[0].data, {'product_id': id(13), 'units_per_package': 6});
+      expect(ops[1].data['product_id'], id(13));
+      expect(ops[1].data['count'], 6);
+      expect(ops[1].data['counts_pieces'], isTrue);
+    });
+
+    testAdd('touching the pieces back to where they were updates nothing', (
+      tester,
+    ) async {
+      await start(tester, initial: withMultipack());
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Yogurt pack')));
+      await tapAndSettle(tester, byKey('units-more'));
+      await tapAndSettle(tester, byKey('units-less'));
+      await addWithDay(tester, '21/12/2026');
+
+      final ops = await app.queued(tester);
+      expect(ops.single.type, 'item.add');
+      expect(ops.single.data['count'], 4);
+    });
+
+    testAdd('a plain product offers the multipack link', (tester) async {
       await start(tester);
       await openAdd(tester);
       await tapAndSettle(tester, onScreen(find.text('Coffee')));
 
       expect(inForm(find.text('How many packs')), findsOneWidget);
-      expect(inForm(find.textContaining('= ')), findsNothing);
+      expect(inForm(find.text('Jars in each')), findsNothing);
+      expect(inForm(find.text('Bags in each')), findsNothing);
+      expect(inForm(find.text('Pieces in each')), findsNothing);
+      expect(byKey('units-value'), findsNothing);
+      expect(byKey('add-total'), findsNothing);
+      expect(byKey('add-multipack'), findsOneWidget);
+      expect(inForm(find.text('Is it a multipack?')), findsOneWidget);
+
+      await tapAndSettle(tester, byKey('add-multipack'));
+      expect(byKey('add-multipack'), findsNothing);
+      expect(inForm(find.text('Packs')), findsOneWidget);
+      expect(inForm(find.text('Pieces in each')), findsOneWidget);
+      expect(valueOf(tester, 'units-value'), '1');
+      expect(byKey('add-total'), findsNothing);
+      await addWithDay(tester, '21/12/2026');
+
+      // Opened by hand, 1 is a choice: the product is told it is not a
+      // multipack, and packages are added.
+      final ops = await app.queued(tester);
+      expect([for (final op in ops) op.type], ['product.update', 'item.add']);
+      expect(ops[0].data, {'product_id': id(12), 'units_per_package': 1});
+      expect(ops[1].data['count'], 1);
+      expect(ops[1].data.containsKey('counts_pieces'), isFalse);
+    });
+
+    testAdd('the link then 2 pieces adds pieces', (tester) async {
+      await start(tester);
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Coffee')));
+      await tapAndSettle(tester, byKey('add-multipack'));
+      await tapAndSettle(tester, byKey('units-more'));
+
+      expect(
+        find.descendant(
+          of: byKey('add-total'),
+          matching: find.text('Adds 2 pieces'),
+        ),
+        findsOneWidget,
+      );
+      await addWithDay(tester, '21/12/2026');
+
+      final ops = await app.queued(tester);
+      expect([for (final op in ops) op.type], ['product.update', 'item.add']);
+      expect(ops[0].data, {'product_id': id(12), 'units_per_package': 2});
+      expect(ops[1].data['count'], 2);
+      expect(ops[1].data['counts_pieces'], isTrue);
+    });
+
+    testAdd('a product without pieces adds plain packages', (tester) async {
+      await start(tester);
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Coffee')));
       await tapAndSettle(tester, inForm(find.text('None')));
       await tapAndSettle(tester, inForm(button('Add')));
-      final data = (await app.queued(tester)).single.data;
-      expect(data['count'], 1);
-      expect(data.containsKey('counts_pieces'), isFalse);
+
+      final op = (await app.queued(tester)).single;
+      expect(op.type, 'item.add');
+      expect(op.data['count'], 1);
+      expect(op.data.containsKey('counts_pieces'), isFalse);
     });
 
     Future<void> findSixPack(WidgetTester tester) async {
@@ -552,33 +657,19 @@ void main() {
       await tapAndSettle(tester, onScreen(find.text('Beer')));
     }
 
-    testAdd('a new product from Open Food Facts proposes the pieces per '
-        'package', (tester) async {
+    testAdd('a new six-pack from Open Food Facts starts at 6', (tester) async {
       await findSixPack(tester);
 
-      expect(field('Pieces per package'), findsOneWidget);
-      expect(
-        tester.widget<TextField>(field('Pieces per package')).controller!.text,
-        '6',
-      );
-      expect(
-        inForm(
-          find.text(
-            'How many pieces one package holds: 1 if it is not a '
-            'multipack.',
-          ),
-        ),
-        findsOneWidget,
-      );
-      expect(inForm(find.text('= 6 bottles of 33 cl')), findsOneWidget);
-      await tapAndSettle(
-        tester,
-        inForm(find.byKey(const ValueKey('count-more'))),
-      );
+      expect(inForm(find.text('Bottles in each')), findsOneWidget);
+      expect(valueOf(tester, 'units-value'), '6');
+      expect(inForm(find.text('Adds 6 bottles of 33 cl')), findsOneWidget);
+      expect(byKey('add-multipack'), findsNothing);
+      await tapAndSettle(tester, byKey('count-more'));
+      expect(inForm(find.text('Adds 12 bottles of 33 cl')), findsOneWidget);
       await addWithDay(tester, '21/12/2026');
 
       final ops = await app.queued(tester);
-      expect(ops[0].type, 'product.create');
+      expect([for (final op in ops) op.type], ['product.create', 'item.add']);
       expect(ops[0].data, {
         'product_id': ops[0].data['product_id'],
         'barcode': newBarcode,
@@ -591,42 +682,24 @@ void main() {
       expect(ops[1].data['counts_pieces'], isTrue);
     });
 
-    testAdd('1 pieces per package is sent as it is and adds packages', (
-      tester,
-    ) async {
+    testAdd('taking a new six-pack down to 1 adds packs', (tester) async {
       await findSixPack(tester);
-      await type(tester, 'Pieces per package', '1');
+      for (var i = 0; i < 5; i++) {
+        await tapAndSettle(tester, byKey('units-less'));
+      }
 
-      expect(inForm(find.textContaining('= ')), findsNothing);
-      expect(inForm(find.text('How many packs')), findsOneWidget);
+      expect(valueOf(tester, 'units-value'), '1');
+      expect(byKey('add-total'), findsNothing);
       await addWithDay(tester, '21/12/2026');
 
       final ops = await app.queued(tester);
+      expect([for (final op in ops) op.type], ['product.create', 'item.add']);
       expect(ops[0].data['units_per_package'], 1);
       expect(ops[1].data['count'], 1);
       expect(ops[1].data.containsKey('counts_pieces'), isFalse);
     });
 
-    testAdd('an emptied pieces per package field is an error, not omitted', (
-      tester,
-    ) async {
-      await findSixPack(tester);
-      await type(tester, 'Pieces per package', '');
-      await addWithDay(tester, '21/12/2026');
-
-      expect(find.byType(AddItemForm), findsOneWidget);
-      expect(find.text('Enter 1 if it is not a multipack.'), findsOneWidget);
-      expect(await app.queued(tester), isEmpty);
-
-      await type(tester, 'Pieces per package', '100');
-      expect(find.text('From 1 to 99.'), findsOneWidget);
-      await tapAndSettle(tester, inForm(button('Add')));
-      expect(await app.queued(tester), isEmpty);
-    });
-
-    testAdd('a quantity that is not N x Q asks no pieces per package', (
-      tester,
-    ) async {
+    testAdd('a new product without a proposal sends no pieces', (tester) async {
       await start(tester);
       lookup.barcodes = {
         newBarcode: const BarcodeResult(
@@ -640,27 +713,58 @@ void main() {
       await search(tester, newBarcode);
       await tapAndSettle(tester, onScreen(find.text('Skyr')));
 
-      expect(find.text('Pieces per package'), findsNothing);
+      expect(byKey('add-multipack'), findsOneWidget);
+      expect(byKey('units-value'), findsNothing);
+      expect(inForm(find.text('How many packs')), findsOneWidget);
+      await addWithDay(tester, '21/12/2026');
+
+      final ops = await app.queued(tester);
+      expect([for (final op in ops) op.type], ['product.create', 'item.add']);
+      expect(ops[0].data.containsKey('units_per_package'), isFalse);
+      expect(ops[1].data['count'], 1);
+      expect(ops[1].data.containsKey('counts_pieces'), isFalse);
     });
 
-    testAdd('the pieces per package ask reads in Italian', (tester) async {
-      await start(tester, locale: const Locale('it'));
-      lookup.barcodes = {
-        newBarcode: const BarcodeResult(
-          barcode: newBarcode,
-          found: true,
-          name: 'Birra',
-          quantity: '6 x 33 cl',
-          shape: PackageShape.bottle,
-        ),
-      };
+    testAdd('the pieces counter stops at 99', (tester) async {
+      await start(tester, initial: withMultipack(units: 98));
       await openAdd(tester);
-      await search(tester, newBarcode);
-      await tapAndSettle(tester, onScreen(find.text('Birra')));
+      await tapAndSettle(tester, onScreen(find.text('Yogurt pack')));
+      await tapAndSettle(tester, byKey('units-more'));
 
-      expect(field('Pezzi per confezione'), findsOneWidget);
-      expect(inForm(find.text('= 6 bottiglie da 33 cl')), findsOneWidget);
+      expect(valueOf(tester, 'units-value'), '99');
+      expect(
+        tester.widget<ComeloRaisedButton>(byKey('units-more')).onPressed,
+        isNull,
+      );
+    });
+
+    testAdd('the counters read in Italian', (tester) async {
+      await start(tester, locale: const Locale('it'), initial: withMultipack());
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Yogurt pack')));
+
       expect(inForm(find.text('Confezioni')), findsOneWidget);
+      expect(inForm(find.text('Vasetti in ognuna')), findsOneWidget);
+      expect(inForm(find.text('Entrano 4 vasetti da 125 g')), findsOneWidget);
+      await tapAndSettle(tester, inForm(button('Annulla')));
+
+      await tapAndSettle(tester, onScreen(find.text('Coffee')));
+      expect(inForm(find.text('Quante confezioni')), findsOneWidget);
+      expect(inForm(find.text('È una confezione multipla?')), findsOneWidget);
+      await tapAndSettle(tester, byKey('add-multipack'));
+      expect(inForm(find.text('Pezzi in ognuna')), findsOneWidget);
+    });
+
+    testAdd('large text keeps both counters usable', (tester) async {
+      await start(tester, scale: 2, initial: withMultipack());
+      await openAdd(tester);
+      await tapAndSettle(tester, onScreen(find.text('Yogurt pack')));
+      expect(tester.takeException(), isNull);
+
+      await tapAndSettle(tester, byKey('units-more'));
+      expect(tester.takeException(), isNull);
+      expect(valueOf(tester, 'units-value'), '5');
+      expect(inForm(find.text('Adds 5 jars of 125 g')), findsOneWidget);
     });
 
     testAdd('another place can be chosen', (tester) async {
@@ -947,28 +1051,6 @@ void main() {
       findsOneWidget,
     );
   });
-
-  for (final locale in const [Locale('en'), Locale('it')]) {
-    testAdd('the pieces per package form fits at text 2.0 in '
-        '${locale.languageCode}', (tester) async {
-      await start(tester, locale: locale, scale: 2);
-      lookup.barcodes = {
-        newBarcode: const BarcodeResult(
-          barcode: newBarcode,
-          found: true,
-          name: 'Beer',
-          quantity: '6 x 33 cl',
-          shape: PackageShape.bottle,
-        ),
-      };
-      await openAdd(tester);
-      await search(tester, newBarcode);
-      await tapAndSettle(tester, onScreen(find.text('Beer')));
-
-      expect(find.byType(AddItemForm), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  }
 
   for (final locale in const [Locale('en'), Locale('it')]) {
     final it = locale.languageCode == 'it';

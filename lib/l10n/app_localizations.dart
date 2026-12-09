@@ -2090,6 +2090,24 @@ abstract class AppLocalizations {
   /// **'Packs'**
   String get addPackages;
 
+  /// No description provided for @unitsInEach.
+  ///
+  /// In en, this message translates to:
+  /// **'{pieces} in each'**
+  String unitsInEach(String pieces);
+
+  /// No description provided for @addTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds {amount}'**
+  String addTotal(String amount);
+
+  /// No description provided for @addIsMultipack.
+  ///
+  /// In en, this message translates to:
+  /// **'Is it a multipack?'**
+  String get addIsMultipack;
+
   /// No description provided for @piecesPerPackage.
   ///
   /// In en, this message translates to:

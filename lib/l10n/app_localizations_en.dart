@@ -1283,6 +1283,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addPackages => 'Packs';
 
   @override
+  String unitsInEach(String pieces) {
+    return '$pieces in each';
+  }
+
+  @override
+  String addTotal(String amount) {
+    return 'Adds $amount';
+  }
+
+  @override
+  String get addIsMultipack => 'Is it a multipack?';
+
+  @override
   String get piecesPerPackage => 'Pieces per package';
 
   @override

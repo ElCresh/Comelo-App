@@ -1,3 +1,4 @@
+import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -94,10 +95,21 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
     with SheetState<AddItemForm> {
   late final _name = TextEditingController(text: _newChoice?.name ?? '');
   late final _brand = TextEditingController(text: _newChoice?.brand ?? '');
-  late final _units = TextEditingController(
-    text: _newChoice?.proposedUnits?.toString() ?? '',
-  );
   int _count = 1;
+
+  /// The pieces in each package, when [_unitsShown].
+  late int _units = _startingUnits ?? 1;
+
+  /// Whether the pieces in each package are asked: from the start for a
+  /// multipack or a proposal, else once the person says it is a multipack.
+  late bool _unitsShown = _startingUnits != null;
+
+  /// Whether the person changed the pieces in each package.
+  bool _unitsTouched = false;
+
+  /// Whether the pieces were asked because the person said it is a
+  /// multipack: then the catalogue product is always given them.
+  bool _unitsByLink = false;
   ExpiryInput? _expiry;
 
   /// The place chosen; null until the shown state gives the proposed one.
@@ -114,16 +126,13 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
 
   bool get _byHand => _newChoice?.byHand ?? false;
 
-  /// Whether the pieces per package are asked: a new product with a
-  /// proposal.
-  bool get _showUnits => _newChoice?.proposedUnits != null;
-
-  /// The pieces per package of the product being added: the catalogue's,
-  /// or the one written in the form when it was asked; null when not
-  /// decided or not valid.
-  int? get _unitsPerPackage => switch (widget.choice) {
-    CatalogChoice(:final match) => match.unitsPerPackage,
-    NewProductChoice() => _showUnits ? parseUnitsPerPackage(_units.text) : null,
+  /// The pieces in each package the form starts from: those of a
+  /// catalogue multipack, or those proposed for a new product; null when
+  /// the form does not ask them at first.
+  int? get _startingUnits => switch (widget.choice) {
+    CatalogChoice(:final match) =>
+      (match.unitsPerPackage ?? 0) >= 2 ? match.unitsPerPackage : null,
+    final NewProductChoice c => c.proposedUnits,
   };
 
   /// The quantity written on the package of the product being added.
@@ -143,7 +152,6 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
   void dispose() {
     _name.dispose();
     _brand.dispose();
-    _units.dispose();
     super.dispose();
   }
 
@@ -161,22 +169,26 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
         : l10n.textTooLong;
   }
 
-  /// An asked field left empty is not "not decided": it must be confirmed.
-  String? _unitsError(AppLocalizations l10n) {
-    if (!_showUnits) return null;
-    if (_units.text.trim().isEmpty) return l10n.piecesPerPackageEmpty;
-    return parseUnitsPerPackage(_units.text) == null
-        ? l10n.piecesPerPackageRange
-        : null;
+  /// "Adds 8 jars of 125 g": what the counters add for a multipack, null
+  /// for anything else.
+  String? _total(AppLocalizations l10n) {
+    if (!_unitsShown || _units < 2) return null;
+    return l10n.addTotal(
+      pieceAmountOf(
+        l10n,
+        _pieceShape,
+        _count * _units,
+        packageUnits(_packageDescription).unitQuantity,
+      ),
+    );
   }
 
-  /// "= 8 jars of 125 g": what the counter adds for a multipack, null for
-  /// anything else.
-  String? _piecesLine(AppLocalizations l10n) {
-    final units = _unitsPerPackage;
-    if (units == null || units < 2) return null;
-    return '= ${pieceAmountOf(l10n, _pieceShape, _count * units, packageUnits(_packageDescription).unitQuantity)}';
-  }
+  void _askUnits() => setState(() {
+    _unitsShown = true;
+    _unitsTouched = true;
+    _unitsByLink = true;
+    _units = 1;
+  });
 
   Future<void> _add() async {
     final placeId = _placeId;
@@ -185,8 +197,7 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
     final expiry = _expiry;
     if (expiry == null ||
         _nameError(l10n) != null ||
-        _brandError(l10n) != null ||
-        _unitsError(l10n) != null) {
+        _brandError(l10n) != null) {
       setState(() => _showErrors = true);
       return;
     }
@@ -198,7 +209,14 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
             placeId: placeId,
             count: _count,
             expiry: expiry,
-            unitsPerPackage: match.unitsPerPackage,
+            unitsPerPackage: _unitsShown ? _units : match.unitsPerPackage,
+            // Changed pieces apply to what is added from now on; untouched
+            // ones leave the product as it is.
+            updateProductUnits:
+                _unitsByLink ||
+                (_unitsShown &&
+                    _unitsTouched &&
+                    _units != match.unitsPerPackage),
           );
         case final NewProductChoice c:
           await actions.addNewProduct(
@@ -208,9 +226,7 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
               brand: _byHand ? _optional(_brand) : c.brand,
               packageDescription: c.packageDescription,
               shape: _shape,
-              unitsPerPackage: _showUnits
-                  ? parseUnitsPerPackage(_units.text)
-                  : null,
+              unitsPerPackage: _unitsShown ? _units : null,
             ),
             placeId: placeId,
             count: _count,
@@ -244,7 +260,7 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
     final enabled = !busy;
     final choice = widget.choice;
     final barcode = _newChoice?.barcode;
-    final piecesLine = _piecesLine(l10n);
+    final total = _total(l10n);
 
     return PaperSheet(
       children: [
@@ -277,29 +293,33 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
             onChanged: (shape) => setState(() => _shape = shape),
           ),
         ],
-        if (_showUnits) ...[
-          const SizedBox(height: 14),
-          NoteField(
-            label: l10n.piecesPerPackage,
-            controller: _units,
-            keyboardType: TextInputType.number,
-            error: _showErrors ? _unitsError(l10n) : null,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 4),
-          SheetHint(l10n.piecesPerPackageHint),
-        ],
         const SizedBox(height: 16),
         CountStepper(
           value: _count,
           max: null,
-          label: piecesLine == null ? l10n.addHowMany : l10n.addPackages,
+          label: _unitsShown ? l10n.addPackages : l10n.addHowMany,
           onChanged: (value) => setState(() => _count = value),
         ),
-        if (piecesLine != null) ...[
-          const SizedBox(height: 6),
-          SheetHint(piecesLine),
+        if (_unitsShown) ...[
+          const SizedBox(height: 10),
+          CountStepper(
+            keyPrefix: 'units',
+            value: _units,
+            max: 99,
+            label: l10n.unitsInEach(capitalized(piecesOf(l10n, _pieceShape))),
+            onChanged: (value) => setState(() {
+              _units = value;
+              _unitsTouched = true;
+            }),
+          ),
+        ] else ...[
+          const SizedBox(height: 4),
+          _MultipackLink(
+            l10n.addIsMultipack,
+            onTap: enabled ? _askUnits : null,
+          ),
         ],
+        if (total != null) ...[const SizedBox(height: 12), _TotalBox(total)],
         const SizedBox(height: 16),
         ExpiryField(
           showErrors: _showErrors,
@@ -400,6 +420,67 @@ class _Heading extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The underlined question that asks the pieces in each package.
+class _MultipackLink extends StatelessWidget {
+  const _MultipackLink(this.text, {required this.onTap});
+
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: GestureDetector(
+        key: const ValueKey('add-multipack'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          // A comfortable touch target around a short line of text.
+          constraints: const BoxConstraints(minHeight: 36),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              text,
+              style: bodyStyle(size: 14, weight: FontWeight.w600).copyWith(
+                decoration: TextDecoration.underline,
+                decorationColor: context.palette.ink,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// What the counters add, in large text on a label: "Adds 8 jars of
+/// 125 g".
+class _TotalBox extends StatelessWidget {
+  const _TotalBox(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('add-total'),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    decoration: BoxDecoration(
+      color: context.palette.label,
+      borderRadius: BorderRadius.circular(ComeloRadii.field),
+      border: Border.all(color: context.palette.labelBorder),
+    ),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(text, style: bodyStyle(size: 16, weight: FontWeight.w600)),
+    ),
+  );
 }
 
 /// The places of the household side by side, the chosen one marked;

@@ -274,17 +274,32 @@ class PantryActions {
 
   /// Adds [count] packages of a product of the household. A product of
   /// [unitsPerPackage] 2 or more is a multipack: it is added as that many
-  /// pieces per package, counted as pieces.
+  /// pieces per package, counted as pieces. With [updateProductUnits] the
+  /// product is first given [unitsPerPackage] (1 to 99), in the same queue.
   Future<List<String>> addItem({
     required String productId,
     required String placeId,
     required int count,
     ExpiryInput? expiry,
     int? unitsPerPackage,
-  }) => _serial(
-    () async =>
-        _queue([_itemAdd(productId, placeId, count, expiry, unitsPerPackage)]),
-  );
+    bool updateProductUnits = false,
+  }) => _serial(() async {
+    if (updateProductUnits && unitsPerPackage == null) {
+      throw ArgumentError.value(
+        unitsPerPackage,
+        'unitsPerPackage',
+        'needed to update the product',
+      );
+    }
+    return _queue([
+      if (updateProductUnits)
+        _operation('product.update', {
+          'product_id': productId,
+          'units_per_package': unitsPerPackage,
+        }),
+      _itemAdd(productId, placeId, count, expiry, unitsPerPackage),
+    ]);
+  });
 
   /// Creates [product] and adds [count] packages of it, as pieces when
   /// the product says it holds 2 or more of them.
