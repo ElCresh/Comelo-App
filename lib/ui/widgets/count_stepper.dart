@@ -16,6 +16,7 @@ class CountStepper extends StatelessWidget {
     required this.max,
     required this.onChanged,
     this.label,
+    this.keyPrefix = 'count',
   });
 
   final int value;
@@ -25,6 +26,10 @@ class CountStepper extends StatelessWidget {
   /// The label before the controls; "Packs" when null.
   final String? label;
 
+  /// Prefix of the control keys (`-less`, `-more`, `-value`), so that two
+  /// steppers can share a sheet.
+  final String keyPrefix;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -33,17 +38,17 @@ class CountStepper extends StatelessWidget {
       SizedBox(
         width: 52,
         child: ComeloRaisedButton(
-          key: const ValueKey('count-less'),
+          key: ValueKey('$keyPrefix-less'),
           label: '−',
           semanticLabel: l10n.countLess,
           onPressed: value > 1 ? () => onChanged(value - 1) : null,
         ),
       ),
-      _CarvedValue(value: value),
+      _CarvedValue(value: value, valueKey: ValueKey('$keyPrefix-value')),
       SizedBox(
         width: 52,
         child: ComeloRaisedButton(
-          key: const ValueKey('count-more'),
+          key: ValueKey('$keyPrefix-more'),
           label: '+',
           semanticLabel: l10n.countMore,
           onPressed: max == null || value < max!
@@ -90,9 +95,10 @@ class CountStepper extends StatelessWidget {
 
 /// The value of the stepper, carved into the paper.
 class _CarvedValue extends StatelessWidget {
-  const _CarvedValue({required this.value});
+  const _CarvedValue({required this.value, required this.valueKey});
 
   final int value;
+  final Key valueKey;
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +158,7 @@ class _CarvedValue extends StatelessWidget {
                       heightFactor: 1,
                       child: Text(
                         '$value',
-                        key: const ValueKey('count-value'),
+                        key: valueKey,
                         style: bodyStyle(size: 19, weight: FontWeight.w600),
                       ),
                     ),
