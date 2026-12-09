@@ -644,6 +644,24 @@ abstract class AppLocalizations {
   /// **'Applies to Used up, Thrown away, Move and Delete'**
   String get countAppliesTo;
 
+  /// No description provided for @inPantry.
+  ///
+  /// In en, this message translates to:
+  /// **'In pantry: {quantity}'**
+  String inPantry(String quantity);
+
+  /// No description provided for @addOnePack.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one pack'**
+  String get addOnePack;
+
+  /// No description provided for @removeOnePack.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove one pack'**
+  String get removeOnePack;
+
   /// No description provided for @actionDelete.
   ///
   /// In en, this message translates to:

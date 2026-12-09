@@ -962,7 +962,7 @@ void main() {
       await openFromPad(tester, 'Yogurt 4 x 125 g');
 
       expect(inSheet(find.text('Jars')), findsOneWidget);
-      expect(inSheet(find.textContaining('8 jars')), findsOneWidget);
+      expect(inSheet(find.textContaining('·  8 jars')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('count-more')));
       await tester.pump();
       await tapAndSettle(tester, button('Thrown away'));
@@ -1086,6 +1086,168 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('correcting the packs', () {
+    Finder addPack() => find.byKey(const ValueKey('item-add-pack'));
+    Finder removePack() => find.byKey(const ValueKey('item-remove-pack'));
+
+    bool enabledButton(WidgetTester tester, Finder finder) =>
+        tester.widget<ComeloRaisedButton>(finder).onPressed != null;
+
+    SyncState jars({int count = 8, int? unitsPerPackage = 8}) => state(
+      moreProducts: [
+        product(30, 'Pot yogurt', unitsPerPackage: unitsPerPackage),
+      ],
+      moreItems: [item(40, 30, '2026-12-27', count: count, countsPieces: true)],
+    );
+
+    testSheet('the correction line shows the quantity and adds one pack of '
+        'pieces', (tester) async {
+      await start(tester, initial: jars());
+      await openFromPad(tester, 'Pot yogurt');
+
+      expect(inSheet(find.text('In pantry: 8 jars')), findsOneWidget);
+      await tapAndSettle(tester, addPack());
+
+      final ops = await queued(tester);
+      expect(ops, hasLength(1));
+      expect(ops.single.type, 'item.add');
+      expect(ops.single.data['item_id'], id(40));
+      expect(ops.single.data['count'], 8);
+      // The sheet stays open and counts again.
+      expect(find.byType(ItemSheet), findsOneWidget);
+      expect(inSheet(find.text('In pantry: 16 jars')), findsOneWidget);
+    });
+
+    testSheet('removing one pack is disabled at one pack or less', (
+      tester,
+    ) async {
+      await start(
+        tester,
+        initial: state(
+          moreProducts: [
+            product(30, 'Pot yogurt', unitsPerPackage: 8),
+            product(31, 'Pot skyr', unitsPerPackage: 8),
+          ],
+          moreItems: [
+            item(40, 30, '2026-12-27', count: 8, countsPieces: true),
+            item(41, 31, '2026-12-28', count: 16, countsPieces: true),
+          ],
+        ),
+      );
+      await openFromPad(tester, 'Pot yogurt');
+      expect(enabledButton(tester, removePack()), isFalse);
+      await tester.tapAt(const Offset(195, 20));
+      await settle(tester);
+
+      await openFromPad(tester, 'Pot skyr');
+      expect(enabledButton(tester, removePack()), isTrue);
+      await tapAndSettle(tester, removePack());
+
+      final ops = await queued(tester);
+      expect(ops, hasLength(1));
+      expect(ops.single.type, 'item.remove');
+      expect(ops.single.data, {'item_id': id(41), 'count': 8});
+      expect(find.byType(ItemSheet), findsOneWidget);
+      expect(inSheet(find.text('In pantry: 8 jars')), findsOneWidget);
+      expect(enabledButton(tester, removePack()), isFalse);
+    });
+
+    testSheet('a pack item steps by one', (tester) async {
+      await start(
+        tester,
+        initial: state(
+          moreProducts: [product(30, 'Crackers', shape: 'box')],
+          moreItems: [item(40, 30, '2026-12-27', count: 2)],
+        ),
+      );
+      await openFromPad(tester, 'Crackers');
+      expect(inSheet(find.text('In pantry: 2 packs')), findsOneWidget);
+
+      await tapAndSettle(tester, addPack());
+      expect(inSheet(find.text('In pantry: 3 packs')), findsOneWidget);
+      await tapAndSettle(tester, removePack());
+      expect(inSheet(find.text('In pantry: 2 packs')), findsOneWidget);
+
+      final ops = await queued(tester);
+      expect([for (final op in ops) op.type], ['item.add', 'item.remove']);
+      expect([for (final op in ops) op.data['count']], [1, 1]);
+    });
+
+    testSheet('pieces without a pack size step by one', (tester) async {
+      await start(tester, initial: jars(count: 3, unitsPerPackage: null));
+      await openFromPad(tester, 'Pot yogurt');
+
+      await tapAndSettle(tester, addPack());
+      await tapAndSettle(tester, removePack());
+
+      final ops = await queued(tester);
+      expect([for (final op in ops) op.type], ['item.add', 'item.remove']);
+      expect([for (final op in ops) op.data['count']], [1, 1]);
+    });
+
+    testSheet('pieces not a multiple of the pack', (tester) async {
+      await start(tester, initial: jars(count: 5));
+      await openFromPad(tester, 'Pot yogurt');
+
+      expect(inSheet(find.text('In pantry: 5 jars')), findsOneWidget);
+      expect(enabledButton(tester, removePack()), isFalse);
+      await tapAndSettle(tester, addPack());
+
+      final ops = await queued(tester);
+      expect(ops.single.type, 'item.add');
+      expect(ops.single.data['count'], 8);
+      expect(inSheet(find.text('In pantry: 13 jars')), findsOneWidget);
+    });
+
+    testSheet('an opened item has no correction line', (tester) async {
+      await start(tester);
+      await openFromPad(tester, 'Milk');
+
+      expect(find.byType(ItemSheet), findsOneWidget);
+      expect(addPack(), findsNothing);
+      expect(removePack(), findsNothing);
+      expect(find.textContaining('In pantry:'), findsNothing);
+    });
+
+    testSheet('the buttons say what they do', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await start(tester, initial: jars(count: 16));
+      await openFromPad(tester, 'Pot yogurt');
+
+      expect(find.bySemanticsLabel('Add one pack'), findsOneWidget);
+      expect(find.bySemanticsLabel('Remove one pack'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testSheet('the correction line reads in Italian', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await start(
+        tester,
+        locale: const Locale('it'),
+        initial: state(
+          moreProducts: [
+            product(30, 'Pot yogurt', unitsPerPackage: 8),
+            product(31, 'Crackers', shape: 'box'),
+          ],
+          moreItems: [
+            item(40, 30, '2026-12-27', count: 16, countsPieces: true),
+            item(41, 31, '2026-12-28', count: 2),
+          ],
+        ),
+      );
+      await openFromPad(tester, 'Pot yogurt');
+      expect(inSheet(find.text('In dispensa: 16 vasetti')), findsOneWidget);
+      expect(find.bySemanticsLabel('Aggiungi una confezione'), findsOneWidget);
+      expect(find.bySemanticsLabel('Togli una confezione'), findsOneWidget);
+      await tester.tapAt(const Offset(195, 20));
+      await settle(tester);
+
+      await openFromPad(tester, 'Crackers');
+      expect(inSheet(find.text('In dispensa: 2 confezioni')), findsOneWidget);
+      semantics.dispose();
     });
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comelo_design/comelo_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,6 +147,14 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
   Future<void> _run(Future<List<String>> Function(PantryActions a) action) =>
       act(action);
 
+  /// Runs a correction of the count: the sheet stays open and shows the new
+  /// count, unless the row can no longer take it.
+  Future<void> _correct(
+    Future<List<String>> Function(PantryActions a) action,
+  ) async {
+    if (await runAction(action) == SheetActionOutcome.invalid) closeSheet();
+  }
+
   Future<void> _useSome(RowSheetData data) async {
     final answer = await showDialog<_ShelfLife>(
       context: context,
@@ -223,6 +233,9 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
     final splitUnits = !row.countsPieces && units != null && units >= 2
         ? units
         : null;
+    // A correction adds or takes a whole pack: its pieces for a row of
+    // pieces.
+    final step = row.countsPieces ? math.max(1, units ?? 1) : 1;
 
     final usedUp = ComeloRaisedButton(
       label: l10n.actionUsedUp,
@@ -258,6 +271,18 @@ class _ItemSheetState extends ConsumerState<ItemSheet>
             units: splitUnits,
             shape: row.shape,
             onSplit: when(() => _split(row, splitUnits)),
+          ),
+        ],
+        if (!row.opened) ...[
+          const SizedBox(height: 4),
+          _CorrectionLine(
+            quantity: row.countsPieces
+                ? pieceAmount(l10n, row.shape, row.count)
+                : l10n.itemCount(row.count),
+            onAdd: when(() => _correct((a) => a.addToItem(row, step))),
+            onRemove: row.count > step
+                ? when(() => _correct((a) => a.remove(row, step)))
+                : null,
           ),
         ],
         if (row.opened && data.item != null) ...[
@@ -407,6 +432,77 @@ class _SplitLine extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// How much of the row is in the pantry, with the buttons that add or take
+/// one pack, to correct a count entered wrong.
+class _CorrectionLine extends StatelessWidget {
+  const _CorrectionLine({
+    required this.quantity,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  /// The count with its noun, as the pantry lists it ("16 jars").
+  final String quantity;
+  final VoidCallback? onAdd;
+
+  /// Null when the row has no more than one pack.
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final text = Text(
+      l10n.inPantry(quantity),
+      style: bodyStyle(color: context.palette.inkMuted),
+    );
+    final remove = SizedBox(
+      width: 52,
+      child: Tooltip(
+        message: l10n.removeOnePack,
+        excludeFromSemantics: true,
+        child: ComeloRaisedButton(
+          key: const ValueKey('item-remove-pack'),
+          label: '−',
+          semanticLabel: l10n.removeOnePack,
+          onPressed: onRemove,
+        ),
+      ),
+    );
+    final add = SizedBox(
+      width: 52,
+      child: Tooltip(
+        message: l10n.addOnePack,
+        excludeFromSemantics: true,
+        child: ComeloRaisedButton(
+          key: const ValueKey('item-add-pack'),
+          label: '+',
+          semanticLabel: l10n.addOnePack,
+          onPressed: onAdd,
+        ),
+      ),
+    );
+    if (largeText(context)) {
+      // Large text: the buttons under the quantity.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          text,
+          const SizedBox(height: 8),
+          Row(children: [remove, const SizedBox(width: 8), add]),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: text),
+        remove,
+        const SizedBox(width: 8),
+        add,
       ],
     );
   }

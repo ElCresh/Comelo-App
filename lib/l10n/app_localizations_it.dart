@@ -340,6 +340,17 @@ class AppLocalizationsIt extends AppLocalizations {
   String get countAppliesTo => 'Vale per Consumato, Buttato, Sposta ed Elimina';
 
   @override
+  String inPantry(String quantity) {
+    return 'In dispensa: $quantity';
+  }
+
+  @override
+  String get addOnePack => 'Aggiungi una confezione';
+
+  @override
+  String get removeOnePack => 'Togli una confezione';
+
+  @override
   String get actionDelete => 'Elimina (inserito per errore)';
 
   @override

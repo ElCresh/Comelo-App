@@ -338,6 +338,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Applies to Used up, Thrown away, Move and Delete';
 
   @override
+  String inPantry(String quantity) {
+    return 'In pantry: $quantity';
+  }
+
+  @override
+  String get addOnePack => 'Add one pack';
+
+  @override
+  String get removeOnePack => 'Remove one pack';
+
+  @override
   String get actionDelete => 'Delete (added by mistake)';
 
   @override

@@ -203,8 +203,10 @@ void main() {
       final l10n = await AppLocalizations.delegate.load(locale);
       await openYogurt(tester);
       expect(tester.takeException(), isNull);
-      await tester.tapAt(const Offset(10, 10));
+      // At this scale the sheet fills the screen: it closes with Back.
+      await tester.binding.handlePopRoute();
       await settle(tester);
+      expect(find.byType(ItemSheet), findsNothing);
 
       await tester.tap(find.byTooltip(l10n.menu));
       await settle(tester);
