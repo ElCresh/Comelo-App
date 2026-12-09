@@ -48,4 +48,38 @@ void main() {
     );
     expect(countMore.onPressed, isNotNull);
   });
+
+  testWidgets('showMax false hides "of max" and still stops at it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: comeloTheme(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: Scaffold(
+          body: Column(
+            children: [
+              CountStepper(
+                keyPrefix: 'units',
+                value: 99,
+                max: 99,
+                showMax: false,
+                onChanged: (_) {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('of 99'), findsNothing);
+    expect(
+      tester
+          .widget<ComeloRaisedButton>(find.byKey(const ValueKey('units-more')))
+          .onPressed,
+      isNull,
+    );
+  });
 }

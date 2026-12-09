@@ -306,6 +306,7 @@ class _AddItemFormState extends ConsumerState<AddItemForm>
             keyPrefix: 'units',
             value: _units,
             max: 99,
+            showMax: false,
             label: l10n.unitsInEach(capitalized(piecesOf(l10n, _pieceShape))),
             onChanged: (value) => setState(() {
               _units = value;

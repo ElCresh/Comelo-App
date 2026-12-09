@@ -512,6 +512,8 @@ void main() {
       expect(inForm(find.text('Jars in each')), findsOneWidget);
       expect(valueOf(tester, 'units-value'), '4');
       expect(byKey('add-multipack'), findsNothing);
+      // The pieces stop at 99 without saying so.
+      expect(inForm(find.text('of 99')), findsNothing);
       expect(
         find.descendant(
           of: byKey('add-total'),
@@ -732,6 +734,7 @@ void main() {
       await tapAndSettle(tester, byKey('units-more'));
 
       expect(valueOf(tester, 'units-value'), '99');
+      expect(inForm(find.text('of 99')), findsNothing);
       expect(
         tester.widget<ComeloRaisedButton>(byKey('units-more')).onPressed,
         isNull,
@@ -1051,6 +1054,37 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final locale in const [Locale('en'), Locale('it')]) {
+    testAdd('the six-pack counters fit at text 2.0 in '
+        '${locale.languageCode}', (tester) async {
+      await start(tester, locale: locale, scale: 2);
+      lookup.barcodes = {
+        newBarcode: const BarcodeResult(
+          barcode: newBarcode,
+          found: true,
+          name: 'Beer',
+          quantity: '6 x 33 cl',
+          shape: PackageShape.bottle,
+        ),
+      };
+      await openAdd(tester);
+      await search(tester, newBarcode);
+      await tapAndSettle(tester, onScreen(find.text('Beer')));
+
+      expect(find.byType(AddItemForm), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      final more = inForm(find.byKey(const ValueKey('units-more')));
+      await tapAndSettle(tester, more);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester
+            .widget<Text>(inForm(find.byKey(const ValueKey('units-value'))))
+            .data,
+        '7',
+      );
+    });
+  }
 
   for (final locale in const [Locale('en'), Locale('it')]) {
     final it = locale.languageCode == 'it';

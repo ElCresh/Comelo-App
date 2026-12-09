@@ -17,6 +17,7 @@ class CountStepper extends StatelessWidget {
     required this.onChanged,
     this.label,
     this.keyPrefix = 'count',
+    this.showMax = true,
   });
 
   final int value;
@@ -29,6 +30,10 @@ class CountStepper extends StatelessWidget {
   /// Prefix of the control keys (`-less`, `-more`, `-value`), so that two
   /// steppers can share a sheet.
   final String keyPrefix;
+
+  /// Whether "of max" is written after the controls; the value stops at
+  /// [max] either way.
+  final bool showMax;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +61,7 @@ class CountStepper extends StatelessWidget {
               : null,
         ),
       ),
-      if (max case final max?)
+      if (max case final max? when showMax)
         Text(
           l10n.countOfMax(max),
           style: bodyStyle(color: context.palette.inkMuted),
